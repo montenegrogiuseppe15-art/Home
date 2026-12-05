@@ -181,6 +181,7 @@ textarea.fld{min-height:90px;resize:vertical}
 .mcat{border-bottom:1px solid var(--line);padding:4px 0}
 .mcat summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
 .mcat summary small{color:var(--mute)}
+.mrow.tap{cursor:pointer}.mrow.tap:hover{background:var(--line)}.chev{font-size:22px;color:var(--mute);padding:0 6px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .pcard{text-align:left;border:1px solid var(--line);border-left:5px solid #6f8f6a;background:var(--card);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:96px}
 .pcard small{color:var(--mute);font-size:13px;font-weight:700}.pcard b{font:600 17px Outfit,Manrope,sans-serif}.pcard span{font-size:13px;color:var(--mute)}
@@ -310,7 +311,7 @@ const VITA={Estive:35000,Invernali:30000,'4 stagioni':40000}; /* durata indicati
 const gTipo=s=>{s=(s||'').toLowerCase();return s.includes('invern')?'Invernali':s.includes('estiv')?'Estive':s.includes('stagion')?'4 stagioni':''};
 function gStoria(c){/* cambi gomme ordinati, con km di inizio/fine e km percorsi */
   const G=(c.int||[]).filter(x=>x.tipo==='Gomme'&&x.km!==''&&gTipo(x.desc)).sort((a,b)=>a.d.localeCompare(b.d)||(+a.km)-(+b.km)),k=kmNow(c);
-  return G.map((x,i)=>{const f=G[i+1];return {tipo:gTipo(x.desc),nuove:/nuov/i.test(x.desc),d:x.d,da:+x.km,a:f?+f.km:k,fine:f?f.d:'',ora:!f,km:Math.max(0,(f?+f.km:(k??+x.km))-(+x.km))}})}
+  return G.map((x,i)=>{const f=G[i+1];return {id:x.id,tipo:gTipo(x.desc),nuove:/nuov/i.test(x.desc),d:x.d,da:+x.km,a:f?+f.km:k,fine:f?f.d:'',ora:!f,km:Math.max(0,(f?+f.km:(k??+x.km))-(+x.km))}})}
 const gMontate=c=>{const S_=gStoria(c);return S_.length?S_[S_.length-1].tipo:c.gomme.tipo||''};
 function gSet(c,t){c.gomme.set=c.gomme.set||{};return c.gomme.set[t]=Object.assign({misura:'',marca:'',dot:'',vita:VITA[t],deposito:''},c.gomme.set[t]||{})}
 function gKm(c,t){/* km fatti da questo treno: dall'ultimo "nuove" di quel tipo, altrimenti da quando è registrato */
@@ -340,7 +341,7 @@ function gommeTab(c){const m=gMontate(c),st=gStoria(c),cur_=st.length?st[st.leng
        <label class="minl">Anno di produzione (DOT, sul fianco)</label><input class="fld" data-gs="${t}.dot" type="number" inputmode="numeric" value="${esc(s.dot)}" placeholder="es. 2023">
        <label class="minl">Durata prevista (km)</label><input class="fld" data-gs="${t}.vita" type="number" inputmode="numeric" value="${esc(s.vita)}">
        <label class="minl">Dove stanno quando non sono montate</label><input class="fld" data-gs="${t}.deposito" value="${esc(s.deposito)}" placeholder="es. deposito dal gommista"></div></details></div>`}).join('');
-  const storia=st.length?`<details class="mcat"><summary><b>Storico dei cambi</b> <small>${st.length}</small></summary><ul class="mlist">${st.slice().reverse().map(x=>`<li class="mrow"><div><b>${esc(x.tipo)}${x.nuove?' nuove':''}</b><small>${esc(fmtD(x.d))}${x.fine?' → '+esc(fmtD(x.fine)):' → oggi'} · ${nf0(x.da)}${x.a!=null?' – '+nf0(x.a):''} km</small></div><div class="mbtn"><b>${nf0(x.km)} km</b></div></li>`).join('')}</ul></details>`:'';
+  const storia=st.length?`<details class="mcat" ${iEdit&&st.some(x=>x.id===iEdit)?'open':''}><summary><b>Storico dei cambi</b> <small>${st.length}</small></summary><ul class="mlist">${st.slice().reverse().map(x=>iRow((c.int||[]).find(y=>y.id===x.id)||{id:x.id,tipo:'Gomme',d:x.d,desc:''},`<div><b>${esc(x.tipo)}${x.nuove?' nuove':''} · ${nf0(x.km)} km</b><small>${esc(fmtD(x.d))}${x.fine?' → '+esc(fmtD(x.fine)):' → oggi'} · ${nf0(x.da)}${x.a!=null?' – '+nf0(x.a):''} km</small></div>`)).join('')}</ul></details>`:'';
   return head+prox+`<h3>I vostri treni di gomme</h3>`+sets+storia+`<p class="meta" style="margin-top:12px">I km di durata sono indicativi e cambiano con stile di guida e strade. Per legge il battistrada deve avere almeno 1,6 mm; per sicurezza conviene cambiarle sotto i 3 mm le estive e i 4 mm le invernali. Oltre i 6 anni la gomma invecchia anche con pochi km.</p>`}
 function gSubmit(c,f){const tipo=f.tipo.value,d=f.d.value||today(),km=Math.round(+String(f.km.value).replace(/\./g,''));if(!km)return false;
   const desc=(f.nuove.checked?'Nuove ':'Montate le ')+tipo.toLowerCase();
@@ -381,15 +382,30 @@ const STC={late:'late',soon:'soon',ok:'ok',manca:'manca'};
 function sBox(st,small,big,sub,extra=''){return `<div class="gbox ${st}"><small>${esc(small)}</small><b>${esc(big)}</b>${sub?`<span>${esc(sub)}</span>`:''}${extra}</div>`}
 function scadQ(x){const s=scadStato(x);return s==='manca'?x.manca:x.gg<0?`scaduta da ${-x.gg} ${-x.gg===1?'giorno':'giorni'}`:x.gg===0?'oggi':`tra ${x.gg} giorni`}
 function voce(c,id){return carScad(c).find(x=>x.id===id)}
+/* storico modificabile: tocchi una voce e si apre il modulo */
+let iEdit=null,kEdit=null;
+function editForm(x){const g=x.tipo==='Gomme',gt=gTipo(x.desc);
+  return `<form class="add madd" data-kind="intedit" data-id="${x.id}" style="width:100%"><b style="flex:1 1 100%">Modifica ${esc(x.tipo.toLowerCase())}</b>
+   ${g?`<select class="fld" name="gt" style="flex:1 1 100%">${GT.map(t=>`<option ${t===gt?'selected':''}>${t}</option>`).join('')}</select><label class="minl" style="flex:1 1 100%"><input type="checkbox" name="nuove" ${/nuov/i.test(x.desc)?'checked':''}> Gomme nuove</label>`:''}
+   <input class="fld" name="d" type="date" value="${esc(x.d)}" style="flex:1 1 140px"><input class="fld" name="km" type="number" inputmode="numeric" placeholder="Km" value="${esc(x.km??'')}" style="flex:1 1 110px">
+   <input class="fld" name="costo" inputmode="decimal" placeholder="Costo €" value="${esc(x.costo??'')}" style="flex:1 1 100px"><input class="fld" name="off" placeholder="Officina" value="${esc(x.off||'')}" style="flex:1 1 160px">
+   ${g?'':`<input class="fld" name="t" placeholder="Note" value="${esc(x.desc||'')}" style="flex:1 1 100%">`}
+   <button class="btn">Salva</button><button type="button" class="btn sec" data-act="iedit" data-id="">Annulla</button><button type="button" class="btn sec" data-act="intdel" data-id="${x.id}">${carDel===x.id?'Tocca di nuovo per eliminare':'Elimina'}</button></form>`}
+const iRow=(x,inner)=>iEdit===x.id?`<li class="mrow">${editForm(x)}</li>`:`<li class="mrow tap" data-act="iedit" data-id="${x.id}">${inner}<div class="mbtn"><span class="chev" aria-hidden="true">›</span></div></li>`;
+function syncDaStorico(c){const ult=t=>(c.int||[]).filter(x=>x.tipo===t).sort((a,b)=>a.d.localeCompare(b.d)).pop();
+  const tg=ult('Tagliando');if(tg){c.tag.ult=tg.d;c.tag.ultKm=tg.km}
+  const rv=ult('Revisione');if(rv)c.rev.ult=rv.d;
+  const gm=(c.int||[]).filter(x=>x.tipo==='Gomme'&&gTipo(x.desc)).sort((a,b)=>a.d.localeCompare(b.d)).pop();if(gm){c.gomme.tipo=gTipo(gm.desc);c.gomme.mont=gm.d;c.gomme.montKm=gm.km}}
 function storico(c,tipo){const L=(c.int||[]).filter(x=>x.tipo===tipo).sort((a,b)=>a.d.localeCompare(b.d));
   if(!L.length)return `<p class="empty">Ancora nessun ${tipo.toLowerCase()} registrato.</p>`;
   return `<ul class="mlist">${L.map((x,i)=>{const p=L[i-1],dk=p&&x.km!==''&&p.km!==''?(+x.km)-(+p.km):null,dm=p?Math.round(giorni(p.d,x.d)/30.4):null;
-    return {x,h:`<li class="mrow"><div><b>${esc(fmtD(x.d))}</b><small>${x.km!==''?nf0(+x.km)+' km':''}${dk!=null?` · <span class="mst">+${nf0(dk)} km</span> in ${dm} ${dm===1?'mese':'mesi'}`:''}${x.costo!==''&&x.costo!=null?' · '+eur0(+x.costo):''}${x.off?' · '+esc(x.off):''}${x.desc?' · '+esc(x.desc):''}</small></div><div class="mbtn"><button class="del" data-act="intdel" data-id="${x.id}" aria-label="Elimina">${carDel===x.id?'✓?':'×'}</button></div></li>`}}).reverse().map(o=>o.h).join('')}</ul>`}
+    return {x,h:iRow(x,`<div><b>${esc(fmtD(x.d))}</b><small>${x.km!==''?nf0(+x.km)+' km':''}${dk!=null?` · <span class="mst">+${nf0(dk)} km</span> in ${dm} ${dm===1?'mese':'mesi'}`:''}${x.costo!==''&&x.costo!=null?' · '+eur0(+x.costo):''}${x.off?' · '+esc(x.off):''}${x.desc?' · '+esc(x.desc):''}</small></div>`)}}).reverse().map(o=>o.h).join('')}</ul>`}
 function regForm(tipo,label){return carReg===tipo?`<form class="add madd" data-kind="intadd" style="margin-top:10px"><input type="hidden" name="tipo" value="${tipo}"><input class="fld" name="d" type="date" value="${today()}" style="flex:1 1 140px"><input class="fld" name="km" type="number" inputmode="numeric" placeholder="Km" value="${kmNow(S.shared.cars[cur])??''}" style="flex:1 1 110px">
    <input class="fld" name="costo" inputmode="decimal" placeholder="Costo €" style="flex:1 1 100px"><input class="fld" name="off" placeholder="Officina" style="flex:1 1 160px"><input class="fld" name="t" placeholder="Note (facoltative)" style="flex:1 1 100%"><button class="btn">Salva</button><button type="button" class="btn sec" data-act="reg" data-v="">Annulla</button></form>`
   :`<p style="margin:10px 0 0"><button class="btn" data-act="reg" data-v="${tipo}">${label}</button></p>`}
 let carReg='';
-function anniList(l,lab){const A=anni(l).sort((a,b)=>b-a);return A.length?`<ul class="mlist">${A.map(y=>`<li class="mrow"><div><b>${y}</b><small>${lab}</small></div><div class="mbtn"><span class="gtag">✓</span></div></li>`).join('')}</ul>`:'<p class="empty">Nessun anno registrato.</p>'}
+function anniList(l,lab,k){const A=anni(l).sort((a,b)=>b-a);return (A.length?`<ul class="mlist">${A.map(y=>`<li class="mrow"><div><b>${y}</b><small>${lab}</small></div><div class="mbtn"><button class="del" data-act="yeardel" data-k="${k}" data-y="${y}" aria-label="Togli il ${y}">×</button></div></li>`).join('')}</ul>`:'<p class="empty">Nessun anno registrato.</p>')
+  +`<form class="add" data-kind="yearadd" data-k="${k}"><input class="fld" name="t" type="number" inputmode="numeric" placeholder="Aggiungi un anno, es. 2019" required style="flex:1 1 160px"><button class="btn sec">Aggiungi</button></form>`}
 function carTab2(c,k){
   switch(tab){
   case 'pan':{const card=(id,t,titolo,big,sub,st)=>`<button class="pcard ${st}" data-act="ctab" data-v="${t}"><small>${esc(titolo)}</small><b>${esc(big)}</b><span>${esc(sub)}</span></button>`;
@@ -411,11 +427,11 @@ function carTab2(c,k){
   case 'ass':{const x=voce(c,'ass'),s=scadStato(x);
     return sBox(s,x.titolo,s==='manca'?'Data di rinnovo da inserire':fmtD(x.data),s==='manca'?'inseriscila qui sotto':scadQ(x)+(c.ass.comp?' · '+c.ass.comp:''),x.data?`<p style="margin:10px 0 0"><button class="btn" data-act="paga" data-k="ass">Pagata</button></p>`:'')
      +`<details class="mcat" ${s==='manca'?'open':''}><summary><b>Dati della polizza</b></summary><div class="mform">${cf(c,'ass.scad','Prossima scadenza (data di rinnovo)','date')}${cf(c,'ass.comp','Compagnia')}${cf(c,'ass.pol','Numero di polizza')}${cf(c,'ass.costo','Premio annuo (€)')}${cf(c,'ass.tel','Assistenza e sinistri (telefono)','tel')}</div></details>
-     <h3>Anni pagati</h3>${anniList(c.ass.pagati,'assicurazione pagata')}`}
+     <h3>Anni pagati</h3>${anniList(c.ass.pagati,'assicurazione pagata','ass')}`}
   case 'bollo':{const x=voce(c,'bollo'),s=scadStato(x);
     return sBox(s,x.titolo,s==='manca'?'Mese di scadenza da scegliere':'entro il '+fmtD(x.data),s==='manca'?'sceglilo qui sotto':scadQ(x)+(x.extra?' · '+x.extra:''),x.data?`<p style="margin:10px 0 0"><button class="btn" data-act="paga" data-k="bollo">Pagato</button></p>`:'')
      +`<div class="mform"><label class="minl">Mese di scadenza (si paga entro la fine del mese)</label><select class="fld" data-cf="bollo.mese"><option value=""></option>${MESI_IT.map((m,i)=>`<option value="${i+1}" ${+c.bollo.mese===i+1?'selected':''}>${m}</option>`).join('')}</select>${cf(c,'bollo.importo','Importo (€)')}</div>
-     <h3>Anni pagati</h3>${anniList(c.bollo.pagati,'bollo pagato')}<p class="meta">Importo e scadenza esatti si verificano sul sito della tua regione o dell'ACI.</p>`}
+     <h3>Anni pagati</h3>${anniList(c.bollo.pagati,'bollo pagato','bollo')}<p class="meta">Importo e scadenza esatti si verificano sul sito della tua regione o dell'ACI.</p>`}
   }return null}
 
 function carBody(c){const k=kmNow(c),msg=carMsg?`<p class="okmsg">${esc(carMsg)}</p>`:'';
@@ -436,29 +452,41 @@ function carBody2(c,k){
   case 'km':{const L=(c.km||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));let media='';
     if(L.length>1){const a=L[L.length-1],b=L[0],gg=giorni(a.d,b.d);if(gg>=20){const m=(b.km-a.km)/gg*30.4;media=`<div class="tiles"><div class="tile"><small>Al mese</small><b>${nf0(m)} km</b><span>in media</span></div><div class="tile"><small>All'anno</small><b>${nf0(m*12)} km</b><span>stima</span></div></div>`}}
     return `<form class="add" data-kind="kmadd"><input class="fld" name="d" type="date" value="${today()}" aria-label="Data" style="flex:1 1 140px"><input class="fld" name="t" type="number" inputmode="numeric" placeholder="Km" required style="flex:1 1 120px"><button class="btn">Aggiungi</button></form>
-     ${media}<h3>Letture</h3>${L.length?`<ul class="mlist">${L.map(x=>`<li class="mrow"><div><b>${nf0(x.km)} km</b><small>${esc(fmtD(x.d))}</small></div><div class="mbtn"><button class="del" data-act="kmdel" data-d="${x.d}" data-k="${x.km}" aria-label="Elimina">×</button></div></li>`).join('')}</ul>`:'<p class="empty">Nessuna lettura. Segna i km ogni tanto (per esempio quando fai benzina): servono per tagliando e medie.</p>'}`}
+     ${media}<h3>Letture</h3>${L.length?`<ul class="mlist">${L.map(x=>kEdit===x.d?`<li class="mrow"><form class="add" data-kind="kmedit" data-d="${x.d}" style="width:100%"><input class="fld" name="d" type="date" value="${x.d}" style="flex:1 1 140px"><input class="fld" name="t" type="number" inputmode="numeric" value="${x.km}" style="flex:1 1 120px"><button class="btn">Salva</button><button type="button" class="btn sec" data-act="kedit" data-d="">Annulla</button><button type="button" class="btn sec" data-act="kmdel" data-d="${x.d}" data-k="${x.km}">Elimina</button></form></li>`
+     :`<li class="mrow tap" data-act="kedit" data-d="${x.d}"><div><b>${nf0(x.km)} km</b><small>${esc(fmtD(x.d))}</small></div><div class="mbtn"><span class="chev" aria-hidden="true">›</span></div></li>`).join('')}</ul>`:'<p class="empty">Nessuna lettura. Segna i km ogni tanto (per esempio quando fai benzina): servono per tagliando e medie.</p>'}`}
   case 'gomme':return gommeTab(c);
   case 'int':{const L=(c.int||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)),y=today().slice(0,4),tot=L.reduce((s,x)=>s+(+x.costo||0),0),anno=L.filter(x=>x.d.startsWith(y)).reduce((s,x)=>s+(+x.costo||0),0);
     return `<form class="add madd" data-kind="intadd"><select class="fld" name="tipo" style="flex:1 1 140px">${['Tagliando','Revisione','Gomme','Riparazione','Carrozzeria','Lavaggio','Altro'].map(x=>`<option>${x}</option>`).join('')}</select><input class="fld" name="d" type="date" value="${today()}" style="flex:1 1 140px">
       <input class="fld" name="t" placeholder="Cosa è stato fatto" style="flex:1 1 100%"><input class="fld" name="km" type="number" inputmode="numeric" placeholder="Km" style="flex:1 1 100px"><input class="fld" name="costo" inputmode="decimal" placeholder="Costo €" style="flex:1 1 100px"><input class="fld" name="off" placeholder="Officina" style="flex:1 1 100%"><button class="btn">Aggiungi intervento</button></form>
      <p class="meta" style="margin-top:6px">Un tagliando, una revisione o un cambio gomme aggiornano anche le scadenze.</p>
      ${L.length?`<div class="tiles"><div class="tile"><small>Spesi nel ${y}</small><b>${eur0(anno)}</b></div><div class="tile"><small>Totale</small><b>${eur0(tot)}</b><span>${L.length} interventi</span></div></div>
-     <ul class="mlist">${L.filter(x=>!['Tagliando','Revisione','Gomme'].includes(x.tipo)).map(x=>`<li class="mrow"><div><b>${esc(x.tipo)}${x.desc?': '+esc(x.desc):''}</b><small>${esc(fmtD(x.d))}${x.km?' · '+nf0(x.km)+' km':''}${x.costo?' · '+eur0(+x.costo):''}${x.off?' · '+esc(x.off):''}</small></div><div class="mbtn"><button class="del" data-act="intdel" data-id="${x.id}" aria-label="Elimina">${carDel===x.id?'✓?':'×'}</button></div></li>`).join('')}</ul>`:'<p class="empty">Nessun intervento registrato.</p>'}`}
+     <ul class="mlist">${L.filter(x=>!['Tagliando','Revisione','Gomme'].includes(x.tipo)).map(x=>iRow(x,`<div><b>${esc(x.tipo)}${x.desc?': '+esc(x.desc):''}</b><small>${esc(fmtD(x.d))}${x.km?' · '+nf0(x.km)+' km':''}${x.costo?' · '+eur0(+x.costo):''}${x.off?' · '+esc(x.off):''}</small></div>`)).join('')}</ul>`:'<p class="empty">Nessun intervento registrato.</p>'}`}
   case 'dati':return `<div class="mform">${cf(c,'targa','Targa')}${cf(c,'imm','Data di immatricolazione','date')}${cs(c,'alim','Alimentazione',['Benzina','Diesel','Ibrida','Ibrida plug-in','GPL','Metano','Elettrica'])}${cf(c,'vin','Numero di telaio')}
     ${cf(c,'off','Officina o meccanico (nome, telefono)')}${cf(c,'gomm','Gommista')}${cf(c,'socc','Soccorso stradale (telefono)','tel')}${cf(c,'note','Note')}</div>
     <h3>Importa dati da Claude</h3><form class="add" data-kind="autoimp"><textarea class="fld" name="t" required style="flex:1 1 100%" placeholder="Incolla qui il link che ti ha preparato Claude"></textarea><button class="btn">Importa</button></form>`;
   }return ''}
 function carAct(a,b){const c=S.shared.cars[cur];carMsg='';
+  if(a==='iedit'){iEdit=b.dataset.id||null;carDel=null;return 'ui'}
+  if(a==='kedit'){kEdit=b.dataset.d||null;return 'ui'}
+  if(a==='yeardel'){const k=b.dataset.k;c[k].pagati=anni(c[k].pagati).filter(y=>y!==+b.dataset.y);return 'save'}
   if(a==='ctab'){tab=b.dataset.v;history.replaceState(null,'','#'+cur+'-'+tab);$('pbody').scrollTop=0;return 'ui'}
   if(a==='reg'){carReg=b.dataset.v;return 'ui'}
   if(a==='gform'){gForm=gForm?null:(b.dataset.v||'Invernali');return 'ui'}
   if(a==='paga'){if(b.dataset.k==='bollo'){const x=bolloProssimo(c);c.bollo.pagati=[...new Set([...anni(c.bollo.pagati),x.y])].sort();carMsg=`Bollo ${x.y} segnato come pagato.`}
     else{const x=assProssimo(c);c.ass.pagati=[...new Set([...anni(c.ass.pagati),x.y])].sort();if(c.ass.scad)c.ass.scad=addP(c.ass.scad,1,'a');carMsg=`Assicurazione ${x.y} segnata come pagata${c.ass.scad?': prossimo rinnovo '+fmtD(c.ass.scad):''}.`}return 'save'}
   if(a==='kmdel'){c.km=c.km.filter(x=>!(x.d===b.dataset.d&&String(x.km)===b.dataset.k));return 'save'}
-  if(a==='intdel'){if(carDel!==b.dataset.id){carDel=b.dataset.id;return 'ui'}c.int=c.int.filter(x=>x.id!==b.dataset.id);carDel=null;return 'save'}
+  if(a==='intdel'){if(carDel!==b.dataset.id){carDel=b.dataset.id;return 'ui'}c.int=c.int.filter(x=>x.id!==b.dataset.id);carDel=null;iEdit=null;syncDaStorico(c);carMsg='Eliminato.';return 'save'}
   return null}
 function carSubmit(f){
   if(f.dataset.kind==='gcambio')return gSubmit(S.shared.cars[cur],f);
+  if(f.dataset.kind==='intedit'){const c=S.shared.cars[cur],x=(c.int||[]).find(y=>y.id===f.dataset.id);if(!x)return false;
+    const n=v=>{const z=parseFloat(String(v||'').replace(/\./g,'').replace(',','.'));return isFinite(z)?z:''};
+    x.d=f.d.value||x.d;x.km=n(f.km.value)===''?'':Math.round(n(f.km.value));x.costo=n(f.costo.value);x.off=f.off.value.trim();
+    if(x.tipo==='Gomme')x.desc=(f.nuove.checked?'Nuove ':'Montate le ')+f.gt.value.toLowerCase();else x.desc=f.t.value.trim();
+    iEdit=null;carDel=null;syncDaStorico(c);carMsg='Modifica salvata.';return true}
+  if(f.dataset.kind==='kmedit'){const c=S.shared.cars[cur],x=(c.km||[]).find(y=>y.d===f.dataset.d),k=Math.round(+String(f.t.value).replace(/\./g,''));if(!x||!k)return false;
+    c.km=c.km.filter(y=>y===x||y.d!==f.d.value);x.d=f.d.value||x.d;x.km=k;kEdit=null;carMsg='Lettura corretta.';return true}
+  if(f.dataset.kind==='yearadd'){const c=S.shared.cars[cur],k=f.dataset.k,y=Math.round(+f.t.value);if(y<1990||y>2100)return false;c[k].pagati=[...new Set([...anni(c[k].pagati),y])].sort();return true}
   if(f.dataset.kind==='autoimp'){const t=f.t.value.trim(),k=t.indexOf('auto=');try{const o=decB64J(k>=0?t.slice(k+5).split(/[&\s]/)[0]:t);const m=applyAuto(o);carMsg=m||'Questi dati non sono per un\'auto della casa.';if(m&&o.car!==cur){cur=o.car}}catch(e){carMsg='Non riesco a leggerli: incolla il link intero.'}return true}
   const c=S.shared.cars[cur],num=v=>{const x=parseFloat(String(v||'').replace(/\./g,'').replace(',','.'));return isFinite(x)?x:null};
   if(f.dataset.kind==='kmadd'){const k=num(f.t.value);if(k==null)return false;const d=(f.d&&f.d.value)||today();c.km=(c.km||[]).filter(x=>x.d!==d);c.km.push({d,km:Math.round(k)});return true}
@@ -1183,7 +1211,7 @@ async function start(){
 }
 $('bWho').onclick=whoScreen;
 /* aggiornamento manuale: chiede al service worker la versione nuova, svuota la copia salvata e ricarica dal sito */
-const VERSIONE='5 dic 2026, 22:40';$('vers').textContent='Versione: '+VERSIONE;
+const VERSIONE='5 dic 2026, 22:50';$('vers').textContent='Versione: '+VERSIONE;
 $('bAgg').onclick=async()=>{$('bAgg').textContent='Aggiorno…';$('bAgg').disabled=true;
   try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.update()}
     for(const k of await caches.keys())if(k.startsWith('casa-'))await caches.delete(k)}catch(e){}
