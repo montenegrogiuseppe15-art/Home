@@ -41,6 +41,10 @@ a{color:inherit}
 .top p{margin:6px 0 0;color:var(--mute);max-width:60ch}
 @media(max-width:699px){.top p{font-size:14px;line-height:1.4}.top h1{font-size:30px}}
 #st{font-size:13px;color:var(--mute);white-space:nowrap}
+.avviso{max-width:1240px;margin:12px auto 0;width:calc(100% - 2*max(5vw,16px));display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:light-dark(#fff3d6,#3d3424);border:1px solid light-dark(#f0d48a,#6b5a32);border-radius:14px;padding:10px 14px;font-size:14px}
+.avviso b{flex:1 1 240px}
+.avviso button{border:0;border-radius:10px;padding:8px 12px;min-height:40px;font-weight:700;cursor:pointer;background:var(--acc);color:#fff}
+.avviso button.sec{background:none;color:var(--mute);text-decoration:underline}
 </style>
 <header class="top" style="position:relative">
   <div><h1>La Casi<span>t</span>a</h1><p>Bienvenidos! Tocca uno di voi due per entrare nella sua stanza, oppure Mariposa, il vostro salotto, per la spesa, il progetto e le cose che condividete.</p></div>
@@ -76,6 +80,7 @@ a{color:inherit}
 .alone{animation:respira 3s ease-in-out infinite}
 @keyframes respira{50%{opacity:.55}}
 </style>
+<div class="avviso" id="avvisoPw" hidden><b>🔐 Sono passati più di 3 mesi dall'ultimo cambio della password della casa: è il momento di cambiarla.</b><button id="aPwOk">Cambiala ora</button><button class="sec" id="aPwNo">Tra una settimana</button></div>
 <div class="cinta" aria-hidden="true"></div>
 <main class="stage">
   <svg id="scene" viewBox="0 0 900 480" role="img" aria-label="Villa isometrica con tre stanze, piscina e giardino"></svg>
@@ -228,7 +233,7 @@ const moodC=m=>(MOODS.find(x=>x[0]===m)||MOODS[0])[1];
 const person=(name,shirt,hair,style)=>({name,shirt,pants:'#2f3445',hair,skin:'#f1c7a5',style,mood:'Felice',status:'',
   profile:['Compleanno','Colore preferito','Piatto preferito','Film o serie del cuore','Canzone del momento','Sogno nel cassetto'].map(k=>({k,v:''})),goals:[],wishes:[],diary:[],notes:[]});
 const DEF={people:{io:person('Peppe','#4a6b8a','#3a2618','short'),jessica:person('Jessica','#a85d6c','#6b3a1f','long')},
-  shared:{shopping:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
+  shared:{sicurezza:{pw:''},shopping:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function norm(s){s=s||clone(DEF);s.people=s.people||{};
   for(const k of ['io','jessica'])s.people[k]=Object.assign(clone(DEF.people[k]),s.people[k]||{});
@@ -412,7 +417,12 @@ function doors(){
     return `<button class="door" data-who="${id}" style="--dc:${p.shirt}"><span class="av" style="background:${p.shirt}">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}</b><small>${esc(p.mood)} · ${remCount(p.notes)}</small></span></button>`}).join('');
   $('whoami').textContent=ME?'Su questo telefono: '+S.people[ME].name:'';
 }
-function draw(){scene();doors();if(cur)panel()}
+/* promemoria: cambio della password della casa ogni 3 mesi (la data è salvata, cifrata, nella casa) */
+function avvisoPw(){const d=(S.shared.sicurezza||{}).pw,rinvio=lsGet('pw_rinvio'),t=today();
+  const scaduta=!d||(Date.now()-new Date(d+'T12:00').getTime())>90*864e5;
+  $('avvisoPw').querySelector('b').textContent=d?'🔐 Sono passati più di 3 mesi dall\'ultimo cambio della password della casa: è il momento di cambiarla.':'🔐 Mettete una password nuova e robusta (almeno 12 caratteri): da qui in poi la casa ve lo ricorderà ogni 3 mesi.';
+  $('avvisoPw').hidden=!(PWC&&scaduta&&!(rinvio&&rinvio>t))}
+function draw(){scene();doors();avvisoPw();if(cur)panel()}
 
 /* ---------- pannello ---------- */
 const PTABS=[['profilo','Profilo'],['note','Note e promemoria'],['portafoglio','Portafoglio'],['obiettivi','Obiettivi'],['desideri','Desideri'],['diario','Diario'],['stile','Stile']];
@@ -675,11 +685,13 @@ function cambiaPwScreen(err){
           let o;try{o=await decifraJ(r.w,PWC)}catch(e){await decifraJ(r.w,n);continue} /* già con la nuova */
           await DATI.scrivi(f,await cifraJ(o,n),r.sha,r.dove,'Cambio password della casa');
         }
-        PWC=n;lsSet('pw_casa',n);gate.hidden=true;stato('Password della casa cambiata');
+        PWC=n;lsSet('pw_casa',n);gate.hidden=true;S.shared.sicurezza={pw:today()};lsSet('pw_rinvio',null);schedule('shared');avvisoPw();stato('Password della casa cambiata');
       }catch(e){cambiaPwScreen('Non sono riuscito a cambiarla ('+e.message+'). Riprova.')}};
   });
 }
 $('bPw').onclick=()=>cambiaPwScreen();
+$('aPwOk').onclick=()=>cambiaPwScreen();
+$('aPwNo').onclick=()=>{const d=new Date();d.setDate(d.getDate()+7);lsSet('pw_rinvio',`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);avvisoPw()};
 
 scene();doors();loadPF();start();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
