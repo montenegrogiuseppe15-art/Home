@@ -162,6 +162,23 @@ textarea.fld{min-height:90px;resize:vertical}
 .ctimer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
 .ctimer b{font:600 40px Outfit,Manrope,sans-serif;font-variant-numeric:tabular-nums;min-width:3.2em}
 .cnav{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.mlist{list-style:none;margin:0;padding:0}
+.mrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow b{display:block;font-weight:700}
+.mrow small{display:block;font-size:13px;color:var(--mute)}
+.mrow .mnota{font-style:italic}
+.mrow.late .mst,.mst.late{color:var(--loss);font-weight:700}
+.mrow.soon .mst{color:var(--c);font-weight:700}
+.mbtn{display:flex;align-items:center;gap:2px;flex:none}
+.mbtn .btn{padding:8px 12px;min-height:40px;font-size:14px}
+.minl{font-size:13px;color:var(--mute);font-weight:700;align-self:center}
+.mform{display:grid;gap:4px;margin:12px 0}
+.mform .minl{margin-top:6px}
+.gtag{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:2px 9px;background:var(--line);margin-top:4px}
+.gtag.soon{background:#f3e3bf;color:#5a4410}.gtag.off{background:#f1d6d1;color:#7a2a20}
+.mcat{border-bottom:1px solid var(--line);padding:4px 0}
+.mcat summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+.mcat summary small{color:var(--mute)}
 .ck .qty{font-size:13px;color:var(--mute);font-weight:700;white-space:nowrap}
 select.fld{appearance:auto}
 .meta{font-size:13px;color:var(--mute);margin:0 0 8px}
@@ -257,7 +274,7 @@ const moodC=m=>(MOODS.find(x=>x[0]===m)||MOODS[0])[1];
 const person=(name,shirt,hair,style)=>({name,shirt,pants:'#2f3445',hair,skin:'#f1c7a5',style,mood:'Felice',status:'',
   profile:['Compleanno','Colore preferito','Piatto preferito','Film o serie del cuore','Canzone del momento','Sogno nel cassetto'].map(k=>({k,v:''})),goals:[],wishes:[],diary:[],notes:[]});
 const DEF={people:{io:person('Peppe','#4a6b8a','#3a2618','short'),jessica:person('Jessica','#a85d6c','#6b3a1f','long')},
-  shared:{sicurezza:{pw:''},shopping:[],recipes:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
+  shared:{sicurezza:{pw:''},shopping:[],recipes:[],app:[],mnt:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function norm(s){s=s||clone(DEF);s.people=s.people||{};
   for(const k of ['io','jessica'])s.people[k]=Object.assign(clone(DEF.people[k]),s.people[k]||{});
@@ -440,7 +457,7 @@ let largS=innerWidth<700;addEventListener('resize',()=>{if((innerWidth<700)!==la
 /* ---------- porte ---------- */
 function doors(){
   $('doors').innerHTML=[['io',S.people.io],['casa',null],['jessica',S.people.jessica]].map(([id,p])=>{
-    if(!p){const s=S.shared;return `<button class="door" data-who="casa" style="--dc:var(--sun)"><span class="av" style="background:var(--mag)">🦋</span><span><b>Mariposa</b><small>${s.shopping.filter(x=>!x.done).length} da comprare · ${remCount(s.notes)}</small></span></button>`}
+    if(!p){const s=S.shared;return `<button class="door" data-who="casa" style="--dc:var(--sun)"><span class="av" style="background:var(--mag)">🦋</span><span><b>Mariposa</b><small>${s.shopping.filter(x=>!x.done).length} da comprare · ${remCount(s.notes)}${mntCount()?` · ${mntCount()} manutenzioni da fare`:''}</small></span></button>`}
     return `<button class="door" data-who="${id}" style="--dc:${p.shirt}"><span class="av" style="background:${p.shirt}">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}</b><small>${esc(p.mood)} · ${remCount(p.notes)}</small></span></button>`}).join('');
   $('whoami').textContent=ME?'Su questo telefono: '+S.people[ME].name:'';
 }
@@ -453,7 +470,7 @@ function draw(){scene();doors();avvisoPw();if(cur)panel()}
 
 /* ---------- pannello ---------- */
 const PTABS=[['profilo','Profilo'],['note','Note e promemoria'],['portafoglio','Portafoglio'],['obiettivi','Obiettivi'],['desideri','Desideri'],['diario','Diario'],['stile','Stile']];
-const CTABS=[['spesa','Spesa e ricette'],['progetto','Progetto Casita'],['note','Note e promemoria'],['piani','Piani insieme'],['ricordi','Ricordi'],['date','Date importanti']];
+const CTABS=[['spesa','Spesa e ricette'],['manut','Casa e manutenzione'],['progetto','Progetto Casita'],['note','Note e promemoria'],['piani','Piani insieme'],['ricordi','Ricordi'],['date','Date importanti']];
 function tabsFor(w){if(w==='casa')return CTABS;return PTABS.filter(([k])=>k==='portafoglio'?(w==='io'&&ME==='io'):k==='stile'?w===ME:true)}
 let cur=null,tab=null;
 const obj=()=>cur==='casa'?S.shared:S.people[cur];
@@ -671,6 +688,102 @@ function spesaTab(o){
    ${m?`<p class="okmsg">${esc(m)}</p>`:''}${spView==='ricette'?ricette():shop(o.shopping)}`;
 }
 
+/* ---------- casa e manutenzione (in Mariposa) ---------- */
+/* Catalogo indicativo: [compito, ogni, unità (g giorni, s settimane, m mesi, a anni), nota]. Vale sempre il manuale dell'apparecchio. */
+const MCAT=[
+ {tipo:'Lavatrice',gr:'Bucato',t:[['Lavaggio a vuoto a 90 °C con anticalcare',1,'m','Toglie calcare, residui e cattivi odori.'],['Pulire il filtro della pompa di scarico',3,'m','Metti uno straccio e una bacinella: esce un po\' d\'acqua.'],['Pulire guarnizione dell\'oblò e cassetto del detersivo',1,'m','Lascia poi l\'oblò socchiuso ad asciugare.']]},
+ {tipo:'Asciugatrice',gr:'Bucato',t:[['Lavare il filtro lanugine e pulire lo scambiatore di calore',1,'m','Il filtro piccolo va svuotato a ogni ciclo.']]},
+ {tipo:'Lavastoviglie',gr:'Cucina',t:[['Pulire il filtro sul fondo',1,'m','Sciacqualo sotto l\'acqua corrente, senza detersivi aggressivi.'],['Controllare sale e brillantante',1,'m',''],['Lavaggio a vuoto con prodotto pulisci-lavastoviglie',2,'m','']]},
+ {tipo:'Frigorifero',gr:'Cucina',t:[['Pulire ripiani, cassetti e guarnizioni',1,'m','Acqua tiepida e un po\' di aceto o bicarbonato.'],['Togliere la polvere dalla griglia posteriore',6,'m','A frigo staccato: consuma meno e scalda meno.'],['Controllare che la temperatura sia sui 4-5 °C',3,'m','']]},
+ {tipo:'Congelatore',gr:'Cucina',t:[['Sbrinare se il ghiaccio supera mezzo centimetro',6,'m','Se è no-frost non serve.']]},
+ {tipo:'Forno',gr:'Cucina',t:[['Pulizia del forno (pirolisi o a mano)',2,'m','Durante la pirolisi tieni la cucina aerata.']]},
+ {tipo:'Cappa',gr:'Cucina',t:[['Lavare i filtri antigrasso',2,'m','Molti vanno anche in lavastoviglie.'],['Cambiare il filtro ai carboni attivi',6,'m','Solo se la cappa è filtrante, non aspirante.']]},
+ {tipo:'Piano cottura',gr:'Cucina',t:[['Pulizia a fondo di griglie e bruciatori',1,'m','Per l\'induzione basta il prodotto per vetroceramica.']]},
+ {tipo:'Microonde',gr:'Cucina',t:[['Pulire l\'interno con vapore d\'acqua e limone',1,'m','']]},
+ {tipo:'Macchina del caffè',gr:'Cucina',t:[['Decalcificazione',2,'m','Più spesso se l\'acqua di casa è dura.']]},
+ {tipo:'Friggitrice ad aria',gr:'Cucina',t:[['Pulizia a fondo di cestello e resistenza',1,'m','A freddo e a spina staccata.']]},
+ {tipo:'Depuratore d\'acqua',gr:'Cucina',t:[['Cambiare il filtro',1,'m','Segui i tempi indicati sul filtro.']]},
+ {tipo:'Condizionatore',gr:'Clima e acqua',t:[['Lavare i filtri degli split',6,'m','A inizio estate e a inizio inverno.'],['Igienizzazione e controllo del tecnico',1,'a','']]},
+ {tipo:'Caldaia',gr:'Clima e acqua',t:[['Manutenzione e controllo fumi del tecnico',1,'a','La frequenza obbligatoria dipende da potenza e regione: chiedi al tecnico e conserva il libretto.'],['Controllare la pressione dell\'impianto',3,'m','Di solito tra 1 e 1,5 bar a impianto freddo.']]},
+ {tipo:'Scaldabagno',gr:'Clima e acqua',t:[['Controllo dell\'anodo e decalcificazione',1,'a','Meglio con il tecnico.']]},
+ {tipo:'Pannelli solari',gr:'Esterno',t:[['Pulizia e controllo dell\'impianto',1,'a','Sui tetti, sempre con personale attrezzato.']]},
+ {tipo:'Piscina',gr:'Esterno',t:[['Controllare pH e cloro',1,'s','pH ideale tra 7,2 e 7,6.'],['Pulire skimmer e prefiltro della pompa',1,'s',''],['Controlavaggio del filtro',2,'s','Quando il manometro sale.']]},
+ {tipo:'Irrigazione',gr:'Esterno',t:[['Controllo dell\'impianto a inizio primavera',1,'a','Ugelli, perdite, programmazione.'],['Svuotare i tubi prima del gelo',1,'a','In autunno.']]},
+ {tipo:'Aspirapolvere',gr:'Casa',t:[['Svuotare e lavare i filtri',1,'m',''],['Pulire spazzole e rulli dai capelli',3,'m','']]},
+ {tipo:'Rilevatori fumo e gas',gr:'Casa',t:[['Premere il tasto di prova',1,'m',''],['Cambiare le batterie',1,'a','']]},
+ {tipo:'Casa',gr:'Casa',t:[['Pulire gli scarichi di lavandini e doccia',3,'m','Bicarbonato e aceto, poi acqua bollente.'],['Controllare il silicone di bagno e cucina',1,'a','Se si stacca o annerisce, va rifatto.'],['Pulire grondaie e pluviali',1,'a','In autunno, dopo la caduta delle foglie.'],['Controllare l\'estintore',6,'m','Lancetta del manometro nel verde.']]}
+];
+const MTIPI=[...MCAT.map(c=>c.tipo).filter(t=>t!=='Casa'),'Altro'];
+const STANZE=['Cucina','Soggiorno','Bagno','Camera','Lavanderia','Esterno','Garage','Altro'];
+const UN={g:['giorno','giorni'],s:['settimana','settimane'],m:['mese','mesi'],a:['anno','anni']};
+const ogniTxt=(n,u)=>n==1?'ogni '+UN[u][0]:'ogni '+n+' '+UN[u][1];
+function addP(d,n,u){const x=new Date(d+'T12:00');if(u==='g')x.setDate(x.getDate()+n);else if(u==='s')x.setDate(x.getDate()+7*n);else if(u==='m')x.setMonth(x.getMonth()+n);else x.setFullYear(x.getFullYear()+n);
+  return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
+const giorni=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const prossima=m=>m.ult?addP(m.ult,m.ogni,m.u):today();
+function mntCount(){const t=today(),L=S.shared.mnt||[];const late=L.filter(m=>prossima(m)<t||!m.ult).length;return late}
+let mView=lsGet('casa_mv')||'fare',appOpen=null,mAdd=false,aAdd=false,mDel=null,mMsg='';
+const appById=id=>(S.shared.app||[]).find(a=>a.id===id);
+function mRow(m){const t=today(),n=prossima(m),d=giorni(t,n),a=appById(m.app);
+  const stato=!m.ult?'mai fatto':d<0?`in ritardo di ${-d} ${-d===1?'giorno':'giorni'}`:d===0?'oggi':d===1?'domani':`tra ${d} giorni`;
+  return `<li class="mrow ${!m.ult||d<0?'late':d<=14?'soon':''}"><div><b>${esc(m.t)}</b><small>${a?esc(a.n)+' · ':''}${ogniTxt(m.ogni,m.u)} · <span class="mst">${stato}</span>${m.ult?' · ultima volta '+esc(fmtD(m.ult)):''}</small>${m.nota?`<small class="mnota">${esc(m.nota)}</small>`:''}</div>
+   <div class="mbtn"><button class="btn" data-act="mdone" data-id="${m.id}">Fatto oggi</button><button class="del" data-act="mdel" data-id="${m.id}" aria-label="${mDel===m.id?'Conferma eliminazione':'Elimina'}" title="${mDel===m.id?'Tocca di nuovo per eliminare':'Elimina'}">${mDel===m.id?'✓?':'×'}</button></div></li>`}
+function mFare(){const t=today(),L=(S.shared.mnt||[]).slice().sort((a,b)=>prossima(a).localeCompare(prossima(b)));
+  const late=L.filter(m=>!m.ult||prossima(m)<t),soon=L.filter(m=>m.ult&&prossima(m)>=t&&giorni(t,prossima(m))<=35),dopo=L.filter(m=>m.ult&&giorni(t,prossima(m))>35);
+  const g=(h,a)=>a.length?`<h3>${h}</h3><ul class="mlist">${a.map(mRow).join('')}</ul>`:'';
+  const apps=S.shared.app||[];
+  return `${mAdd?`<form class="add madd" data-kind="mntadd"><input class="fld" name="t" required placeholder="Cosa va fatto? es. Pulire il filtro" style="flex:1 1 100%">
+     <select class="fld" name="a" style="flex:1 1 100%"><option value="">Nessun elettrodomestico in particolare</option>${apps.map(a=>`<option value="${a.id}">${esc(a.n)}</option>`).join('')}</select>
+     <span class="minl">Ogni</span><input class="fld" name="n" type="number" min="1" max="99" value="3" style="flex:0 1 80px"><select class="fld" name="u" style="flex:1 1 120px"><option value="s">settimane</option><option value="m" selected>mesi</option><option value="a">anni</option><option value="g">giorni</option></select>
+     <label class="minl" style="flex:1 1 100%">Ultima volta fatto (lascia vuoto se non lo sai)</label><input class="fld" name="d" type="date" style="flex:1 1 100%">
+     <button class="btn">Aggiungi</button><button type="button" class="btn sec" data-act="madd">Annulla</button></form>`:`<p><button class="btn" data-act="madd">+ Nuova manutenzione</button></p>`}
+   ${L.length?g('In ritardo o mai fatte',late)+g('Nel prossimo mese',soon)+g('Più avanti',dopo)
+     :`<p class="empty">Nessuna manutenzione ancora. Aggiungi i vostri elettrodomestici: per ognuno ti propongo quelle consigliate. Oppure guarda le Idee.</p>`}`}
+function garTxt(a){if(!a.gar)return '';const d=giorni(today(),a.gar);return d<0?'<span class="gtag off">garanzia scaduta</span>':d<=90?`<span class="gtag soon">garanzia: scade tra ${d} giorni</span>`:`<span class="gtag">in garanzia fino al ${esc(fmtD(a.gar))}</span>`}
+function mApps(){
+  const a=appOpen&&appById(appOpen);if(a)return appView(a);
+  const L=S.shared.app||[];
+  return `${aAdd?`<form class="add madd" data-kind="appadd"><select class="fld" name="tipo" style="flex:1 1 100%">${MTIPI.map(t=>`<option>${t}</option>`).join('')}</select>
+     <input class="fld" name="t" placeholder="Nome (facoltativo), es. Lavatrice Bosch" style="flex:1 1 100%">
+     <select class="fld" name="st" style="flex:1 1 140px">${STANZE.map(s=>`<option>${s}</option>`).join('')}</select><input class="fld" name="mm" placeholder="Marca e modello" style="flex:1 1 160px">
+     <label class="minl" style="flex:1 1 100%">Data di acquisto</label><input class="fld" name="acq" type="date" style="flex:1 1 150px"><select class="fld" name="g" style="flex:1 1 140px"><option value="2" selected>Garanzia 2 anni</option><option value="1">1 anno</option><option value="3">3 anni</option><option value="5">5 anni</option><option value="0">Nessuna</option></select>
+     <label class="minl" style="flex:1 1 100%"><input type="checkbox" name="sug" checked> Aggiungi le manutenzioni consigliate</label>
+     <button class="btn">Aggiungi</button><button type="button" class="btn sec" data-act="aadd">Annulla</button></form>`:`<p><button class="btn" data-act="aadd">+ Nuovo elettrodomestico</button></p>`}
+   ${L.length?`<div class="rgrid">${L.map(a=>{const n=(S.shared.mnt||[]).filter(m=>m.app===a.id),late=n.filter(m=>!m.ult||prossima(m)<today()).length;
+     return `<button class="rcard" data-act="aopen" data-id="${a.id}"><b>${esc(a.n)}</b><small>${esc([a.stanza,a.mm].filter(Boolean).join(' · '))}</small><small>${n.length} manutenzioni${late?` · <span class="mst late">${late} da fare</span>`:''}</small>${garTxt(a)}</button>`}).join('')}</div>`
+     :`<p class="empty">Nessun elettrodomestico. Aggiungili uno alla volta: avrete garanzie, documenti e manutenzioni in un posto solo.</p>`}`}
+function appView(a){
+  const f=(k,l,type='text')=>`<label class="minl">${l}</label><input class="fld" data-mf="${k}" type="${type}" value="${esc(a[k]||'')}">`;
+  const L=(S.shared.mnt||[]).filter(m=>m.app===a.id),cat=MCAT.find(c=>c.tipo===a.tipo),manca=cat?cat.t.filter(x=>!L.some(m=>m.t===x[0])):[];
+  return `<button class="rback" data-act="aback">← Elettrodomestici</button><h3 class="rtit">${esc(a.n)}</h3><p class="meta">${esc(a.tipo)}</p>${garTxt(a)}
+   <div class="mform">${f('n','Nome')}<label class="minl">Stanza</label><select class="fld" data-mf="stanza">${STANZE.map(s=>`<option ${s===a.stanza?'selected':''}>${s}</option>`).join('')}</select>
+   ${f('mm','Marca e modello')}${f('acq','Data di acquisto','date')}${f('gar','Garanzia fino al','date')}${f('doc','Dove sono scontrino e manuale')}${f('tec','Assistenza o tecnico (nome, telefono)')}${f('note','Note')}</div>
+   <h3>Manutenzioni</h3>${L.length?`<ul class="mlist">${L.map(mRow).join('')}</ul>`:'<p class="empty">Nessuna manutenzione per questo elettrodomestico.</p>'}
+   ${manca.length?`<h3>Consigliate</h3><ul class="mlist">${manca.map((x,i)=>`<li class="mrow"><div><b>${esc(x[0])}</b><small>${ogniTxt(x[1],x[2])}${x[3]?' · '+esc(x[3]):''}</small></div><div class="mbtn"><button class="btn sec" data-act="msug" data-tipo="${esc(a.tipo)}" data-k="${cat.t.indexOf(x)}" data-app="${a.id}">Aggiungi</button></div></li>`).join('')}</ul>`:''}
+   <p class="ract"><button class="btn sec" data-act="adel" data-id="${a.id}">${mDel===a.id?'Tocca di nuovo: elimina anche le sue manutenzioni':'Elimina elettrodomestico'}</button></p>`}
+function mIdee(){const L=S.shared.mnt||[],G=[...new Set(MCAT.map(c=>c.gr))];
+  return `<p class="meta">Manutenzioni consigliate, indicative: per frequenze e prodotti vale sempre il manuale. Tocca "Aggiungi" per metterle in agenda.</p>`+G.map(g=>`<h3>${g}</h3>`+MCAT.filter(c=>c.gr===g).map(c=>`<details class="mcat"><summary><b>${c.tipo}</b> <small>${c.t.length} ${c.t.length===1?'consiglio':'consigli'}</small></summary><ul class="mlist">${c.t.map((x,k)=>{const gia=L.some(m=>m.t===x[0]);
+    return `<li class="mrow"><div><b>${esc(x[0])}</b><small>${ogniTxt(x[1],x[2])}${x[3]?' · '+esc(x[3]):''}</small></div><div class="mbtn">${gia?'<small class="meta">già in agenda</small>':`<button class="btn sec" data-act="msug" data-tipo="${esc(c.tipo)}" data-k="${k}">Aggiungi</button>`}</div></li>`}).join('')}</ul></details>`).join('')).join('')}
+function manutTab(){const m=mMsg;const late=mntCount();
+  return `<div class="seg2" role="tablist"><button data-act="mv" data-v="fare" aria-selected="${mView==='fare'}">Da fare${late?` (${late})`:''}</button><button data-act="mv" data-v="app" aria-selected="${mView==='app'}">Elettrodomestici</button><button data-act="mv" data-v="idee" aria-selected="${mView==='idee'}">Idee</button></div>
+   ${m?`<p class="okmsg">${esc(m)}</p>`:''}${mView==='app'?mApps():mView==='idee'?mIdee():mFare()}`}
+function mAddTask(t,ogni,u,app,nota,ult){(S.shared.mnt=S.shared.mnt||[]).push({id:uid(),t,ogni,u,app:app||'',nota:nota||'',ult:ult||'',log:ult?[ult]:[]})}
+function mntAct(a,b){
+  mMsg='';
+  if(a==='mv'){mView=b.dataset.v;lsSet('casa_mv',mView);appOpen=null;mDel=null;return 'ui'}
+  if(a==='madd'){mAdd=!mAdd;return 'ui'}
+  if(a==='aadd'){aAdd=!aAdd;return 'ui'}
+  if(a==='aopen'){appOpen=b.dataset.id;mDel=null;$('pbody').scrollTop=0;return 'ui'}
+  if(a==='aback'){appOpen=null;mDel=null;return 'ui'}
+  if(a==='mdone'){const m=(S.shared.mnt||[]).find(x=>x.id===b.dataset.id);if(!m)return 'ui';m.ult=today();(m.log=m.log||[]).push(m.ult);if(m.log.length>24)m.log=m.log.slice(-24);
+    mMsg=`Segnato come fatto. Prossima volta: ${fmtD(prossima(m))}.`;return 'save'}
+  if(a==='mdel'){if(mDel!==b.dataset.id){mDel=b.dataset.id;return 'ui'}S.shared.mnt=S.shared.mnt.filter(x=>x.id!==b.dataset.id);mDel=null;return 'save'}
+  if(a==='adel'){if(mDel!==b.dataset.id){mDel=b.dataset.id;return 'ui'}S.shared.app=S.shared.app.filter(x=>x.id!==b.dataset.id);S.shared.mnt=(S.shared.mnt||[]).filter(x=>x.app!==b.dataset.id);appOpen=null;mDel=null;return 'save'}
+  if(a==='msug'){const c=MCAT.find(x=>x.tipo===b.dataset.tipo),x=c&&c.t[+b.dataset.k];if(!x)return 'ui';
+    let app=b.dataset.app||'';if(!app){const g=(S.shared.app||[]).find(y=>y.tipo===c.tipo);if(g)app=g.id}
+    mAddTask(x[0],x[1],x[2],app,x[3]);mMsg='Aggiunta in agenda: la trovi in "Da fare".';return 'save'}
+  return null}
+
 function body(){
   const o=obj(),n=cur==='casa'?'':esc(o.name);
   switch(tab){
@@ -691,6 +804,7 @@ function body(){
     case 'ricordi':return `<h3>Ricordi</h3>${diary(o.memories,'memories','Un momento da non dimenticare…','Qui finiranno i vostri ricordi più belli.')}`;
     case 'note':return reminders(o.notes);
     case 'spesa':return spesaTab(o);
+    case 'manut':return manutTab();
     case 'date':return `<h3>Date importanti</h3>${kv(o.dates,'dates','Data o dettaglio')}`;
   }return ''}
 
@@ -737,7 +851,7 @@ $('pname').onchange=e=>{if(cur&&cur!=='casa'&&canEdit()){obj().name=e.target.val
 const pb=$('pbody');
 pb.addEventListener('click',e=>{
   if(e.target.closest('[data-act=pfretry]')){PFERR='carico';panel();loadPF();return}
-  {const rb=e.target.closest('[data-act]');if(rb&&cur==='casa'){const res=recAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}}
+  {const rb=e.target.closest('[data-act]');if(rb&&cur==='casa'){const res=recAct(rb.dataset.act,rb)||mntAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}}
   if(!canEdit())return;const b=e.target.closest('[data-act]');if(!b)return;const o=obj(),a=b.dataset.act;
   if(a==='del')o[b.dataset.l].splice(+b.dataset.i,1);
   else if(a==='tog')o[b.dataset.l][+b.dataset.i].done=b.checked;
@@ -749,6 +863,7 @@ pb.addEventListener('click',e=>{
   commit();
 });
 pb.addEventListener('change',e=>{
+  if(cur==='casa'&&e.target.dataset.mf&&appOpen){const a=appById(appOpen);if(a){a[e.target.dataset.mf]=e.target.value;commit(false)}return}
   if(!canEdit())return;const f=e.target.dataset.f;if(!f)return;const o=obj();
   if(f==='status'){o.status=e.target.value;$('psub').textContent=o.status||o.mood}
   else{const r=o[e.target.dataset.l][+e.target.dataset.i];if(r)r[f]=e.target.value}
@@ -756,6 +871,11 @@ pb.addEventListener('change',e=>{
 });
 pb.addEventListener('submit',async e=>{
   e.preventDefault();
+  if(e.target.dataset.kind==='mntadd'){const f=e.target,t=f.t.value.trim();if(!t)return;mAddTask(t,Math.max(1,+f.n.value||1),f.u.value,f.a.value,'',f.d.value);mAdd=false;mMsg='Manutenzione aggiunta.';commit();return}
+  if(e.target.dataset.kind==='appadd'){const f=e.target,tipo=f.tipo.value,id=uid(),acq=f.acq.value,g=+f.g.value;
+    (S.shared.app=S.shared.app||[]).push({id,tipo,n:f.t.value.trim()||tipo,stanza:f.st.value,mm:f.mm.value.trim(),acq,gar:acq&&g?addP(acq,g,'a'):'',doc:'',tec:'',note:''});
+    let k=0;if(f.sug.checked){const c=MCAT.find(x=>x.tipo===tipo);if(c)for(const x of c.t){mAddTask(x[0],x[1],x[2],id,x[3]);k++}}
+    aAdd=false;appOpen=id;mMsg=k?`Aggiunto, con ${k} manutenzioni consigliate in agenda.`:'Aggiunto.';commit();return}
   if(e.target.dataset.kind==='recimp'){const r=decRec(e.target.t.value);if(r){addRec(r);recMsg='Ricetta aggiunta: '+r.t;commit()}else{recMsg='Non riesco a leggerla: incolla il link intero o il testo che inizia con { che ti ha dato Claude.';panel()}return}
   if(e.target.dataset.kind==='pfpw'){const pw=e.target.t.value;if(!pw||!PFRAW)return;
     try{PF=await decifraJ(PFRAW,pw);lsSet('pw_portafoglio',pw);PFERR=null}catch(x){PFERR='pwerr'}panel();return}
