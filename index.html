@@ -404,8 +404,24 @@ function regForm(tipo,label){return carReg===tipo?`<form class="add madd" data-k
    <input class="fld" name="costo" inputmode="decimal" placeholder="Costo €" style="flex:1 1 100px"><input class="fld" name="off" placeholder="Officina" style="flex:1 1 160px"><input class="fld" name="t" placeholder="Note (facoltative)" style="flex:1 1 100%"><button class="btn">Salva</button><button type="button" class="btn sec" data-act="reg" data-v="">Annulla</button></form>`
   :`<p style="margin:10px 0 0"><button class="btn" data-act="reg" data-v="${tipo}">${label}</button></p>`}
 let carReg='';
-function anniList(l,lab,k){const A=anni(l).sort((a,b)=>b-a);return (A.length?`<ul class="mlist">${A.map(y=>`<li class="mrow"><div><b>${y}</b><small>${lab}</small></div><div class="mbtn"><button class="del" data-act="yeardel" data-k="${k}" data-y="${y}" aria-label="Togli il ${y}">×</button></div></li>`).join('')}</ul>`:'<p class="empty">Nessun anno registrato.</p>')
-  +`<form class="add" data-kind="yearadd" data-k="${k}"><input class="fld" name="t" type="number" inputmode="numeric" placeholder="Aggiungi un anno, es. 2019" required style="flex:1 1 160px"><button class="btn sec">Aggiungi</button></form>`}
+/* pagamenti anno per anno (bollo e assicurazione): anno, importo, data, compagnia; tutto modificabile */
+let yEdit=null,payForm='';
+const det=(c,k,y)=>((c[k].det=c[k].det||{})[y]=c[k].det[y]||{imp:'',d:'',comp:''});
+function payFields(c,k,y,o){const ass=k==='ass';return `<input class="fld" name="y" type="number" inputmode="numeric" value="${y??''}" placeholder="Anno" required style="flex:0 1 100px">
+   <input class="fld" name="imp" inputmode="decimal" value="${esc(o.imp??'')}" placeholder="Importo €" style="flex:1 1 110px"><input class="fld" name="d" type="date" value="${esc(o.d||'')}" aria-label="Pagato il" style="flex:1 1 140px">
+   ${ass?`<input class="fld" name="comp" value="${esc(o.comp||'')}" placeholder="Compagnia" style="flex:1 1 100%">`:''}`}
+function anniList(l,lab,k){const c=S.shared.cars[cur],A=anni(l).sort((a,b)=>b-a);
+  const tot=A.reduce((s,y)=>s+(+String(det(c,k,y).imp).replace(',','.')||0),0);
+  const rows=A.map(y=>{const o=det(c,k,y);
+    if(yEdit===k+y)return `<li class="mrow"><form class="add madd" data-kind="yearedit" data-k="${k}" data-y="${y}" style="width:100%"><b style="flex:1 1 100%">Modifica ${k==='ass'?'assicurazione':'bollo'} ${y}</b>${payFields(c,k,y,o)}<button class="btn">Salva</button><button type="button" class="btn sec" data-act="yedit" data-v="">Annulla</button><button type="button" class="btn sec" data-act="yeardel" data-k="${k}" data-y="${y}">Elimina</button></form></li>`;
+    return `<li class="mrow tap" data-act="yedit" data-v="${k}${y}"><div><b>${y}</b><small>${lab}${o.imp!==''?' · '+eur0(+String(o.imp).replace(',','.')):''}${o.d?' · il '+esc(fmtD(o.d)):''}${o.comp?' · '+esc(o.comp):''}</small></div><div class="mbtn"><span class="chev" aria-hidden="true">›</span></div></li>`}).join('');
+  return (tot?`<div class="tiles"><div class="tile"><small>Totale pagato</small><b>${eur0(tot)}</b><span>${A.length} anni</span></div></div>`:'')
+   +(A.length?`<ul class="mlist">${rows}</ul>`:'<p class="empty">Nessun anno registrato.</p>')
+   +(payForm==='add'+k?`<form class="add madd" data-kind="yearadd" data-k="${k}" style="margin-top:10px">${payFields(c,k,'',{})}<button class="btn">Aggiungi</button><button type="button" class="btn sec" data-act="payf" data-v="">Annulla</button></form>`
+     :`<p style="margin-top:10px"><button class="btn sec" data-act="payf" data-v="add${k}">+ Aggiungi un anno</button></p>`)}
+function payNow(c,k){const x=k==='ass'?assProssimo(c):bolloProssimo(c),imp=k==='ass'?c.ass.costo:c.bollo.importo;
+  return payForm==='now'+k?`<form class="add madd" data-kind="paynow" data-k="${k}" style="margin-top:10px">${payFields(c,k,x.y,{imp:imp||'',d:today(),comp:c.ass.comp||''})}<button class="btn">Segna come pagato</button><button type="button" class="btn sec" data-act="payf" data-v="">Annulla</button></form>`
+   :`<p style="margin:10px 0 0"><button class="btn" data-act="payf" data-v="now${k}">${k==='ass'?'Pagata':'Pagato'}</button></p>`}
 function carTab2(c,k){
   switch(tab){
   case 'pan':{const card=(id,t,titolo,big,sub,st)=>`<button class="pcard ${st}" data-act="ctab" data-v="${t}"><small>${esc(titolo)}</small><b>${esc(big)}</b><span>${esc(sub)}</span></button>`;
@@ -425,11 +441,11 @@ function carTab2(c,k){
     return sBox(s,'Prossima revisione',s==='manca'?'Da inserire':'entro '+fmtD(x.data).replace(/^\d+ /,''),s==='manca'?x.manca:scadQ(x),regForm('Revisione','Registra una revisione'))
      +`<h3>Storico</h3>${storico(c,'Revisione')}<p class="meta">La prima revisione va fatta 4 anni dopo l'immatricolazione, poi ogni 2 anni, entro la fine del mese di scadenza.</p>`}
   case 'ass':{const x=voce(c,'ass'),s=scadStato(x);
-    return sBox(s,x.titolo,s==='manca'?'Data di rinnovo da inserire':fmtD(x.data),s==='manca'?'inseriscila qui sotto':scadQ(x)+(c.ass.comp?' · '+c.ass.comp:''),x.data?`<p style="margin:10px 0 0"><button class="btn" data-act="paga" data-k="ass">Pagata</button></p>`:'')
-     +`<details class="mcat" ${s==='manca'?'open':''}><summary><b>Dati della polizza</b></summary><div class="mform">${cf(c,'ass.scad','Prossima scadenza (data di rinnovo)','date')}${cf(c,'ass.comp','Compagnia')}${cf(c,'ass.pol','Numero di polizza')}${cf(c,'ass.costo','Premio annuo (€)')}${cf(c,'ass.tel','Assistenza e sinistri (telefono)','tel')}</div></details>
+    return sBox(s,x.titolo,s==='manca'?'Data di rinnovo da inserire':fmtD(x.data),s==='manca'?'inseriscila qui sotto':scadQ(x)+(c.ass.comp?' · '+c.ass.comp:''),x.data?payNow(c,'ass'):'')
+     +`<details class="mcat" ${s==='manca'?'open':''}><summary><b>Dati della polizza</b></summary><div class="mform">${cf(c,'ass.scad','Prossima scadenza (data di rinnovo)','date')}${cf(c,'ass.comp','Compagnia')}${cf(c,'ass.pol','Numero di polizza')}${cf(c,'ass.costo','Premio annuo attuale (€)')}${cf(c,'ass.tel','Assistenza e sinistri (telefono)','tel')}</div></details>
      <h3>Anni pagati</h3>${anniList(c.ass.pagati,'assicurazione pagata','ass')}`}
   case 'bollo':{const x=voce(c,'bollo'),s=scadStato(x);
-    return sBox(s,x.titolo,s==='manca'?'Mese di scadenza da scegliere':'entro il '+fmtD(x.data),s==='manca'?'sceglilo qui sotto':scadQ(x)+(x.extra?' · '+x.extra:''),x.data?`<p style="margin:10px 0 0"><button class="btn" data-act="paga" data-k="bollo">Pagato</button></p>`:'')
+    return sBox(s,x.titolo,s==='manca'?'Mese di scadenza da scegliere':'entro il '+fmtD(x.data),s==='manca'?'sceglilo qui sotto':scadQ(x)+(x.extra?' · '+x.extra:''),x.data?payNow(c,'bollo'):'')
      +`<div class="mform"><label class="minl">Mese di scadenza (si paga entro la fine del mese)</label><select class="fld" data-cf="bollo.mese"><option value=""></option>${MESI_IT.map((m,i)=>`<option value="${i+1}" ${+c.bollo.mese===i+1?'selected':''}>${m}</option>`).join('')}</select>${cf(c,'bollo.importo','Importo (€)')}</div>
      <h3>Anni pagati</h3>${anniList(c.bollo.pagati,'bollo pagato','bollo')}<p class="meta">Importo e scadenza esatti si verificano sul sito della tua regione o dell'ACI.</p>`}
   }return null}
@@ -468,7 +484,9 @@ function carBody2(c,k){
 function carAct(a,b){const c=S.shared.cars[cur];carMsg='';
   if(a==='iedit'){iEdit=b.dataset.id||null;carDel=null;return 'ui'}
   if(a==='kedit'){kEdit=b.dataset.d||null;return 'ui'}
-  if(a==='yeardel'){const k=b.dataset.k;c[k].pagati=anni(c[k].pagati).filter(y=>y!==+b.dataset.y);return 'save'}
+  if(a==='yeardel'){const k=b.dataset.k;c[k].pagati=anni(c[k].pagati).filter(y=>y!==+b.dataset.y);if(c[k].det)delete c[k].det[b.dataset.y];yEdit=null;carMsg='Anno eliminato.';return 'save'}
+  if(a==='yedit'){yEdit=b.dataset.v||null;return 'ui'}
+  if(a==='payf'){payForm=b.dataset.v||'';return 'ui'}
   if(a==='ctab'){tab=b.dataset.v;history.replaceState(null,'','#'+cur+'-'+tab);$('pbody').scrollTop=0;return 'ui'}
   if(a==='reg'){carReg=b.dataset.v;return 'ui'}
   if(a==='gform'){gForm=gForm?null:(b.dataset.v||'Invernali');return 'ui'}
@@ -486,7 +504,14 @@ function carSubmit(f){
     iEdit=null;carDel=null;syncDaStorico(c);carMsg='Modifica salvata.';return true}
   if(f.dataset.kind==='kmedit'){const c=S.shared.cars[cur],x=(c.km||[]).find(y=>y.d===f.dataset.d),k=Math.round(+String(f.t.value).replace(/\./g,''));if(!x||!k)return false;
     c.km=c.km.filter(y=>y===x||y.d!==f.d.value);x.d=f.d.value||x.d;x.km=k;kEdit=null;carMsg='Lettura corretta.';return true}
-  if(f.dataset.kind==='yearadd'){const c=S.shared.cars[cur],k=f.dataset.k,y=Math.round(+f.t.value);if(y<1990||y>2100)return false;c[k].pagati=[...new Set([...anni(c[k].pagati),y])].sort();return true}
+  if(['yearadd','yearedit','paynow'].includes(f.dataset.kind)){const c=S.shared.cars[cur],k=f.dataset.k,y=Math.round(+f.y.value);if(!(y>=1990&&y<=2100))return false;
+    const o={imp:String(f.imp.value||'').trim(),d:f.d.value||'',comp:f.comp?f.comp.value.trim():''};c[k].det=c[k].det||{};
+    if(f.dataset.kind==='yearedit'){const old=+f.dataset.y;c[k].pagati=anni(c[k].pagati).filter(z=>z!==old);delete c[k].det[old]}
+    c[k].pagati=[...new Set([...anni(c[k].pagati),y])].sort();c[k].det[y]=o;
+    if(f.dataset.kind==='paynow'&&k==='ass'&&c.ass.scad){c.ass.scad=addP(c.ass.scad,1,'a');if(o.imp)c.ass.costo=o.imp;if(o.comp)c.ass.comp=o.comp}
+    if(f.dataset.kind==='paynow'&&k==='bollo'&&o.imp)c.bollo.importo=o.imp;
+    carMsg=f.dataset.kind==='paynow'?(k==='ass'?`Assicurazione ${y} pagata${c.ass.scad?': prossimo rinnovo '+fmtD(c.ass.scad):''}.`:`Bollo ${y} pagato.`):f.dataset.kind==='yearedit'?'Modifica salvata.':`${y} aggiunto.`;
+    yEdit=null;payForm='';return true}
   if(f.dataset.kind==='autoimp'){const t=f.t.value.trim(),k=t.indexOf('auto=');try{const o=decB64J(k>=0?t.slice(k+5).split(/[&\s]/)[0]:t);const m=applyAuto(o);carMsg=m||'Questi dati non sono per un\'auto della casa.';if(m&&o.car!==cur){cur=o.car}}catch(e){carMsg='Non riesco a leggerli: incolla il link intero.'}return true}
   const c=S.shared.cars[cur],num=v=>{const x=parseFloat(String(v||'').replace(/\./g,'').replace(',','.'));return isFinite(x)?x:null};
   if(f.dataset.kind==='kmadd'){const k=num(f.t.value);if(k==null)return false;const d=(f.d&&f.d.value)||today();c.km=(c.km||[]).filter(x=>x.d!==d);c.km.push({d,km:Math.round(k)});return true}
@@ -1211,7 +1236,7 @@ async function start(){
 }
 $('bWho').onclick=whoScreen;
 /* aggiornamento manuale: chiede al service worker la versione nuova, svuota la copia salvata e ricarica dal sito */
-const VERSIONE='5 dic 2026, 22:50';$('vers').textContent='Versione: '+VERSIONE;
+const VERSIONE='5 dic 2026, 23:00';$('vers').textContent='Versione: '+VERSIONE;
 $('bAgg').onclick=async()=>{$('bAgg').textContent='Aggiorno…';$('bAgg').disabled=true;
   try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.update()}
     for(const k of await caches.keys())if(k.startsWith('casa-'))await caches.delete(k)}catch(e){}
