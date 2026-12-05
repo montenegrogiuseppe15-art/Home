@@ -453,7 +453,7 @@ function draw(){scene();doors();avvisoPw();if(cur)panel()}
 
 /* ---------- pannello ---------- */
 const PTABS=[['profilo','Profilo'],['note','Note e promemoria'],['portafoglio','Portafoglio'],['obiettivi','Obiettivi'],['desideri','Desideri'],['diario','Diario'],['stile','Stile']];
-const CTABS=[['spesa','Spesa'],['progetto','Progetto Casita'],['note','Note e promemoria'],['piani','Piani insieme'],['ricordi','Ricordi'],['date','Date importanti']];
+const CTABS=[['spesa','Spesa e ricette'],['progetto','Progetto Casita'],['note','Note e promemoria'],['piani','Piani insieme'],['ricordi','Ricordi'],['date','Date importanti']];
 function tabsFor(w){if(w==='casa')return CTABS;return PTABS.filter(([k])=>k==='portafoglio'?(w==='io'&&ME==='io'):k==='stile'?w===ME:true)}
 let cur=null,tab=null;
 const obj=()=>cur==='casa'?S.shared:S.people[cur];
