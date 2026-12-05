@@ -47,7 +47,7 @@ a{color:inherit}
 .avviso button.sec{background:none;color:var(--mute);text-decoration:underline}
 </style>
 <header class="top" style="position:relative">
-  <div><h1>La Casi<span>t</span>a</h1><p>Bienvenidos! Tocca uno di voi due per entrare nella sua stanza, oppure Mariposa, il vostro salotto, per la spesa, il progetto e le cose che condividete.</p></div>
+  <div><h1>La Casi<span>t</span>a</h1><p>Bienvenidos! Tocca uno di voi due per entrare nel suo spazio, oppure Mariposa, il vostro salotto, per la spesa, il progetto e le cose che condividete.</p></div>
   <span id="st"></span>
 </header>
 
@@ -63,6 +63,8 @@ a{color:inherit}
 .sim{cursor:pointer;outline:none}
 .sim .fig{transition:transform .2s}
 .sim:hover .fig,.sim:focus-visible .fig{transform:translateY(-4px)}
+.sim.walking .fig{animation:passo .45s ease-in-out infinite}
+@keyframes passo{50%{transform:translateY(-2.5px)}}
 .sim:focus-visible .ring{opacity:1}
 .ring{opacity:0;transition:opacity .2s}
 .tag{animation:bob 2.6s ease-in-out infinite}
@@ -179,6 +181,11 @@ textarea.fld{min-height:90px;resize:vertical}
 .mcat{border-bottom:1px solid var(--line);padding:4px 0}
 .mcat summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
 .mcat summary small{color:var(--mute)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.pcard{text-align:left;border:1px solid var(--line);border-left:5px solid #6f8f6a;background:var(--card);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:96px}
+.pcard small{color:var(--mute);font-size:13px;font-weight:700}.pcard b{font:600 17px Outfit,Manrope,sans-serif}.pcard span{font-size:13px;color:var(--mute)}
+.pcard.late{border-left-color:var(--loss)}.pcard.late span{color:var(--loss);font-weight:700}.pcard.soon{border-left-color:#c9a24a}.pcard.manca{border-left-color:var(--line)}
+.gbox.ok{border-left-color:#6f8f6a}.gbox.manca{border-left-color:var(--line)}
 .gnow{display:flex;flex-direction:column;margin-bottom:12px}.gnow small{color:var(--mute);font-size:13px}.gnow>b{font:600 30px Outfit,Manrope,sans-serif}.gnow span{color:var(--mute);font-size:14px}.gnow span b{color:var(--ink)}
 .gbox{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;flex-direction:column;gap:2px}
 .gbox small{color:var(--mute);font-size:13px}.gbox>b{font:600 19px Outfit,Manrope,sans-serif}.gbox>span{font-size:14px;color:var(--mute)}
@@ -368,9 +375,53 @@ const CTABS_AUTO=[['scad','Scadenze'],['km','Chilometri'],['gomme','Gomme'],['in
 let carMsg='',carDel=null;
 const cf=(c,path,l,type='text',ph='')=>{const [a,b]=path.split('.'),v=b?c[a][b]:c[a];return `<label class="minl">${l}</label><input class="fld" data-cf="${path}" type="${type}" value="${esc(v??'')}" ${ph?`placeholder="${esc(ph)}"`:''} ${type==='number'?'inputmode="numeric"':''}>`};
 const cs=(c,path,l,opts)=>{const [a,b]=path.split('.'),v=b?c[a][b]:c[a];return `<label class="minl">${l}</label><select class="fld" data-cf="${path}"><option value=""></option>${opts.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`};
+/* ---------- auto: panoramica con gli stati e una scheda per ogni voce, con storico ---------- */
+const CTABS_AUTO2=[['pan','Panoramica'],['tag','Tagliando'],['gomme','Gomme'],['rev','Revisione'],['ass','Assicurazione'],['bollo','Bollo'],['km','Chilometri'],['int','Altri interventi'],['dati','Dati e contatti']];
+const STC={late:'late',soon:'soon',ok:'ok',manca:'manca'};
+function sBox(st,small,big,sub,extra=''){return `<div class="gbox ${st}"><small>${esc(small)}</small><b>${esc(big)}</b>${sub?`<span>${esc(sub)}</span>`:''}${extra}</div>`}
+function scadQ(x){const s=scadStato(x);return s==='manca'?x.manca:x.gg<0?`scaduta da ${-x.gg} ${-x.gg===1?'giorno':'giorni'}`:x.gg===0?'oggi':`tra ${x.gg} giorni`}
+function voce(c,id){return carScad(c).find(x=>x.id===id)}
+function storico(c,tipo){const L=(c.int||[]).filter(x=>x.tipo===tipo).sort((a,b)=>a.d.localeCompare(b.d));
+  if(!L.length)return `<p class="empty">Ancora nessun ${tipo.toLowerCase()} registrato.</p>`;
+  return `<ul class="mlist">${L.map((x,i)=>{const p=L[i-1],dk=p&&x.km!==''&&p.km!==''?(+x.km)-(+p.km):null,dm=p?Math.round(giorni(p.d,x.d)/30.4):null;
+    return {x,h:`<li class="mrow"><div><b>${esc(fmtD(x.d))}</b><small>${x.km!==''?nf0(+x.km)+' km':''}${dk!=null?` · <span class="mst">+${nf0(dk)} km</span> in ${dm} ${dm===1?'mese':'mesi'}`:''}${x.costo!==''&&x.costo!=null?' · '+eur0(+x.costo):''}${x.off?' · '+esc(x.off):''}${x.desc?' · '+esc(x.desc):''}</small></div><div class="mbtn"><button class="del" data-act="intdel" data-id="${x.id}" aria-label="Elimina">${carDel===x.id?'✓?':'×'}</button></div></li>`}}).reverse().map(o=>o.h).join('')}</ul>`}
+function regForm(tipo,label){return carReg===tipo?`<form class="add madd" data-kind="intadd" style="margin-top:10px"><input type="hidden" name="tipo" value="${tipo}"><input class="fld" name="d" type="date" value="${today()}" style="flex:1 1 140px"><input class="fld" name="km" type="number" inputmode="numeric" placeholder="Km" value="${kmNow(S.shared.cars[cur])??''}" style="flex:1 1 110px">
+   <input class="fld" name="costo" inputmode="decimal" placeholder="Costo €" style="flex:1 1 100px"><input class="fld" name="off" placeholder="Officina" style="flex:1 1 160px"><input class="fld" name="t" placeholder="Note (facoltative)" style="flex:1 1 100%"><button class="btn">Salva</button><button type="button" class="btn sec" data-act="reg" data-v="">Annulla</button></form>`
+  :`<p style="margin:10px 0 0"><button class="btn" data-act="reg" data-v="${tipo}">${label}</button></p>`}
+let carReg='';
+function anniList(l,lab){const A=anni(l).sort((a,b)=>b-a);return A.length?`<ul class="mlist">${A.map(y=>`<li class="mrow"><div><b>${y}</b><small>${lab}</small></div><div class="mbtn"><span class="gtag">✓</span></div></li>`).join('')}</ul>`:'<p class="empty">Nessun anno registrato.</p>'}
+function carTab2(c,k){
+  switch(tab){
+  case 'pan':{const card=(id,t,titolo,big,sub,st)=>`<button class="pcard ${st}" data-act="ctab" data-v="${t}"><small>${esc(titolo)}</small><b>${esc(big)}</b><span>${esc(sub)}</span></button>`;
+    const it=id=>{const x=voce(c,id);if(!x)return null;const s=scadStato(x);return {big:x.data&&s!=='manca'?fmtD(x.data):'Da inserire',sub:scadQ(x)+(x.extra&&s!=='manca'?' · '+x.extra:''),st:s}};
+    const tg=it('tag'),rv=it('rev'),as=it('ass'),bo=it('bollo'),gp=gProssimo(c),gm=gMontate(c),gk=gm?gKm(c,gm):0,gv=gm?(+gSet(c,gm).vita||VITA[gm]):0;
+    const gst=gp.late||(gm&&gk>=gv)?'late':gp.soon?'soon':gm?'ok':'manca';
+    return `<div class="kmbig"><small>Chilometri</small><b>${k!=null?nf0(k)+' km':'—'}</b></div>
+     <form class="add" data-kind="kmadd"><input class="fld" name="t" type="number" inputmode="numeric" placeholder="Km di oggi sul cruscotto" required style="flex:1 1 160px"><button class="btn">Aggiorna km</button></form>
+     <div class="pgrid">${card('tag','tag','Tagliando',tg.big,tg.sub,tg.st)}${card('gom','gomme','Gomme',gm||'Da inserire',gp.late?gp.txt:(gm&&gk>=gv?'da controllare: '+nf0(gk)+' km':gm?nf0(gk)+' km fatti':gp.sub),gst)}
+      ${card('rev','rev','Revisione',rv.big,rv.sub,rv.st)}${card('ass','ass',voce(c,'ass').titolo,as.big,as.sub,as.st)}${card('bollo','bollo',voce(c,'bollo').titolo,bo.big,bo.sub,bo.st)}</div>
+     <p class="meta" style="margin-top:10px">Tocca una voce per vedere lo storico e aggiornarla.</p>`}
+  case 'tag':{const x=voce(c,'tag'),s=scadStato(x),L=(c.int||[]).filter(y=>y.tipo==='Tagliando'&&y.km!=='').sort((a,b)=>a.d.localeCompare(b.d));
+    let media='';if(L.length>1){const dk=((+L[L.length-1].km)-(+L[0].km))/(L.length-1),dm=giorni(L[0].d,L[L.length-1].d)/30.4/(L.length-1);media=`<div class="tiles"><div class="tile"><small>In media ogni</small><b>${nf0(dk)} km</b><span>circa ${Math.round(dm)} mesi</span></div><div class="tile"><small>Tagliandi fatti</small><b>${L.length}</b><span>dal ${esc(fmtD(L[0].d).replace(/^\d+ /,''))}</span></div></div>`}
+    return sBox(s,'Prossimo tagliando',s==='manca'?'Da inserire':(x.extra||'')+(x.data?' o entro '+fmtD(x.data).replace(/^\d+ /,''):''),s==='manca'?x.manca:scadQ(x),regForm('Tagliando','Registra un tagliando'))+media
+     +`<h3>Storico</h3>${storico(c,'Tagliando')}<details class="mcat"><summary><b>Intervallo</b> <small>ogni ${nf0(+c.tag.ogniKm||15000)} km o ${+c.tag.ogniMesi||12} mesi</small></summary><div class="mform">${cf(c,'tag.ogniKm','Ogni quanti km','number')}${cf(c,'tag.ogniMesi','Oppure ogni quanti mesi','number')}</div><p class="meta">Gli intervalli giusti sono sul libretto di manutenzione.</p></details>`}
+  case 'rev':{const x=voce(c,'rev'),s=scadStato(x);
+    return sBox(s,'Prossima revisione',s==='manca'?'Da inserire':'entro '+fmtD(x.data).replace(/^\d+ /,''),s==='manca'?x.manca:scadQ(x),regForm('Revisione','Registra una revisione'))
+     +`<h3>Storico</h3>${storico(c,'Revisione')}<p class="meta">La prima revisione va fatta 4 anni dopo l'immatricolazione, poi ogni 2 anni, entro la fine del mese di scadenza.</p>`}
+  case 'ass':{const x=voce(c,'ass'),s=scadStato(x);
+    return sBox(s,x.titolo,s==='manca'?'Data di rinnovo da inserire':fmtD(x.data),s==='manca'?'inseriscila qui sotto':scadQ(x)+(c.ass.comp?' · '+c.ass.comp:''),x.data?`<p style="margin:10px 0 0"><button class="btn" data-act="paga" data-k="ass">Pagata</button></p>`:'')
+     +`<details class="mcat" ${s==='manca'?'open':''}><summary><b>Dati della polizza</b></summary><div class="mform">${cf(c,'ass.scad','Prossima scadenza (data di rinnovo)','date')}${cf(c,'ass.comp','Compagnia')}${cf(c,'ass.pol','Numero di polizza')}${cf(c,'ass.costo','Premio annuo (€)')}${cf(c,'ass.tel','Assistenza e sinistri (telefono)','tel')}</div></details>
+     <h3>Anni pagati</h3>${anniList(c.ass.pagati,'assicurazione pagata')}`}
+  case 'bollo':{const x=voce(c,'bollo'),s=scadStato(x);
+    return sBox(s,x.titolo,s==='manca'?'Mese di scadenza da scegliere':'entro il '+fmtD(x.data),s==='manca'?'sceglilo qui sotto':scadQ(x)+(x.extra?' · '+x.extra:''),x.data?`<p style="margin:10px 0 0"><button class="btn" data-act="paga" data-k="bollo">Pagato</button></p>`:'')
+     +`<div class="mform"><label class="minl">Mese di scadenza (si paga entro la fine del mese)</label><select class="fld" data-cf="bollo.mese"><option value=""></option>${MESI_IT.map((m,i)=>`<option value="${i+1}" ${+c.bollo.mese===i+1?'selected':''}>${m}</option>`).join('')}</select>${cf(c,'bollo.importo','Importo (€)')}</div>
+     <h3>Anni pagati</h3>${anniList(c.bollo.pagati,'bollo pagato')}<p class="meta">Importo e scadenza esatti si verificano sul sito della tua regione o dell'ACI.</p>`}
+  }return null}
+
 function carBody(c){const k=kmNow(c),msg=carMsg?`<p class="okmsg">${esc(carMsg)}</p>`:'';
   return msg+carBody2(c,k)}
 function carBody2(c,k){
+  {const x=carTab2(c,k);if(x!=null)return x}
   switch(tab){
   case 'scad':{const L=carScad(c);
     return `<div class="kmbig"><small>Chilometri</small><b>${k!=null?nf0(k)+' km':'—'}</b>${k!=null?`<span class="meta">aggiornati il ${esc(fmtD(c.km.slice().sort((a,b)=>a.d.localeCompare(b.d)).pop().d))}</span>`:''}</div>
@@ -392,12 +443,14 @@ function carBody2(c,k){
       <input class="fld" name="t" placeholder="Cosa è stato fatto" style="flex:1 1 100%"><input class="fld" name="km" type="number" inputmode="numeric" placeholder="Km" style="flex:1 1 100px"><input class="fld" name="costo" inputmode="decimal" placeholder="Costo €" style="flex:1 1 100px"><input class="fld" name="off" placeholder="Officina" style="flex:1 1 100%"><button class="btn">Aggiungi intervento</button></form>
      <p class="meta" style="margin-top:6px">Un tagliando, una revisione o un cambio gomme aggiornano anche le scadenze.</p>
      ${L.length?`<div class="tiles"><div class="tile"><small>Spesi nel ${y}</small><b>${eur0(anno)}</b></div><div class="tile"><small>Totale</small><b>${eur0(tot)}</b><span>${L.length} interventi</span></div></div>
-     <ul class="mlist">${L.map(x=>`<li class="mrow"><div><b>${esc(x.tipo)}${x.desc?': '+esc(x.desc):''}</b><small>${esc(fmtD(x.d))}${x.km?' · '+nf0(x.km)+' km':''}${x.costo?' · '+eur0(+x.costo):''}${x.off?' · '+esc(x.off):''}</small></div><div class="mbtn"><button class="del" data-act="intdel" data-id="${x.id}" aria-label="Elimina">${carDel===x.id?'✓?':'×'}</button></div></li>`).join('')}</ul>`:'<p class="empty">Nessun intervento registrato.</p>'}`}
+     <ul class="mlist">${L.filter(x=>!['Tagliando','Revisione','Gomme'].includes(x.tipo)).map(x=>`<li class="mrow"><div><b>${esc(x.tipo)}${x.desc?': '+esc(x.desc):''}</b><small>${esc(fmtD(x.d))}${x.km?' · '+nf0(x.km)+' km':''}${x.costo?' · '+eur0(+x.costo):''}${x.off?' · '+esc(x.off):''}</small></div><div class="mbtn"><button class="del" data-act="intdel" data-id="${x.id}" aria-label="Elimina">${carDel===x.id?'✓?':'×'}</button></div></li>`).join('')}</ul>`:'<p class="empty">Nessun intervento registrato.</p>'}`}
   case 'dati':return `<div class="mform">${cf(c,'targa','Targa')}${cf(c,'imm','Data di immatricolazione','date')}${cs(c,'alim','Alimentazione',['Benzina','Diesel','Ibrida','Ibrida plug-in','GPL','Metano','Elettrica'])}${cf(c,'vin','Numero di telaio')}
     ${cf(c,'off','Officina o meccanico (nome, telefono)')}${cf(c,'gomm','Gommista')}${cf(c,'socc','Soccorso stradale (telefono)','tel')}${cf(c,'note','Note')}</div>
     <h3>Importa dati da Claude</h3><form class="add" data-kind="autoimp"><textarea class="fld" name="t" required style="flex:1 1 100%" placeholder="Incolla qui il link che ti ha preparato Claude"></textarea><button class="btn">Importa</button></form>`;
   }return ''}
 function carAct(a,b){const c=S.shared.cars[cur];carMsg='';
+  if(a==='ctab'){tab=b.dataset.v;history.replaceState(null,'','#'+cur+'-'+tab);$('pbody').scrollTop=0;return 'ui'}
+  if(a==='reg'){carReg=b.dataset.v;return 'ui'}
   if(a==='gform'){gForm=gForm?null:(b.dataset.v||'Invernali');return 'ui'}
   if(a==='paga'){if(b.dataset.k==='bollo'){const x=bolloProssimo(c);c.bollo.pagati=[...new Set([...anni(c.bollo.pagati),x.y])].sort();carMsg=`Bollo ${x.y} segnato come pagato.`}
     else{const x=assProssimo(c);c.ass.pagati=[...new Set([...anni(c.ass.pagati),x.y])].sort();if(c.ass.scad)c.ass.scad=addP(c.ass.scad,1,'a');carMsg=`Assicurazione ${x.y} segnata come pagata${c.ass.scad?': prossimo rinnovo '+fmtD(c.ass.scad):''}.`}return 'save'}
@@ -414,7 +467,7 @@ function carSubmit(f){
     if(tipo==='Tagliando'){c.tag.ult=d;if(km!=null)c.tag.ultKm=Math.round(km)}
     if(tipo==='Revisione')c.rev.ult=d;
     if(tipo==='Gomme'){c.gomme.mont=d;if(km!=null)c.gomme.montKm=Math.round(km)}
-    if(km!=null&&!(c.km||[]).some(x=>x.d===d))(c.km=c.km||[]).push({d,km:Math.round(km)});return true}
+    if(km!=null&&!(c.km||[]).some(x=>x.d===d))(c.km=c.km||[]).push({d,km:Math.round(km)});carReg='';carMsg=tipo+' registrato.';return true}
   return false}
 /* import dati auto preparati da Claude: {car,int:[{tipo,d,km,desc,costo,off}],km:[{d,km}],set:{'tag.ult':..},bollo:[anni]} */
 function decB64J(txt){const b=txt.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b+'='.repeat((4-b.length%4)%4)),c=>c.charCodeAt(0))))}
@@ -501,6 +554,17 @@ const bush=(x,y,c,r=9)=>dot(x,y,.25,r,shade(c,-.1))+dot(x-.15,y+.1,.45,r*.7,c);
 const car=(x,y,w,d,c)=>{let s='';for(const [a,b] of [[x+.35,y+d],[x+w-.45,y+d],[x+w,y+.2],[x+w,y+d-.3]])s+=dot(a,b,.12,4,'#1d1f21');
   return s+box(x,y,.12,w,d,.42,c)+box(x+w*.22,y+.08,.54,w*.5,d-.16,.36,'#3a4650')+box(x+w*.22+.06,y+.14,.9,w*.5-.12,d-.28,.02,shade(c,.1))};
 
+/* passeggiata: tappe nell'open space, con soste */
+const WALK={io:[[2.3,4.4],[4.3,4.2],[6.8,5.4],[3.6,6.1],[1.6,5.6]],jessica:[[9.6,5.6],[7.3,4],[5.4,5.8],[10.6,6.2],[8.4,6.4]]};
+const WS={io:{x:2.3,y:4.4,i:0,wait:1.5,walk:false},jessica:{x:9.6,y:5.6,i:0,wait:3,walk:false}};
+let wLast=0;
+function passeggia(ts){const dt=Math.min(.1,(ts-(wLast||ts))/1000);wLast=ts;
+  if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const id of ['io','jessica']){const w=WS[id],L=WALK[id],to=L[(w.i+1)%L.length];
+    if(w.wait>0){w.wait-=dt;w.walk=false}else{const dx=to[0]-w.x,dy=to[1]-w.y,d=Math.hypot(dx,dy),v=.75*dt;
+      if(d<=v){w.x=to[0];w.y=to[1];w.i=(w.i+1)%L.length;w.wait=2+Math.random()*4;w.walk=false}else{w.x+=dx/d*v;w.y+=dy/d*v;w.walk=true}}
+    const el=document.querySelector(`#scene g.sim[data-who="${id}"]`);if(el){const [sx,sy]=P(w.x,w.y,0);el.setAttribute('transform',`translate(${sx.toFixed(1)},${sy.toFixed(1)}) scale(.85)`);el.classList.toggle('walking',w.walk)}}
+  requestAnimationFrame(passeggia)}
+requestAnimationFrame(passeggia);
 function sim(id,x,y){
   const p=S.people[id],[sx,sy]=P(x,y,0),c=p.shirt,long=p.style==='long';
   const nm=esc(p.name||'…'),w=Math.max(70,(p.name||'').length*8+38);
@@ -553,8 +617,8 @@ function scene(){
   o+=tree(-1.4,-2.4,1.6,'#f2b705',26)+tree(12.4,-3.3,1.4,'#e85d9b',20);
   /* casa: zoccolo, pavimenti */
   o+=box(-.3,-.3,0,12.6,7.6,.08,'#e6e2d9');
-  o+=flat(0,0,4,7,.09,'#e4ddd0')+flat(4,0,4,7,.09,'#d8b88f')+flat(8,0,4,7,.09,'#e9e1d7');
-  for(let i=1;i<7;i++)o+=ln(P(4,i,.09),P(8,i,.09),'#c7a47a');
+  o+=flat(0,0,12,7,.09,'#d8b88f')+flat(0,0,4.9,3.7,.095,'#e6e0d6');
+  for(let i=1;i<7;i++)o+=ln(P(i<4?4.9:0,i,.096),P(12,i,.096),'#c7a47a');
   /* muri bianchi, vetrate, tetto piano sporgente */
   o+=box(-.3,-.3,0,12.6,.3,3,WH)+box(-.3,0,0,.3,7,3,WH);
   o+=poly([P(0,0,.09),P(12,0,.09),P(12,0,3),P(0,0,3)],'#f8f6f1')+poly([P(0,0,.09),P(0,7,.09),P(0,7,3),P(0,0,3)],'#ebe7df');
@@ -562,29 +626,35 @@ function scene(){
   o+=box(-.7,-.8,3,13.4,.8,.32,'#fbfaf7')+box(-.8,-.8,3,.8,8,.32,'#fbfaf7');
   /* bouganville che scende dal tetto sull'angolo e sul lato */
   for(let i=0;i<46;i++){const y=5.5+((i*29)%17)/10,z=3.25-((i*17)%30)/10*(.4+((y-5.5)/1.7)*.6),c=['#d81b74','#ec407a','#c2185b','#f06292'][i%4];o+=dot(-.36,y,z,2.4+(i%3)*.9,c)}
-  /* stanza di Peppe */
-  o+=flat(.5,3.8,2.8,2.2,.1,shade(S.people.io.shirt,.6));
-  o+=box(.3,.4,.09,2,2.9,.42,'#8a6a4f')+box(.4,.5,.5,1.8,2.7,.2,'#fbfaf7')+box(.6,.6,.7,1.4,.55,.14,'#ffffff')+box(.4,1.6,.5,1.8,1.6,.26,S.people.io.shirt);
-  o+=box(2.6,.3,.09,1.2,.7,.8,WD)+box(2.9,.35,.89,.6,.1,.5,'#2f3445');
-  {const q=[[3,.2],[3.1,.3],[3.2,.25],[3.3,.38],[3.4,.33],[3.5,.45]].map(([x,z])=>P(x,.44,.99+z));o+=`<polyline points="${pts(q)}" fill="none" stroke="#5fd38a" stroke-width="1.6"/>`}
-  o+=plant(.3,6.2)+box(3.9,0,.09,.2,4.4,1.5,WH);
-  /* salotto */
-  o+=flat(4.6,2.3,2.8,2.6,.1,'#cfc6b6')+flat(4.8,2.5,2.4,2.2,.105,'#e8e1d3');
-  o+=glow(7.5,.6,2.2,40)+box(7.3,.4,.09,.3,.3,1.9,'#3b3f42')+box(7.15,.25,1.99,.6,.6,.3,'#fff1c9');
-  o+=box(4.7,.3,.09,2.6,1,.42,'#8f9a84')+box(4.7,.3,.51,2.6,.3,.55,'#7f8a74')+box(4.7,.6,.51,.3,.7,.28,'#7f8a74')+box(7,.6,.51,.3,.7,.28,'#7f8a74');
-  o+=box(5.4,2.9,.09,1.2,.8,.35,WD)+dot(6.05,3.3,.6,30,'url(#gl)','class="alone"')+box(5.92,3.22,.44,.16,.16,.34,'#f7efe0')+(()=>{const [a,b]=P(6,3.3,.86);return `<path class="fiamma" d="M${a.toFixed(1)},${(b-9).toFixed(1)} q3.2,4.5 0,8 q-3.2,-3.5 0,-8z" fill="#ffb347"/><circle cx="${a.toFixed(1)}" cy="${(b-2.5).toFixed(1)}" r="1.4" fill="#fff1c9"/>`})()+vaso(4.3,6.3,['#e2457a','#f4a024','#f4c430','#c13f9b','#ff7a59'])+plant(7.3,6.3);
-  o+=box(7.9,0,.09,.2,4.4,1.5,WH);
-  /* stanza di Jessica */
-  o+=flat(8.6,3.8,2.8,2.2,.1,shade(S.people.jessica.shirt,.6));
-  o+=box(8.4,.4,.09,2,2.9,.42,'#d9cbb9')+box(8.5,.5,.5,1.8,2.7,.2,'#fbfaf7')+box(8.7,.6,.7,1.4,.55,.14,'#ffffff')+box(8.5,1.6,.5,1.8,1.6,.26,S.people.jessica.shirt);
-  o+=box(10.9,.3,.09,1,.7,.9,'#ece6dc')+poly([P(11.1,.32,1),P(11.7,.32,1),P(11.7,.32,1.85),P(11.1,.32,1.85)],'none','class="glass"');
-  o+=box(11.5,3.2,.09,.4,1.6,1.9,WD);
-  for(const [z,cl] of [[.7,'#a85d6c'],[1.35,'#4a6b8a']])o+=box(11.55,3.4,z,.3,1.2,.4,cl);
-  o+=plant(11.4,6.2);
-  /* zone cliccabili e abitanti */
-  o+=flat(0,0,3.9,7,.12,'transparent','class="hot" data-who="io"')+flat(4.1,0,3.8,7,.12,'transparent','class="hot" data-who="casa"')+flat(8.1,0,3.9,7,.12,'transparent','class="hot" data-who="jessica"');
-  o+=sim('io',1.9,3.9)+sim('jessica',10.1,3.9);
-  const [hx,hy]=P(6,3,2.7);
+  /* open space: cucina con isola, tavolo da pranzo, salotto con divano e TV, niente muri */
+  const LAC='#f2f0eb',TOP=WD;
+  /* cucina lungo la parete di fondo e il fianco */
+  o+=box(.25,.2,.09,.85,.75,2.25,'#e3dfd8')+ln(P(1.1,.62,.4),P(1.1,.62,2.2),'#c9c4bb');            /* colonna frigo */
+  o+=box(1.1,.2,.09,3.5,.72,.82,LAC)+box(1.1,.17,.91,3.5,.78,.06,TOP);                             /* base e piano */
+  o+=flat(2.3,.32,.85,.45,.975,'#26292c')+dot(2.5,.45,.98,2.2,'#55595e')+dot(2.95,.62,.98,2.2,'#55595e');  /* piano cottura */
+  o+=box(2.35,.12,1.95,.75,.48,.42,'#d6d2ca')+box(2.62,.12,2.37,.22,.22,.65,'#d6d2ca');            /* cappa */
+  o+=flat(3.6,.3,.6,.4,.975,'#c9ced2');                                                           /* lavello */
+  o+=box(.2,.95,.09,.72,2.2,.82,LAC)+box(.17,.95,.91,.78,2.2,.06,TOP);                             /* lato */
+  /* isola con sgabelli */
+  o+=box(1.5,2.05,.09,2.6,.85,.84,LAC)+box(1.42,1.98,.93,2.76,1,.07,TOP);
+  for(const x of [1.75,2.6,3.45])o+=box(x,3.15,.09,.36,.36,.58,'#2f3336')+box(x-.02,3.13,.67,.4,.4,.05,'#3d4246');
+  /* tavolo da pranzo con sedie e lampade a sospensione */
+  for(const [x,y] of [[5.05,1.25],[6.05,1.25]])o+=box(x,y,.09,.45,.42,.5,'#e8e2d6')+box(x,y,.59,.45,.08,.5,'#e8e2d6');
+  o+=box(4.75,1.75,.09,2.1,1.05,.66,TOP)+box(4.7,1.7,.75,2.2,1.15,.06,shade(TOP,.08));
+  for(const [x,y] of [[5.05,3.0],[6.05,3.0]])o+=box(x,y,.09,.45,.42,.5,'#e8e2d6');
+  for(const x of [5.25,6.35]){o+=ln(P(x,2.3,3),P(x,2.3,2.15),'#3b3f42',1)+glow(x,2.3,2,26)+dot(x,2.3,2.08,7,'#2f3336')+dot(x,2.3,2.03,4,'#fff1c9')}
+  /* salotto: TV a parete, divano a L, tappeto, tavolino con candela */
+  o+=box(8.2,.2,.09,3,.48,.42,TOP)+poly([P(8.8,.05,1),P(10.6,.05,1),P(10.6,.05,1.95),P(8.8,.05,1.95)],'#202326')+poly([P(8.9,.06,1.1),P(10.5,.06,1.1),P(10.5,.06,1.85),P(8.9,.06,1.85)],'#2d3338');
+  o+=flat(7.7,1.6,3.8,3.1,.1,'#cfc6b6')+flat(7.9,1.8,3.4,2.7,.105,'#e8e1d3');
+  o+=box(8.95,2.15,.09,1.45,.85,.33,TOP)+dot(9.7,2.55,.6,28,'url(#gl)','class="alone"')+box(9.6,2.48,.42,.16,.16,.32,'#f7efe0')+(()=>{const [a,b]=P(9.68,2.56,.82);return `<path class="fiamma" d="M${a.toFixed(1)},${(b-9).toFixed(1)} q3.2,4.5 0,8 q-3.2,-3.5 0,-8z" fill="#ffb347"/><circle cx="${a.toFixed(1)}" cy="${(b-2.5).toFixed(1)}" r="1.4" fill="#fff1c9"/>`})();
+  o+=box(11.05,1.5,.09,.95,2.9,.42,'#8f9a84')+box(11.7,1.5,.51,.3,2.9,.55,'#7f8a74')+box(11.05,1.5,.51,.95,.28,.3,'#7f8a74');
+  o+=box(8,3.55,.09,3.05,.95,.42,'#8f9a84')+box(8,4.22,.51,4,.3,.55,'#7f8a74')+box(8,3.55,.51,.3,.95,.3,'#7f8a74');
+  o+=glow(11.6,.55,2.2,40)+box(11.45,.4,.09,.3,.3,1.9,'#3b3f42')+box(11.3,.25,1.99,.6,.6,.3,'#fff1c9');
+  o+=vaso(.35,6.25,['#e2457a','#f4a024','#f4c430','#c13f9b','#ff7a59'])+plant(7.2,.3)+plant(11.4,6.25)+plant(4.5,6.3);
+  /* zona cliccabile: tutto l'open space è Mariposa; voi due vi muovete per casa */
+  o+=flat(0,0,12,7,.12,'transparent','class="hot" data-who="casa"');
+  o+=sim('io',WS.io.x,WS.io.y)+sim('jessica',WS.jessica.x,WS.jessica.y);
+  const [hx,hy]=P(9.5,2.1,2.6);
   o+=`<g class="sim" data-who="casa" transform="translate(${hx.toFixed(1)},${hy.toFixed(1)})" tabindex="0" role="button" aria-label="Apri Mariposa"><g class="tag"><rect x="-55" y="-14" width="110" height="28" rx="14" stroke="${WD}" stroke-width="2"/><text x="0" y="4.5" text-anchor="middle">Mariposa</text></g></g>`;
   /* volume in legno con pannelli solari */
   o+=box(2,7.4,0,4,2.7,2.2,WD);
@@ -625,7 +695,7 @@ function draw(){scene();doors();avvisoPw();if(cur)panel()}
 /* ---------- pannello ---------- */
 const PTABS=[['profilo','Profilo'],['note','Note e promemoria'],['portafoglio','Portafoglio'],['obiettivi','Obiettivi'],['desideri','Desideri'],['diario','Diario'],['stile','Stile']];
 const CTABS=[['spesa','Spesa e ricette'],['manut','Casa e manutenzione'],['progetto','Progetto Casita'],['note','Note e promemoria'],['piani','Piani insieme'],['ricordi','Ricordi'],['date','Date importanti']];
-function tabsFor(w){if(w==='casa')return CTABS;if(isCar(w))return CTABS_AUTO;return PTABS.filter(([k])=>k==='portafoglio'?(w==='io'&&ME==='io'):k==='stile'?w===ME:true)}
+function tabsFor(w){if(w==='casa')return CTABS;if(isCar(w))return CTABS_AUTO2;return PTABS.filter(([k])=>k==='portafoglio'?(w==='io'&&ME==='io'):k==='stile'?w===ME:true)}
 let cur=null,tab=null;
 const obj=()=>cur==='casa'?S.shared:isCar(cur)?S.shared.cars[cur]:S.people[cur];
 const color=()=>cur==='casa'?'#c2185b':isCar(cur)?(cur==='jeep'?'#2a2e33':'#7d8286'):S.people[cur].shirt;
@@ -1113,7 +1183,7 @@ async function start(){
 }
 $('bWho').onclick=whoScreen;
 /* aggiornamento manuale: chiede al service worker la versione nuova, svuota la copia salvata e ricarica dal sito */
-const VERSIONE='5 dic 2026, 22:10';$('vers').textContent='Versione: '+VERSIONE;
+const VERSIONE='5 dic 2026, 22:30';$('vers').textContent='Versione: '+VERSIONE;
 $('bAgg').onclick=async()=>{$('bAgg').textContent='Aggiorno…';$('bAgg').disabled=true;
   try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.update()}
     for(const k of await caches.keys())if(k.startsWith('casa-'))await caches.delete(k)}catch(e){}
