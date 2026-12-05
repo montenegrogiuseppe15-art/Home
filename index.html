@@ -98,7 +98,7 @@ a{color:inherit}
 @media(max-width:600px){.doors{gap:8px;padding-top:12px}.door{flex-direction:column;text-align:center;padding:12px 6px;gap:6px}.door b{font-size:16px}.door small{display:block;font-size:12px;line-height:1.3}}
 </style>
 <nav class="doors" id="doors" aria-label="Stanze"></nav>
-<div class="foot"><span id="whoami"></span><button id="bWho">Cambia persona</button><button id="bLink">Collegamento</button><button id="bPw">Cambia password</button><a href="progetto-casa/">Apri Progetto Casita</a><a href="portafoglio/">Apri il portafoglio</a></div>
+<div class="foot"><span id="whoami"></span><button id="bWho">Cambia persona</button><button id="bLink">Collegamento</button><button id="bPw">Cambia password</button><a href="progetto-casa/">Apri Progetto Casita</a><a href="portafoglio/">Apri il portafoglio</a><button id="bAgg">Aggiorna l'app</button><span id="vers"></span></div>
 
 <style>
 #veil{position:fixed;inset:0;background:rgba(20,10,30,.35);z-index:5}
@@ -950,6 +950,12 @@ async function start(){
   pwScreen(r.w);
 }
 $('bWho').onclick=whoScreen;
+/* aggiornamento manuale: chiede al service worker la versione nuova, svuota la copia salvata e ricarica dal sito */
+const VERSIONE='5 dic 2026, 21:40';$('vers').textContent='Versione: '+VERSIONE;
+$('bAgg').onclick=async()=>{$('bAgg').textContent='Aggiorno…';$('bAgg').disabled=true;
+  try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.update()}
+    for(const k of await caches.keys())if(k.startsWith('casa-'))await caches.delete(k)}catch(e){}
+  location.replace(location.pathname+'?v='+Date.now()+location.hash)};
 $('bLink').onclick=()=>linkScreen('',true);
 /* cambio password della casa: ricifra casa e Progetto Casita con la nuova (vale per Peppe e Jessica) */
 function cambiaPwScreen(err){
