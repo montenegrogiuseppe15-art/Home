@@ -351,7 +351,7 @@ const MESI_IT=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio',
 const fineMese=(y,m)=>`${y}-${String(m).padStart(2,'0')}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`;
 const anni=l=>(l||[]).map(Number).filter(Boolean);
 function bolloProssimo(c){const P_=anni(c.bollo.pagati),y=P_.length?Math.max(...P_)+1:+today().slice(0,4);return {y,d:c.bollo.mese?fineMese(y,+c.bollo.mese):''}}
-function assProssimo(c){const P_=anni(c.ass.pagati);if(c.ass.scad)return {y:+c.ass.scad.slice(0,4),d:c.ass.scad};return {y:P_.length?Math.max(...P_)+1:+today().slice(0,4),d:''}}
+function assProssimo(c){const P_=anni(c.ass.pagati);if(c.ass.scad)return {y:P_.length?Math.max(...P_)+1:+c.ass.scad.slice(0,4),d:c.ass.scad};return {y:P_.length?Math.max(...P_)+1:+today().slice(0,4),d:''}}
 function carScad(c){const t=today(),k=kmNow(c),L=[];
   const add=(id,titolo,data,extra,manca)=>L.push({id,titolo,data,extra,manca,gg:data?giorni(t,data):null});
   {const a=assProssimo(c);add('ass','Assicurazione '+a.y,a.d,c.ass.comp,'inserisci la data di rinnovo')}
@@ -1183,7 +1183,7 @@ async function start(){
 }
 $('bWho').onclick=whoScreen;
 /* aggiornamento manuale: chiede al service worker la versione nuova, svuota la copia salvata e ricarica dal sito */
-const VERSIONE='5 dic 2026, 22:30';$('vers').textContent='Versione: '+VERSIONE;
+const VERSIONE='5 dic 2026, 22:35';$('vers').textContent='Versione: '+VERSIONE;
 $('bAgg').onclick=async()=>{$('bAgg').textContent='Aggiorno…';$('bAgg').disabled=true;
   try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.update()}
     for(const k of await caches.keys())if(k.startsWith('casa-'))await caches.delete(k)}catch(e){}
