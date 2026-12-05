@@ -1,6 +1,6 @@
 // Service worker della casa: si apre anche senza rete e mostra l'ultima copia salvata.
 // Il portafoglio ha il suo service worker nella cartella portafoglio/.
-const NOME = 'casa-v22';
+const NOME = 'casa-v23';
 const BASE = ['./', './index.html', './dati.js', './manifest.json', './villa-192.png', './villa-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(NOME).then(c => c.addAll(BASE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -11,7 +11,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/portafoglio/')) return;
-  e.respondWith(fetch(r).then(res => {
+  // no-cache: chiede sempre al sito se c'è una versione nuova (GitHub Pages altrimenti tiene la vecchia per 10 minuti)
+  e.respondWith(fetch(r, {cache: 'no-cache'}).then(res => {
     const copia = res.clone();
     caches.open(NOME).then(c => c.put(r, copia));
     return res;
