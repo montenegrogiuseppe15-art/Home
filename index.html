@@ -179,6 +179,13 @@ textarea.fld{min-height:90px;resize:vertical}
 .mcat{border-bottom:1px solid var(--line);padding:4px 0}
 .mcat summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
 .mcat summary small{color:var(--mute)}
+.gnow{display:flex;flex-direction:column;margin-bottom:12px}.gnow small{color:var(--mute);font-size:13px}.gnow>b{font:600 30px Outfit,Manrope,sans-serif}.gnow span{color:var(--mute);font-size:14px}.gnow span b{color:var(--ink)}
+.gbox{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;flex-direction:column;gap:2px}
+.gbox small{color:var(--mute);font-size:13px}.gbox>b{font:600 19px Outfit,Manrope,sans-serif}.gbox>span{font-size:14px;color:var(--mute)}
+.gbox.late{border-left-color:var(--loss)}.gbox.late>b{color:var(--loss)}.gbox.soon{border-left-color:#c9a24a}
+.gset{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.gset.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.gsh{display:flex;justify-content:space-between;align-items:center;gap:8px}.gsh b{font:600 18px Outfit,Manrope,sans-serif}
+.gkm{display:flex;align-items:baseline;gap:8px;margin-top:4px}.gkm b{font:600 28px Outfit,Manrope,sans-serif;font-variant-numeric:tabular-nums}.gkm span{color:var(--mute);font-size:14px}
 .kmbig{display:flex;flex-direction:column;margin-bottom:8px}
 .kmbig small{color:var(--mute);font-size:13px}
 .kmbig b{font:600 34px Outfit,Manrope,sans-serif;font-variant-numeric:tabular-nums}
@@ -282,7 +289,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 /* ---------- le auto: abitanti del vialetto, come Peppe e Jessica ---------- */
 const CARS=[['jeep','Jeep Renegade','#16181b','nera lucida'],['audi','Audi A3','#8a8e91','grigio titanio']];
 const isCar=w=>w==='jeep'||w==='audi';
-const carDef=(name,col)=>({name,col,targa:'',imm:'',alim:'',vin:'',km:[],ass:{scad:'',comp:'',pol:'',costo:'',tel:''},bollo:{scad:'',importo:'',pagati:[]},rev:{ult:''},
+const carDef=(name,col)=>({name,col,targa:'',imm:'',alim:'',vin:'',km:[],ass:{scad:'',comp:'',pol:'',costo:'',tel:'',pagati:[]},bollo:{scad:'',importo:'',pagati:[],mese:''},rev:{ult:''},
   tag:{ult:'',ultKm:'',ogniKm:15000,ogniMesi:12},gomme:{tipo:'',misura:'',marca:'',mont:'',montKm:'',dot:'',deposito:''},int:[],off:'',gomm:'',socc:'',note:''});
 function normCars(s){s.shared.cars=s.shared.cars||{};for(const [id,n,c] of CARS){const d=carDef(n,c),x=s.shared.cars[id]||{};
   s.shared.cars[id]=Object.assign(d,x,{ass:Object.assign(d.ass,x.ass||{}),bollo:Object.assign(d.bollo,x.bollo||{}),rev:Object.assign(d.rev,x.rev||{}),tag:Object.assign(d.tag,x.tag||{}),gomme:Object.assign(d.gomme,x.gomme||{})})}}
@@ -290,20 +297,66 @@ const kmNow=c=>{const k=(c.km||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));r
 const nf0=n=>new Intl.NumberFormat('it-IT').format(Math.round(n));
 const eur0=n=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n||0);
 /* scadenze calcolate da quello che è stato inserito */
+/* ---------- gomme: km fatti per treno e quando cambiarle ---------- */
+const GT=['Estive','Invernali','4 stagioni'];
+const VITA={Estive:35000,Invernali:30000,'4 stagioni':40000}; /* durata indicativa in km, modificabile per treno */
+const gTipo=s=>{s=(s||'').toLowerCase();return s.includes('invern')?'Invernali':s.includes('estiv')?'Estive':s.includes('stagion')?'4 stagioni':''};
+function gStoria(c){/* cambi gomme ordinati, con km di inizio/fine e km percorsi */
+  const G=(c.int||[]).filter(x=>x.tipo==='Gomme'&&x.km!==''&&gTipo(x.desc)).sort((a,b)=>a.d.localeCompare(b.d)||(+a.km)-(+b.km)),k=kmNow(c);
+  return G.map((x,i)=>{const f=G[i+1];return {tipo:gTipo(x.desc),nuove:/nuov/i.test(x.desc),d:x.d,da:+x.km,a:f?+f.km:k,fine:f?f.d:'',ora:!f,km:Math.max(0,(f?+f.km:(k??+x.km))-(+x.km))}})}
+const gMontate=c=>{const S_=gStoria(c);return S_.length?S_[S_.length-1].tipo:c.gomme.tipo||''};
+function gSet(c,t){c.gomme.set=c.gomme.set||{};return c.gomme.set[t]=Object.assign({misura:'',marca:'',dot:'',vita:VITA[t],deposito:''},c.gomme.set[t]||{})}
+function gKm(c,t){/* km fatti da questo treno: dall'ultimo "nuove" di quel tipo, altrimenti da quando è registrato */
+  const S_=gStoria(c).filter(p=>p.tipo===t);let from=0;S_.forEach((p,i)=>{if(p.nuove)from=i});return S_.slice(from).reduce((s,p)=>s+p.km,0)}
+function gProssimo(c){const t=today(),y=+t.slice(0,4),md=+t.slice(5,7)*100+(+t.slice(8,10)),m=gMontate(c);
+  if(m==='Estive'){if(md>=1116||md<=415)return {late:true,txt:'Servono le invernali',sub:'dal 15 novembre al 15 aprile, dove c\'è l\'obbligo, servono gomme invernali o catene a bordo',to:'Invernali'};
+    return {txt:'Monta le invernali',sub:`si può dal 15 ottobre, entro il 15 novembre ${y} (tra ${giorni(t,y+'-11-15')} giorni)`,to:'Invernali',soon:md>=1015}}
+  if(m==='Invernali'){const yy=md>=1015?y+1:y;if(md>=516&&md<=1014)return {late:true,txt:'Torna alle estive',sub:'dal 16 maggio le invernali non sono più ammesse se il loro codice di velocità è più basso di quello del libretto, e consumano di più',to:'Estive'};
+    return {txt:'Monta le estive',sub:`si può dal 15 aprile, entro il 15 maggio ${yy} (tra ${giorni(t,yy+'-05-15')} giorni)`,to:'Estive',soon:md>=415&&md<=515}}
+  if(m==='4 stagioni')return {txt:'Nessun cambio stagionale',sub:'le 4 stagioni vanno bene tutto l\'anno'};
+  return {txt:'Quali gomme hai montato?',sub:'registra il prossimo cambio qui sotto, o aggiungilo negli Interventi',to:''}}
+let gForm=null;
+function gommeTab(c){const m=gMontate(c),st=gStoria(c),cur_=st.length?st[st.length-1]:null,p=gProssimo(c),k=kmNow(c),y=+today().slice(0,4);
+  const head=m?`<div class="gnow"><small>Montate ora</small><b>${esc(m)}</b>${cur_?`<span>da ${esc(fmtD(cur_.d))} · <b>${nf0(cur_.km)} km</b> fatti finora</span>`:''}</div>`:'';
+  const prox=`<div class="gbox ${p.late?'late':p.soon?'soon':''}"><small>Prossimo cambio</small><b>${esc(p.txt)}</b><span>${esc(p.sub)}</span>
+    ${p.to!==undefined?(gForm?`<form class="add" data-kind="gcambio" style="margin-top:10px"><select class="fld" name="tipo" style="flex:1 1 100%">${GT.map(t=>`<option ${t===(gForm||p.to)?'selected':''}>${t}</option>`).join('')}</select><input class="fld" name="d" type="date" value="${today()}" style="flex:1 1 140px"><input class="fld" name="km" type="number" inputmode="numeric" value="${k??''}" placeholder="Km di oggi" required style="flex:1 1 120px">
+       <label class="minl" style="flex:1 1 100%"><input type="checkbox" name="nuove"> Sono gomme nuove (riparte il conteggio dei km)</label><button class="btn">Salva il cambio</button><button type="button" class="btn sec" data-act="gform">Annulla</button></form>`
+     :`<p style="margin:10px 0 0"><button class="btn" data-act="gform" data-v="${esc(p.to||'Invernali')}">${p.to?`Ho montato le ${p.to.toLowerCase()}`:'Registra un cambio gomme'}</button></p>`):''}</div>`;
+  const sets=GT.filter(t=>t!=='4 stagioni'||m==='4 stagioni'||st.some(x=>x.tipo===t)).map(t=>{const s=gSet(c,t),km=gKm(c,t),v=+s.vita||VITA[t],pc=Math.min(100,km/v*100),resto=v-km,eta=s.dot?y-(+s.dot):null;
+    const stato=resto<=0?'<span class="mst late">probabilmente da sostituire: controlla il battistrada</span>':resto<5000?`<span class="mst late">ancora circa ${nf0(resto)} km</span>`:`ancora circa ${nf0(resto)} km`;
+    return `<div class="gset ${t===m?'on':''}"><div class="gsh"><b>${t}</b>${t===m?'<span class="gtag">montate</span>':s.deposito?`<span class="gtag">${esc(s.deposito)}</span>`:''}</div>
+      <div class="gkm"><b>${nf0(km)} km</b><span>fatti${st.filter(x=>x.tipo===t).length?` in ${st.filter(x=>x.tipo===t).length} ${st.filter(x=>x.tipo===t).length===1?'stagione':'stagioni'}`:''}</span></div>
+      <div class="meter"><i style="width:${pc.toFixed(0)}%;${resto<=0?'background:var(--loss)':''}"></i></div><small class="meta">${stato} · durata indicativa ${nf0(v)} km${eta!=null?` · ${eta} ${eta===1?'anno':'anni'} di età${eta>=6?' <span class="mst late">(oltre 6 anni: da cambiare)</span>':''}`:''}</small>
+      <details class="mcat"><summary>Dettagli e misura</summary><div class="mform">
+       <label class="minl">Misura</label><input class="fld" data-gs="${t}.misura" value="${esc(s.misura)}" placeholder="es. 215/60 R17 96H">
+       <label class="minl">Marca e modello</label><input class="fld" data-gs="${t}.marca" value="${esc(s.marca)}">
+       <label class="minl">Anno di produzione (DOT, sul fianco)</label><input class="fld" data-gs="${t}.dot" type="number" inputmode="numeric" value="${esc(s.dot)}" placeholder="es. 2023">
+       <label class="minl">Durata prevista (km)</label><input class="fld" data-gs="${t}.vita" type="number" inputmode="numeric" value="${esc(s.vita)}">
+       <label class="minl">Dove stanno quando non sono montate</label><input class="fld" data-gs="${t}.deposito" value="${esc(s.deposito)}" placeholder="es. deposito dal gommista"></div></details></div>`}).join('');
+  const storia=st.length?`<details class="mcat"><summary><b>Storico dei cambi</b> <small>${st.length}</small></summary><ul class="mlist">${st.slice().reverse().map(x=>`<li class="mrow"><div><b>${esc(x.tipo)}${x.nuove?' nuove':''}</b><small>${esc(fmtD(x.d))}${x.fine?' → '+esc(fmtD(x.fine)):' → oggi'} · ${nf0(x.da)}${x.a!=null?' – '+nf0(x.a):''} km</small></div><div class="mbtn"><b>${nf0(x.km)} km</b></div></li>`).join('')}</ul></details>`:'';
+  return head+prox+`<h3>I vostri treni di gomme</h3>`+sets+storia+`<p class="meta" style="margin-top:12px">I km di durata sono indicativi e cambiano con stile di guida e strade. Per legge il battistrada deve avere almeno 1,6 mm; per sicurezza conviene cambiarle sotto i 3 mm le estive e i 4 mm le invernali. Oltre i 6 anni la gomma invecchia anche con pochi km.</p>`}
+function gSubmit(c,f){const tipo=f.tipo.value,d=f.d.value||today(),km=Math.round(+String(f.km.value).replace(/\./g,''));if(!km)return false;
+  const desc=(f.nuove.checked?'Nuove ':'Montate le ')+tipo.toLowerCase();
+  (c.int=c.int||[]).push({id:uid(),tipo:'Gomme',d,km,desc,costo:'',off:''});c.gomme.tipo=tipo;c.gomme.mont=d;c.gomme.montKm=km;
+  if(!(c.km||[]).some(x=>x.d===d))(c.km=c.km||[]).push({d,km});gForm=null;carMsg=`Registrato: ${desc}.`;return true}
+
+const MESI_IT=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const fineMese=(y,m)=>`${y}-${String(m).padStart(2,'0')}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`;
+const anni=l=>(l||[]).map(Number).filter(Boolean);
+function bolloProssimo(c){const P_=anni(c.bollo.pagati),y=P_.length?Math.max(...P_)+1:+today().slice(0,4);return {y,d:c.bollo.mese?fineMese(y,+c.bollo.mese):''}}
+function assProssimo(c){const P_=anni(c.ass.pagati);if(c.ass.scad)return {y:+c.ass.scad.slice(0,4),d:c.ass.scad};return {y:P_.length?Math.max(...P_)+1:+today().slice(0,4),d:''}}
 function carScad(c){const t=today(),k=kmNow(c),L=[];
   const add=(id,titolo,data,extra,manca)=>L.push({id,titolo,data,extra,manca,gg:data?giorni(t,data):null});
-  add('ass','Assicurazione',c.ass.scad,c.ass.comp,'inserisci la scadenza');
-  add('bollo','Bollo',c.bollo.scad,c.bollo.importo?eur0(+String(c.bollo.importo).replace(',','.')):'','inserisci la scadenza');
+  {const a=assProssimo(c);add('ass','Assicurazione '+a.y,a.d,c.ass.comp,'inserisci la data di rinnovo')}
+  {const b=bolloProssimo(c);add('bollo','Bollo '+b.y,b.d,c.bollo.importo?eur0(+String(c.bollo.importo).replace(',','.')):'','scegli il mese di scadenza')}
   const rev=c.rev.ult?addP(c.rev.ult,2,'a'):c.imm?addP(c.imm,4,'a'):'';
   add('rev','Revisione',rev,c.rev.ult?'2 anni dall\'ultima':c.imm?(rev<t?'se l\'avete già fatta, inserite la data dell\'ultima revisione':'prima revisione: 4 anni dall\'immatricolazione'):'','inserisci immatricolazione o ultima revisione');
   const tgD=c.tag.ult?addP(c.tag.ult,+c.tag.ogniMesi||12,'m'):'',tgK=c.tag.ultKm!==''&&c.tag.ultKm!=null?(+c.tag.ultKm)+(+c.tag.ogniKm||15000):null;
   add('tag','Tagliando',tgD,tgK!=null?(k!=null?(tgK-k>0?`tra ${nf0(tgK-k)} km`:`superati di ${nf0(k-tgK)} km`):`ai ${nf0(tgK)} km`):'','inserisci l\'ultimo tagliando');
   if(tgK!=null&&k!=null&&tgK-k<=0){const x=L[L.length-1];x.kmLate=true}
-  const g=c.gomme.tipo,m=+t.slice(5,7),d=+t.slice(8,10),md=m*100+d;
-  if(g==='Invernali'&&md>=401&&md<=515)add('gom','Cambio gomme: monta le estive',`${t.slice(0,4)}-05-15`,'entro il 15 maggio, dove c\'è l\'obbligo','');
-  if(g==='Estive'&&(md>=1116||md<=415))add('gom','Gomme estive montate: serve l\'invernale',t,'dove c\'è l\'obbligo (15 novembre - 15 aprile) servono gomme invernali o catene a bordo','');
-  if(g==='Estive'&&md>=1001&&md<=1115)add('gom','Cambio gomme: monta le invernali',`${t.slice(0,4)}-11-15`,'dal 15 novembre, dove c\'è l\'obbligo','');
-  if(c.gomme.dot&&(+t.slice(0,4))-(+c.gomme.dot)>=6)add('dot','Gomme vecchie: valuta la sostituzione',t,`prodotte nel ${c.gomme.dot}`,'');
+  {const p=gProssimo(c),m=gMontate(c);if(p.late)add('gom','Gomme: '+p.txt.toLowerCase(),t,p.sub,'');else if(p.soon)add('gom','Gomme: '+p.txt.toLowerCase(),p.to==='Invernali'?t.slice(0,4)+'-11-15':(+t.slice(5,7)>=10?+t.slice(0,4)+1:t.slice(0,4))+'-05-15','','');
+   for(const ty of GT){const st=gSet(c,ty),km=gKm(c,ty),v=+st.vita||VITA[ty];if(ty===m&&km>=v)add('gus','Gomme '+ty.toLowerCase()+': da controllare',t,`${nf0(km)} km fatti, oltre la durata indicativa`,'');
+     if(st.dot&&(+t.slice(0,4))-(+st.dot)>=6)add('dot','Gomme '+ty.toLowerCase()+' vecchie',t,`prodotte nel ${st.dot}`,'')}}
   return L}
 const scadStato=x=>x.manca&&!x.data?'manca':x.kmLate||x.gg<0?'late':x.gg<=30?'soon':'ok';
 function carCount(c){return carScad(c).filter(x=>['late','soon'].includes(scadStato(x))).length}
@@ -324,19 +377,16 @@ function carBody2(c,k){
      <form class="add" data-kind="kmadd"><input class="fld" name="t" type="number" inputmode="numeric" placeholder="Km di oggi sul cruscotto" required style="flex:1 1 160px"><button class="btn">Aggiorna km</button></form>
      <h3>Prossime scadenze</h3><ul class="mlist">${L.sort((a,b)=>(a.data||'9999').localeCompare(b.data||'9999')).map(x=>{const s=scadStato(x);
       const q=s==='manca'?x.manca:x.gg<0?`scaduta da ${-x.gg} ${-x.gg===1?'giorno':'giorni'}`:x.gg===0?'oggi':`tra ${x.gg} giorni`;
-      return `<li class="mrow ${s==='late'?'late':s==='soon'?'soon':''}"><div><b>${esc(x.titolo)}</b><small>${x.data?esc(fmtD(x.data))+' · ':''}<span class="mst">${esc(q)}</span>${x.extra?' · '+esc(x.extra):''}</small></div></li>`}).join('')}</ul>
-     <details class="mcat"><summary><b>Assicurazione</b></summary><div class="mform">${cf(c,'ass.scad','Scadenza','date')}${cf(c,'ass.comp','Compagnia')}${cf(c,'ass.pol','Numero di polizza')}${cf(c,'ass.costo','Premio annuo (€)','text')}${cf(c,'ass.tel','Assistenza e sinistri (telefono)','tel')}</div></details>
-     <details class="mcat"><summary><b>Bollo</b></summary><div class="mform">${cf(c,'bollo.scad','Scadenza (fine del mese di pagamento)','date')}${cf(c,'bollo.importo','Importo (€)')}</div>${(c.bollo.pagati||[]).length?`<p class="meta"><b>Pagati:</b> ${c.bollo.pagati.map(esc).join(', ')}</p>`:''}<p class="meta">L'importo esatto e la scadenza si verificano sul sito della tua regione o dell'ACI.</p></details>
+      return `<li class="mrow ${s==='late'?'late':s==='soon'?'soon':''}"><div><b>${esc(x.titolo)}</b><small>${x.data?esc(fmtD(x.data))+' · ':''}<span class="mst">${esc(q)}</span>${x.extra?' · '+esc(x.extra):''}</small></div>${(x.id==='ass'||x.id==='bollo')&&x.data?`<div class="mbtn"><button class="btn sec" data-act="paga" data-k="${x.id}">Pagato</button></div>`:''}</li>`}).join('')}</ul>
+     <details class="mcat"><summary><b>Assicurazione</b></summary>${anni(c.ass.pagati).length?`<p class="meta"><b>Pagata:</b> ${anni(c.ass.pagati).sort().join(', ')}</p>`:''}<div class="mform">${cf(c,'ass.scad','Prossima scadenza (data di rinnovo)','date')}${cf(c,'ass.comp','Compagnia')}${cf(c,'ass.pol','Numero di polizza')}${cf(c,'ass.costo','Premio annuo (€)','text')}${cf(c,'ass.tel','Assistenza e sinistri (telefono)','tel')}</div></details>
+     <details class="mcat"><summary><b>Bollo</b></summary>${anni(c.bollo.pagati).length?`<p class="meta"><b>Pagato:</b> ${anni(c.bollo.pagati).sort().join(', ')}</p>`:''}<div class="mform"><label class="minl">Mese di scadenza (si paga entro la fine del mese)</label><select class="fld" data-cf="bollo.mese"><option value=""></option>${MESI_IT.map((m,i)=>`<option value="${i+1}" ${+c.bollo.mese===i+1?'selected':''}>${m}</option>`).join('')}</select>${cf(c,'bollo.importo','Importo (€)')}</div><p class="meta">L'importo esatto e la scadenza si verificano sul sito della tua regione o dell'ACI.</p></details>
      <details class="mcat"><summary><b>Revisione</b></summary><div class="mform">${cf(c,'rev.ult','Data dell\'ultima revisione','date')}</div><p class="meta">La prima va fatta 4 anni dopo l'immatricolazione, poi ogni 2 anni, entro il mese di scadenza.</p></details>
      <details class="mcat"><summary><b>Tagliando</b></summary><div class="mform">${cf(c,'tag.ult','Data dell\'ultimo tagliando','date')}${cf(c,'tag.ultKm','Km all\'ultimo tagliando','number')}${cf(c,'tag.ogniKm','Ogni quanti km','number')}${cf(c,'tag.ogniMesi','Oppure ogni quanti mesi','number')}</div><p class="meta">Gli intervalli giusti sono sul libretto di manutenzione: cambiano da modello a modello e tra benzina e diesel.</p></details>`}
   case 'km':{const L=(c.km||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));let media='';
     if(L.length>1){const a=L[L.length-1],b=L[0],gg=giorni(a.d,b.d);if(gg>=20){const m=(b.km-a.km)/gg*30.4;media=`<div class="tiles"><div class="tile"><small>Al mese</small><b>${nf0(m)} km</b><span>in media</span></div><div class="tile"><small>All'anno</small><b>${nf0(m*12)} km</b><span>stima</span></div></div>`}}
     return `<form class="add" data-kind="kmadd"><input class="fld" name="d" type="date" value="${today()}" aria-label="Data" style="flex:1 1 140px"><input class="fld" name="t" type="number" inputmode="numeric" placeholder="Km" required style="flex:1 1 120px"><button class="btn">Aggiungi</button></form>
      ${media}<h3>Letture</h3>${L.length?`<ul class="mlist">${L.map(x=>`<li class="mrow"><div><b>${nf0(x.km)} km</b><small>${esc(fmtD(x.d))}</small></div><div class="mbtn"><button class="del" data-act="kmdel" data-d="${x.d}" data-k="${x.km}" aria-label="Elimina">×</button></div></li>`).join('')}</ul>`:'<p class="empty">Nessuna lettura. Segna i km ogni tanto (per esempio quando fai benzina): servono per tagliando e medie.</p>'}`}
-  case 'gomme':{const G=(c.int||[]).filter(x=>x.tipo==='Gomme'&&x.km!=='').sort((a,b)=>a.d.localeCompare(b.d));
-    const sto=G.length?`<h3>Storico cambi gomme</h3><ul class="mlist">${G.slice().reverse().map(x=>{const i=G.indexOf(x),fine=G[i+1],per=(fine?+fine.km:kmNow(c))-(+x.km);return `<li class="mrow"><div><b>${esc(x.desc||'Cambio gomme')}</b><small>${esc(fmtD(x.d))} · da ${nf0(+x.km)} km${fine?' a '+nf0(+fine.km)+' km':' (montate ora)'}${per>0?` · <span class="mst">${nf0(per)} km percorsi</span>`:''}</small></div></li>`}).join('')}</ul>`:'';
-    return `<div class="mform">${cs(c,'gomme.tipo','Gomme montate ora',['Estive','Invernali','4 stagioni'])}${cf(c,'gomme.misura','Misura','text','es. 215/60 R17 96H')}${cf(c,'gomme.marca','Marca e modello')}${cf(c,'gomme.mont','Montate il','date')}${cf(c,'gomme.montKm','Km al montaggio','number')}${cf(c,'gomme.dot','Anno di produzione (DOT)','number','es. 2023')}${cf(c,'gomme.deposito','Dove sono le altre gomme','text','es. deposito dal gommista')}</div>
-    <p class="meta">Dove c'è l'obbligo di gomme invernali o catene a bordo vale dal 15 novembre al 15 aprile, con un mese di tolleranza per il cambio: quando serve, lo trovi tra le scadenze. Le 4 stagioni vanno bene tutto l'anno. Il DOT è sul fianco della gomma: le ultime due cifre sono l'anno.</p>${sto}`}
+  case 'gomme':return gommeTab(c);
   case 'int':{const L=(c.int||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)),y=today().slice(0,4),tot=L.reduce((s,x)=>s+(+x.costo||0),0),anno=L.filter(x=>x.d.startsWith(y)).reduce((s,x)=>s+(+x.costo||0),0);
     return `<form class="add madd" data-kind="intadd"><select class="fld" name="tipo" style="flex:1 1 140px">${['Tagliando','Revisione','Gomme','Riparazione','Carrozzeria','Lavaggio','Altro'].map(x=>`<option>${x}</option>`).join('')}</select><input class="fld" name="d" type="date" value="${today()}" style="flex:1 1 140px">
       <input class="fld" name="t" placeholder="Cosa è stato fatto" style="flex:1 1 100%"><input class="fld" name="km" type="number" inputmode="numeric" placeholder="Km" style="flex:1 1 100px"><input class="fld" name="costo" inputmode="decimal" placeholder="Costo €" style="flex:1 1 100px"><input class="fld" name="off" placeholder="Officina" style="flex:1 1 100%"><button class="btn">Aggiungi intervento</button></form>
@@ -348,10 +398,14 @@ function carBody2(c,k){
     <h3>Importa dati da Claude</h3><form class="add" data-kind="autoimp"><textarea class="fld" name="t" required style="flex:1 1 100%" placeholder="Incolla qui il link che ti ha preparato Claude"></textarea><button class="btn">Importa</button></form>`;
   }return ''}
 function carAct(a,b){const c=S.shared.cars[cur];carMsg='';
+  if(a==='gform'){gForm=gForm?null:(b.dataset.v||'Invernali');return 'ui'}
+  if(a==='paga'){if(b.dataset.k==='bollo'){const x=bolloProssimo(c);c.bollo.pagati=[...new Set([...anni(c.bollo.pagati),x.y])].sort();carMsg=`Bollo ${x.y} segnato come pagato.`}
+    else{const x=assProssimo(c);c.ass.pagati=[...new Set([...anni(c.ass.pagati),x.y])].sort();if(c.ass.scad)c.ass.scad=addP(c.ass.scad,1,'a');carMsg=`Assicurazione ${x.y} segnata come pagata${c.ass.scad?': prossimo rinnovo '+fmtD(c.ass.scad):''}.`}return 'save'}
   if(a==='kmdel'){c.km=c.km.filter(x=>!(x.d===b.dataset.d&&String(x.km)===b.dataset.k));return 'save'}
   if(a==='intdel'){if(carDel!==b.dataset.id){carDel=b.dataset.id;return 'ui'}c.int=c.int.filter(x=>x.id!==b.dataset.id);carDel=null;return 'save'}
   return null}
 function carSubmit(f){
+  if(f.dataset.kind==='gcambio')return gSubmit(S.shared.cars[cur],f);
   if(f.dataset.kind==='autoimp'){const t=f.t.value.trim(),k=t.indexOf('auto=');try{const o=decB64J(k>=0?t.slice(k+5).split(/[&\s]/)[0]:t);const m=applyAuto(o);carMsg=m||'Questi dati non sono per un\'auto della casa.';if(m&&o.car!==cur){cur=o.car}}catch(e){carMsg='Non riesco a leggerli: incolla il link intero.'}return true}
   const c=S.shared.cars[cur],num=v=>{const x=parseFloat(String(v||'').replace(/\./g,'').replace(',','.'));return isFinite(x)?x:null};
   if(f.dataset.kind==='kmadd'){const k=num(f.t.value);if(k==null)return false;const d=(f.d&&f.d.value)||today();c.km=(c.km||[]).filter(x=>x.d!==d);c.km.push({d,km:Math.round(k)});return true}
@@ -968,7 +1022,8 @@ pb.addEventListener('click',e=>{
   commit();
 });
 pb.addEventListener('change',e=>{
-  if(isCar(cur)&&e.target.dataset.cf){setCarField(e.target.dataset.cf,e.target.value);commit(false);return}
+  if(isCar(cur)&&e.target.dataset.gs){const [t,k]=e.target.dataset.gs.split('.');gSet(obj(),t)[k]=e.target.value;commit();return}
+  if(isCar(cur)&&e.target.dataset.cf){setCarField(e.target.dataset.cf,e.target.value);commit(e.target.tagName==='SELECT'||e.target.type==='date');return}
   if(cur==='casa'&&e.target.dataset.mf&&appOpen){const a=appById(appOpen);if(a){a[e.target.dataset.mf]=e.target.value;commit(false)}return}
   if(!canEdit())return;const f=e.target.dataset.f;if(!f)return;const o=obj();
   if(f==='status'){o.status=e.target.value;$('psub').textContent=o.status||o.mood}
@@ -1058,7 +1113,7 @@ async function start(){
 }
 $('bWho').onclick=whoScreen;
 /* aggiornamento manuale: chiede al service worker la versione nuova, svuota la copia salvata e ricarica dal sito */
-const VERSIONE='5 dic 2026, 22:00';$('vers').textContent='Versione: '+VERSIONE;
+const VERSIONE='5 dic 2026, 22:10';$('vers').textContent='Versione: '+VERSIONE;
 $('bAgg').onclick=async()=>{$('bAgg').textContent='Aggiorno…';$('bAgg').disabled=true;
   try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.update()}
     for(const k of await caches.keys())if(k.startsWith('casa-'))await caches.delete(k)}catch(e){}
