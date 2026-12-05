@@ -1,0 +1,65 @@
+/* Dove stanno i dati della Casita.
+   I dati cifrati vivono nel repository PRIVATO "Casita": si leggono solo con il token di GitHub
+   (che resta su questo telefono) e poi si aprono con la password.
+   Finché un file non è stato spostato lì, si usa ancora la vecchia copia nel repository pubblico. */
+window.DATI = (() => {
+  const PRIV = 'Casita';
+  const ls = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
+  function pub() {
+    const m = location.hostname.match(/^(.+)\.github\.io$/), r = location.pathname.split('/')[1];
+    if (m && r) return { owner: m[1], repo: r };
+    try { const s = JSON.parse(ls('gh_repo') || 'null'); if (s && s.owner) return s } catch (e) {}
+    return { owner: '', repo: '' };
+  }
+  const tok = () => ls('gh_token');
+  const api = (repo, path, opt) => fetch(`https://api.github.com/repos/${pub().owner}/${repo}${path}`, Object.assign({ cache: 'no-store' }, opt, {
+    headers: { Authorization: 'Bearer ' + tok(), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } }));
+  const b64u = s => btoa(unescape(encodeURIComponent(s)));
+  const deb64u = s => decodeURIComponent(escape(atob(s.replace(/\s/g, ''))));
+  const errore = (m, x) => { const e = new Error(m); Object.assign(e, x || {}); return e };
+  /* percorso relativo alla radice, es. "casa.json" o "portafoglio/dati.json"; base = prefisso per il fetch dal sito */
+  async function leggi(percorso, base = '') {
+    if (tok()) {
+      const r = await api(PRIV, '/contents/' + percorso + '?ref=main');
+      if (r.ok) { const j = await r.json(); let txt = j.content ? deb64u(j.content) : null;
+        if (txt == null) txt = await (await fetch(j.download_url, { cache: 'no-store' })).text();  /* file oltre 1 MB */
+        return { w: JSON.parse(txt), sha: j.sha, dove: 'privato' } }
+      if (r.status === 401) throw errore('token');
+      /* 404: il file non è (ancora) nel repository privato, o il token non lo vede: si prova quello pubblico */
+      const p = await api(pub().repo, '/contents/' + percorso + '?ref=main');
+      if (p.ok) { const j = await p.json(), w = JSON.parse(deb64u(j.content)); if (w && w.spostato) throw errore('token'); return { w, sha: j.sha, dove: 'pubblico' } }
+      if (p.status === 401 || p.status === 403) throw errore('token');
+      if (p.status === 404) return { w: null, sha: null, dove: 'privato' };
+    }
+    const r = await fetch(base + percorso + '?t=' + Date.now(), { cache: 'no-store' });
+    if (r.status === 404) throw errore('serve-token');
+    if (!r.ok) throw errore('rete');
+    const w = await r.json();
+    /* il file è stato spostato nella cassaforte privata: senza token non si apre */
+    if (w && w.spostato) throw errore('serve-token');
+    return { w, sha: null, dove: 'sito' };
+  }
+  async function scrivi(percorso, w, sha, dove, messaggio) {
+    const repo = dove === 'pubblico' ? pub().repo : PRIV;
+    const body = { message: messaggio || 'Aggiornamento', content: b64u(JSON.stringify(w)), branch: 'main' }; if (sha) body.sha = sha;
+    const r = await api(repo, '/contents/' + percorso, { method: 'PUT', body: JSON.stringify(body) });
+    if (r.status === 409 || r.status === 422) throw errore('conflitto', { conflitto: true });
+    if (!r.ok) throw errore(r.status === 401 || r.status === 403 || r.status === 404 ? 'token' : 'errore ' + r.status);
+    return (await r.json()).content.sha;
+  }
+  return { leggi, scrivi, PRIV, pub, tok };
+})();
+
+/* Cifratura comune: AES-256-GCM, chiave da PBKDF2-SHA256. Le copie nuove usano 600.000 iterazioni ("it"). */
+window.CIFRA = (() => {
+  const IT = 600000;
+  const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const enB64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s) };
+  async function chiave(pw, salt, it) { const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']) }
+  async function decifra(w, pw) { const k = await chiave(pw, deB64(w.salt), w.it || 200000);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(w.iv) }, k, deB64(w.ct)))) }
+  async function cifra(o, pw) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), k = await chiave(pw, salt, IT);
+    return { v: 1, it: IT, salt: enB64(salt), iv: enB64(iv), ct: enB64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(o))))) } }
+  return { decifra, cifra, IT };
+})();

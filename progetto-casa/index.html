@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Progetto Casita">
+<meta name="theme-color" content="#f4f3ef">
+<link rel="apple-touch-icon" href="../villa-touch.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../villa-32.png?v=2">
+<title>Progetto Casita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Outfit:wght@500;600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Stessa casa, stessa palette: verde scuro quasi nero, bianco caldo, legno come accento. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fdf6ea,#1f1a26);--surf:light-dark(#fffdf8,#2a2530);--soft:light-dark(#fbf3e6,#332d38);--ink:light-dark(#2b1d14,#f3ece2);--ink2:light-dark(#7a6656,#b5a898);
+  --line:light-dark(#efe1cc,#3d3542);--axis:light-dark(#dcc6a8,#5a5060);--wood:light-dark(#c4572e,#e58a62);--mag:#c2185b;--sun:#f2b705;--tur:#14929a;--done:light-dark(#d8d2c6,#55615a);
+  --gain:light-dark(#4f7a4a,#8fb886);--loss:light-dark(#a8453a,#e08a7e);--sand:#e0cfa8}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif;padding:0 0 calc(90px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Outfit,Manrope,sans-serif;font-weight:600;line-height:1.1;margin:0}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 0}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 16px;margin-bottom:14px}
+.top h1{font-size:clamp(30px,5vw,44px);font-family:Fraunces,Georgia,serif;font-weight:800}
+.top h1 span{color:var(--mag)}
+.cinta{height:12px;border-radius:6px;margin:-4px 0 16px;background:conic-gradient(from 45deg at 50% 50%,var(--mag) 0 25%,var(--sun) 0 50%,var(--tur) 0 75%,var(--wood) 0) 0 0/12px 12px}
+.top p{margin:4px 0 0;color:var(--ink2);font-size:14px}
+.indietro{color:var(--ink2);font-size:14px;display:inline-block;padding:6px 0}
+#st{font-size:13px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media(max-width:820px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h2{font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 a,.card h2 button{font:600 13px Manrope,sans-serif;color:var(--ink2);background:none;border:0;cursor:pointer;padding:4px 0}
+h3{font-size:12px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;font-family:Manrope,sans-serif;font-weight:700}
+.tenue{color:var(--ink2);font-size:13px}
+.hero{font:600 clamp(36px,7vw,52px) Outfit,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:2px 0 6px}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:flex;gap:2px;margin:10px 0 6px}
+.meter i{display:block;height:100%;background:var(--wood);border-radius:6px}
+.meter.sm{height:8px;margin:6px 0 2px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:820px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.tile small{color:var(--ink2);font-size:12px}
+.tile b{font:600 20px Outfit,sans-serif;white-space:nowrap}
+.tile span{font-size:12px;color:var(--ink2)}
+a.tile:hover{border-color:var(--axis)}
+.su{color:var(--gain)}.giu{color:var(--loss)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;border:1px solid var(--line)}
+.chip.fatta{background:var(--done);border-color:var(--done)}
+.chip.incorso{background:var(--wood);border-color:var(--wood);color:#fff}
+.chip.dafare{background:none}
+.chip.ok{background:light-dark(#e4ebe0,#2f4430);border-color:transparent}
+.chip.ko{background:light-dark(#f3dcd6,#4a2c28);border-color:transparent}
+/* righe di elenco */
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .t{cursor:pointer}
+.row .t b{font-weight:700}
+.row .t small{display:block;color:var(--ink2);font-size:12px}
+.row .v{text-align:right;white-space:nowrap;font-weight:700}
+.row .v small{display:block;font-weight:400;color:var(--ink2);font-size:12px}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--wood);margin:0}
+.row.pag .t b{color:var(--ink2)}
+.nf{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 5px;border-radius:7px;background:var(--line);color:var(--ink);font:700 12px Manrope,sans-serif;margin-right:7px;vertical-align:1px}
+.gruppo{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 0;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.gruppo:first-of-type{margin-top:4px}
+.gruppo b{font:600 16px Outfit,sans-serif}
+.row.stima{background:light-dark(#fbf4e6,#3a3326);margin:0 -16px;padding-left:16px;padding-right:16px;border-top-color:transparent}
+.row.prop{background:light-dark(#eef2ec,#2c3a30);margin:0 -16px;padding-left:16px;padding-right:16px;border-top-color:transparent}
+.chip.def{background:light-dark(#e4ebe0,#2f4430);border-color:transparent}
+.chip.sti{background:light-dark(#f3e3c4,#5a4a2c);border-color:transparent}
+.chip.pro{background:none;border-style:dashed}
+.zona-d{border-top:1px solid var(--line)}
+.zona-d:first-of-type{border-top:0}
+.zona-d summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0;cursor:pointer}
+.zona-d summary::-webkit-details-marker{display:none}
+.zona-d summary .zn b{font:600 17px Outfit,sans-serif;display:flex;align-items:center;gap:8px}
+.zona-d summary .zn b::before{content:'';width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(-45deg);transition:transform .2s;flex:none}
+.zona-d[open] summary .zn b::before{transform:rotate(45deg)}
+.zona-d summary small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}
+.zona-d .zt{text-align:right;font:600 18px Outfit,sans-serif;white-space:nowrap}
+.zona-d .zt small{font:400 12px Manrope,sans-serif}
+.zona-d .zc{padding:0 0 12px}
+.sconto{color:var(--gain);font-weight:700;white-space:nowrap}
+.pagchi{color:var(--gain);font-weight:700}
+.pagbox{grid-column:2/-1;font-size:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;margin-top:-2px}
+.pagbox .meter{margin:2px 0 0;max-width:260px}
+.row.sconto-r{background:light-dark(#e8f2e4,#26382a);margin:0 -16px;padding-left:16px;padding-right:16px;border-top-color:transparent}
+.zb{display:flex;gap:2px;height:16px;border-radius:5px;overflow:hidden;background:light-dark(#f7efe3,#332d38)}
+.zb i{display:block;height:100%}
+.brow.zona{grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.4em}
+.mini{display:inline-flex;gap:6px;margin-top:6px}
+.mini button{border:1px solid var(--line);background:var(--surf);border-radius:10px;padding:6px 12px;min-height:36px;font-weight:700;font-size:13px;cursor:pointer}
+.mini button.si{background:var(--wood);border-color:var(--wood);color:#fff}
+.stack{height:14px;border-radius:7px;background:var(--line);display:flex;gap:2px;overflow:visible;position:relative;margin:12px 0 6px}
+.stack i{display:block;height:100%}.stack i:first-child{border-radius:7px 0 0 7px}
+.stack u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
+.mese{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.mese:first-child{margin-top:0}
+.mese b{font-family:Outfit,sans-serif;font-size:16px;text-transform:capitalize}
+/* fasi */
+.fase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.fase:first-child{border-top:0}
+.fase .n{font:600 16px Outfit,sans-serif}
+.fase .r{text-align:right;white-space:nowrap}
+.fase .full{grid-column:1/-1}
+/* barre costo vs budget */
+.brow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 6.2em;gap:10px;align-items:center;padding:5px 0;font-size:13px;cursor:pointer}
+.brow>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow>span:last-child{text-align:right;white-space:nowrap}
+.bt{position:relative;height:14px}
+.bt i{position:absolute;left:0;top:0;bottom:0;background:var(--wood);border-radius:0 4px 4px 0}
+.bt .pg{background:var(--wood)}
+.bt .rest{background:light-dark(#f2cdb9,#6a4436)}
+.bt u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink2);margin-top:8px}
+.legenda i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.gt{font:11px Manrope,sans-serif;fill:var(--ink2)}
+.gl{font:600 12px Manrope,sans-serif;fill:var(--ink)}
+.hit{fill:transparent;cursor:pointer}
+.hit:hover{fill:light-dark(rgba(156,107,66,.08),rgba(201,154,108,.12))}
+.tip{position:fixed;z-index:50;display:none;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:10px;font-size:12px;white-space:pre-line;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:260px}
+/* pulsanti, segmenti */
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;background:var(--wood);color:#fff;cursor:pointer}
+.btn.sec{background:var(--line);color:var(--ink)}
+.btn.del{background:none;color:var(--loss);padding-left:0}
+.seg{display:inline-flex;background:var(--line);border-radius:12px;padding:3px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--ink2);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px;min-height:38px}
+.seg button.on{background:var(--surf);color:var(--ink)}
+.azioni{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.msg{padding:10px 12px;border-radius:12px;background:var(--line);font-size:14px;margin-bottom:12px}
+.msg.warn{background:light-dark(#f3e8d2,#433a28)}
+.vuoto{color:var(--ink2);font-size:14px;padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
+.kv span:first-child{color:var(--ink2)}
+.kv b{text-align:right}
+/* barra in basso */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:light-dark(rgba(255,255,255,.94),rgba(37,48,42,.94));backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:20}
+nav a{flex:1;max-width:170px;text-align:center;padding:10px 2px;border-radius:12px;font-size:13px;color:var(--ink2);font-weight:700}
+nav a.on{background:var(--line);color:var(--ink)}
+/* editor */
+dialog{border:0;border-radius:22px;padding:0;width:min(520px,100% - 24px);max-height:90vh;background:var(--surf);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,20,20,.4)}
+dialog form{padding:20px;overflow:auto;max-height:90vh}
+dialog h2{font-size:22px;margin-bottom:6px}
+label.f{display:block;font-size:12px;color:var(--ink2);margin:12px 0 4px;font-weight:700}
+.campo{width:100%;border:1px solid var(--axis);background:transparent;border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+textarea.campo{min-height:80px;resize:vertical}
+label.ck{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;cursor:pointer}
+label.ck input{width:22px;height:22px;accent-color:var(--wood)}
+.due{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+#gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:var(--bg)}
+#gate .box{width:min(440px,100%);background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:22px}
+#gate h2{font-size:24px;margin-bottom:6px}
+#gate p{color:var(--ink2);margin:6px 0}
+#gate .btn{width:100%;margin-top:14px}
+#gate .err{color:var(--loss);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="indietro" href="../#casa-progetto">← Mariposa</a>
+  <header class="top"><div><h1>Progetto Casi<span>t</span>a</h1><p id="sub">Fasi, pagamenti, documenti e arredo della villa.</p></div><span id="st"></span></header>
+  <div class="cinta" aria-hidden="true"></div>
+  <main id="app"></main>
+</div>
+<nav id="nav">
+  <a href="#/" data-n="home">Dashboard</a>
+  <a href="#/fasi" data-n="fasi">Fasi</a>
+  <a href="#/pagamenti" data-n="pag">Pagamenti</a>
+  <a href="#/documenti" data-n="doc">Documenti</a>
+  <a href="#/arredo" data-n="arr">Arredo</a>
+</nav>
+<div id="tip" class="tip"></div>
+<dialog id="ed"></dialog>
+<div id="gate"><div class="box"><h2>Progetto Casita</h2><p>Apertura…</p></div></div>
+<datalist id="dl-forn"></datalist><datalist id="dl-stanza"></datalist><datalist id="dl-cat"></datalist>
+
+<script src="../dati.js"></script>
+<script src="calcoli.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsGet = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch (e) {} };
+const uid = p => p + Math.random().toString(36).slice(2, 8);
+const clone = o => JSON.parse(JSON.stringify(o));
+const nf = (n, d = 2) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(n || 0);
+const eur = n => nf(n) + ' €';
+const eur0 = n => nf(Math.round(n || 0), 0) + ' €';
+const kE = n => Math.abs(n) >= 1000 ? nf(n / 1000, n >= 100000 ? 0 : 1) + 'k' : nf(n, 0);
+const MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const MESI_L = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const fmtD = d => { if (!d) return ''; const [y, m, g] = d.split('-'); return `${+g} ${MESI[+m - 1]} ${y}` };
+const meseDi = d => { const [y, m] = d.split('-'); return `${MESI_L[+m - 1]} ${y}` };
+const STATI = { 'fatta': 'Fatta', 'in corso': 'In corso', 'da fare': 'Da fare' };
+const chipStato = s => `<span class="chip ${s.replace(' ', '')}">${STATI[s] || esc(s)}</span>`;
+
+/* ---------- cifratura e dati: ../dati.js (repository privato Casita) ---------- */
+const decifraJ = (w, pw) => CIFRA.decifra(w, pw), cifraJ = (o, pw) => CIFRA.cifra(o, pw);
+const FILE = 'progetto-casa/dati.json';
+const hasTok = () => !!lsGet('gh_token');
+let DOVE = 'privato';
+async function leggi() { const r = await DATI.leggi(FILE, '../'); DOVE = r.dove; if (!r.w) throw new Error('rete'); return r }
+async function scrivi(w, sha) { await DATI.scrivi(FILE, w, sha, DOVE, 'Progetto Casita: aggiornamento') }
+
+/* ---------- stato e salvataggio: ogni modifica è un'operazione che si riapplica sull'ultima versione ---------- */
+let S = null, PW = '', ops = [], timer = 0, saving = false, ATTIVA = true;
+const stato = t => { $('st').textContent = t };
+function norm(s) { for (const k of ['fasi', 'rate', 'entrate', 'documenti', 'arredo', 'note']) s[k] = s[k] || []; return s }
+function mod(fn) {
+  fn(S); ops.push(fn); lsSet('pc_cache', JSON.stringify(S)); render();
+  if (!hasTok()) return stato('Modifiche solo su questo telefono: collega la casa a GitHub');
+  stato('Modifiche in attesa…'); clearTimeout(timer); timer = setTimeout(salva, 1200);
+}
+async function salva() {
+  if (saving) { timer = setTimeout(salva, 1000); return }
+  saving = true; stato('Salvataggio…');
+  try {
+    for (let t = 0; t < 3; t++) {
+      const { w, sha } = await leggi();
+      let R;
+      if (w.seed || !ATTIVA) R = clone(S);            /* primo salvataggio: si cifra con la password della casa */
+      else { R = norm(await decifraJ(w, PW)); for (const f of ops) f(R) }
+      R.aggiornato = new Date().toISOString();
+      try { await scrivi(await cifraJ(R, PW), sha); S = R; ops = []; ATTIVA = true; lsSet('pc_cache', JSON.stringify(S)); render(); stato('Salvato'); break }
+      catch (e) { if (!e.conflitto || t === 2) throw e }
+    }
+  } catch (e) { stato(e.message === 'token' ? 'Non salvato: il token non è valido' : 'Non salvato, riprovo tra poco'); timer = setTimeout(salva, 15000) }
+  saving = false;
+}
+async function aggiorna() {
+  if (ops.length || saving || !PW || !ATTIVA) return;
+  try { const { w } = await leggi(); if (!w.seed) { S = norm(await decifraJ(w, PW)); lsSet('pc_cache', JSON.stringify(S)); render() } } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('ed').open) aggiorna() });
+
+/* ---------- tooltip ---------- */
+const tip = $('tip');
+document.addEventListener('pointermove', e => { const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { tip.style.display = 'none'; return } tip.textContent = t.dataset.tip; tip.style.display = 'block';
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY - tip.offsetHeight - 12; tip.style.left = x + 'px'; tip.style.top = (y < 8 ? e.clientY + 18 : y) + 'px' });
+document.addEventListener('pointerleave', () => tip.style.display = 'none');
+
+/* ---------- grafici ---------- */
+/* i grafici si disegnano alla larghezza reale del riquadro, così il testo resta leggibile */
+const largh = () => Math.max(300, Math.round(($('app').clientWidth || 640) - 34));
+let ultimaL = 0; addEventListener('resize', () => { if (Math.abs(largh() - ultimaL) > 40) render() });
+const dnum = d => new Date(d + 'T12:00').getTime();
+function gantt(fasi) {
+  const T = PC.oggi(), con = fasi.filter(f => f.inizio && f.fine), senza = fasi.filter(f => !(f.inizio && f.fine));
+  if (!con.length) return '<p class="vuoto">Aggiungi le date di inizio e fine alle fasi per vedere il cronoprogramma.</p>';
+  let a = Math.min(...con.map(f => dnum(f.inizio)), dnum(T)), b = Math.max(...con.map(f => dnum(f.fine)), dnum(T));
+  const da = new Date(a); da.setDate(1); a = da.getTime(); const db = new Date(b); db.setMonth(db.getMonth() + 1, 1); b = db.getTime();
+  const W = largh(), L = Math.min(170, Math.round(W * .34)), R = 10, H = 26, top = 22, h = top + fasi.length * H + 6;
+  const X = t => L + (t - a) / (b - a) * (W - L - R);
+  let o = '';
+  /* griglia ogni trimestre */
+  const m = new Date(a), passo = (W - L - R) / ((b - a) / 2.63e9) * 3 < 46 ? 6 : 3;
+  while (m.getTime() <= b) { const x = X(m.getTime());
+    if (m.getMonth() % passo === 0) o += `<line x1="${x}" x2="${x}" y1="${top - 4}" y2="${h}" stroke="var(--line)"/><text class="gt" x="${x + 3}" y="12">${MESI[m.getMonth()]} ${String(m.getFullYear()).slice(2)}</text>`;
+    m.setMonth(m.getMonth() + 1) }
+  fasi.forEach((f, i) => { const y = top + i * H, c = PC.fase(S, f);
+    o += `<a href="#/f/${f.id}"><rect class="hit" x="0" y="${y}" width="${W}" height="${H}" rx="6"/>
+      <text class="gl" x="0" y="${y + 17}">${(lb => esc(lb.length > Math.floor(L / 7.2) ? lb.slice(0, Math.floor(L / 7.2) - 1) + '…' : lb))((f.n != null ? f.n + '. ' : '') + f.nome)}</text>`;
+    if (f.inizio && f.fine) { const x1 = X(dnum(f.inizio)), x2 = Math.max(X(dnum(f.fine)), x1 + 4), st = f.stato;
+      const tt = `${f.nome}\n${fmtD(f.inizio)} → ${fmtD(f.fine)}\n${STATI[st] || st} · pagato ${eur0(c.pag)} di ${eur0(c.tot)}`;
+      o += `<rect x="${x1}" y="${y + 6}" width="${x2 - x1}" height="${H - 12}" rx="4" fill="${st === 'fatta' ? 'var(--done)' : st === 'in corso' ? 'var(--wood)' : 'none'}" stroke="${st === 'da fare' ? 'var(--wood)' : 'none'}" stroke-width="1.5" stroke-dasharray="${st === 'da fare' ? '4 3' : ''}" data-tip="${esc(tt)}"/>`;
+    } else o += `<text class="gt" x="${L}" y="${y + 17}">date da definire</text>`;
+    o += '</a>' });
+  const xt = X(dnum(T));
+  o += `<line x1="${xt}" x2="${xt}" y1="${top - 6}" y2="${h}" stroke="var(--loss)" stroke-width="1.5"/><text class="gt" x="${xt + 4}" y="${h + 12}" style="fill:var(--loss)">oggi</text>`;
+  return `<svg viewBox="0 0 ${W} ${h + 16}" role="img" aria-label="Cronoprogramma delle fasi">${o}</svg>
+   <div class="legenda"><span><i style="background:var(--done)"></i>Fatta</span><span><i style="background:var(--wood)"></i>In corso</span><span><i style="border:1.5px dashed var(--wood)"></i>Da fare</span><span><i style="background:var(--loss);width:2px"></i>Oggi</span></div>`;
+}
+function barreMesi(aperte) {
+  const t = PC.oggi(), base = new Date(t.slice(0, 7) + '-01T12:00'), mesi = [];
+  for (let i = 0; i < 8; i++) { const d = new Date(base); d.setMonth(d.getMonth() + i); mesi.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
+  const v = mesi.map(k => PC.somma(aperte.filter(x => x.data && x.data.slice(0, 7) === k && x.data >= t), x => x.importo));
+  const max = Math.max(...v, 1), W = window.innerWidth > 820 ? Math.round(largh() * 7 / 12 - 20) : largh(), H = 190, top = 18, bot = 26, bw = (W - 20) / 8;
+  let o = `<line x1="0" x2="${W}" y1="${H - bot}" y2="${H - bot}" stroke="var(--axis)"/>`;
+  v.forEach((x, i) => { const hgt = x / max * (H - top - bot), cx = 10 + i * bw, [y, mm] = mesi[i].split('-');
+    const vv = aperte.filter(r => r.data && r.data.slice(0, 7) === mesi[i] && r.data >= t);
+    const tt = `${MESI_L[+mm - 1]} ${y}: ${eur(x)}` + (vv.length ? '\n' + vv.map(r => `· ${nomeF(r.fase)}, ${r.voce}`).join('\n') : '');
+    if (x) o += `<path d="M${cx + 8},${H - bot} v${-(hgt - 4)} q0,-4 4,-4 h${bw - 24} q4,0 4,4 v${hgt - 4} z" fill="var(--wood)"/><text class="gt" x="${cx + bw / 2}" y="${H - bot - hgt - 5}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${kE(x)}</text>`;
+    o += `<text class="gt" x="${cx + bw / 2}" y="${H - 8}" text-anchor="middle">${MESI[+mm - 1]}${mm === '01' || i === 0 ? ' ' + y.slice(2) : ''}</text><rect class="hit" x="${cx}" y="0" width="${bw}" height="${H}" data-tip="${esc(tt)}"/>` });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pagamenti previsti nei prossimi 8 mesi">${o}</svg>`;
+}
+function costoVsBudget() {
+  const rows = S.fasi.map(f => ({ f, c: PC.fase(S, f), b: PC.budgetIva(f) })), max = Math.max(...rows.map(r => Math.max(r.c.tot, r.b)), 1);
+  return rows.map(({ f, c, b }) => { const d = c.tot - b;
+    const tt = `${f.nome}\nCosto previsto ${eur0(c.tot)} · pagato ${eur0(c.pag)}\nBudget IVA inclusa ${eur0(b)} · ${d >= 0 ? '+' : '−'}${eur0(Math.abs(d))}`;
+    return `<a class="brow" href="#/f/${f.id}" data-tip="${esc(tt)}"><span>${f.n != null ? f.n + '. ' : ''}${esc(f.nome)}</span><span class="bt"><i class="rest" style="width:${(c.tot / max * 100).toFixed(1)}%"></i><i class="pg" style="width:${(c.pag / max * 100).toFixed(1)}%"></i>${b ? `<u style="left:${(b / max * 100).toFixed(1)}%"></u>` : ''}</span><span>${eur0(c.tot)}</span></a>` }).join('')
+    + `<div class="legenda"><span><i style="background:var(--wood)"></i>Pagato</span><span><i style="background:light-dark(#f2cdb9,#6a4436)"></i>Da pagare</span><span><i style="background:var(--ink);width:3px"></i>Budget, IVA inclusa</span></div>`;
+}
+
+/* ---------- pagine ---------- */
+const nomeF = id => (S.fasi.find(f => f.id === id) || {}).nome || '';
+const CHI = { '': 'Fondi della casa', Peppe: 'Peppe', Jessica: 'Jessica' };
+const daChi = c => c ? 'da ' + esc(c) : 'dai fondi della casa';
+const faseDi = id => S.fasi.find(f => f.id === id) || {};
+const nfB = f => f.n != null ? `<span class="nf" title="Fase ${f.n}">${f.n}</span>` : '';
+const rataRow = r => { const f = faseDi(r.fase);
+  return `<div class="row${r.pagato ? ' pag' : ''}"><input type="checkbox" data-paga="${r.id}" ${r.pagato ? 'checked' : ''} aria-label="Pagata">
+    <span class="t" data-ed="rata" data-id="${r.id}"><b>${nfB(f)}${esc(f.nome || '')}</b><small>${esc(r.voce || 'rata ' + r.sal)} · ${r.pagato ? `<span class="pagchi">Pagata ${daChi(r.chi)}</span> · ` : ''}${r.data ? (r.pagato ? '' : 'Prevista ') + fmtD(r.data) : (r.pagato ? '' : 'Data da definire')}${r.doc ? ' · fattura n. ' + esc(r.doc) : r.fatturato ? ' · fatturata' : ''}</small></span>
+    <span class="v">${eur(r.importo)}</span></div>` };
+
+function home() {
+  const T = PC.totali(S), p = T.pag / T.tot * 100, pr = T.prossime[0];
+  const n90 = PC.somma(T.prossime.filter(r => dnum(r.data) - Date.now() < 90 * 864e5), r => r.importo);
+  const ko = S.documenti.filter(d => !d.ok);
+  return `<div class="grid">
+   <section class="card c7"><p class="tenue" style="margin:0">Costo previsto della casa, arredo compreso</p><div class="hero">${eur0(T.tot)}</div>
+     <div class="meter" role="img" aria-label="Pagato ${nf(p, 0)}%"><i style="width:${p.toFixed(1)}%"></i></div>
+     <p class="tenue" style="margin:0"><b style="color:var(--ink)">${eur0(T.pag)}</b> pagati (${nf(p, 0)}%) · <b style="color:var(--ink)">${eur0(T.daPagare)}</b> ancora da pagare</p></section>
+   <section class="card c5"><h2>Fondi <a href="#/pagamenti/entrate">Dettaglio</a></h2>
+     <div class="kv"><span>Ricevuti</span><b>${eur0(T.entrate)}</b></div>
+     <div class="kv"><span>Spesi da questi fondi</span><b>${eur0(T.pag - T.peppe)}</b></div>
+     ${Object.entries(T.perChi).map(([c, v]) => `<div class="kv"><span>Pagati a parte da ${esc(c)}</span><b>${eur0(v)}</b></div>`).join('')}
+     <div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span>Ancora disponibili</span><b class="${T.disponibili >= 0 ? 'su' : 'giu'}">${eur0(T.disponibili)}</b></div>
+     <p class="tenue" style="margin:6px 0 0">Mancano ${eur0(Math.max(0, T.daPagare - T.disponibili))} per arrivare alla fine.</p></section>
+   <div class="c12 tiles">
+     <a class="tile" href="#/pagamenti"><small>Prossimo pagamento</small><b>${pr ? fmtD(pr.data) : '—'}</b><span>${pr ? esc(T.nomeFase(pr.fase)) + ' · ' + eur0(pr.importo) : 'nessuno in calendario'}</span></a>
+     <a class="tile" href="#/pagamenti"><small>Nei prossimi 90 giorni</small><b>${eur0(n90)}</b><span>${T.prossime.filter(r => dnum(r.data) - Date.now() < 90 * 864e5).length} rate</span></a>
+     <a class="tile" href="#/fasi"><small>Fasi</small><b>${T.fatte} di ${S.fasi.length} fatte</b><span>${T.inCorso} in corso</span></a>
+     <a class="tile" href="#/documenti"><small>Documenti</small><b>${T.docOk} di ${S.documenti.length}</b><span>${ko.length ? ko.length + ' ancora da avere' : 'tutti a posto'}</span></a>
+   </div>
+   ${T.passate.length ? `<div class="c12 msg warn"><b>${T.passate.length} rate hanno la data prevista già passata</b> (${eur0(PC.somma(T.passate, r => r.importo))}): segnale pagate oppure aggiorna la data. <a href="#/pagamenti" style="text-decoration:underline">Vedi</a></div>` : ''}
+   <section class="card c12"><h2>Cronoprogramma <a href="#/fasi">Tutte le fasi</a></h2>${gantt(S.fasi)}</section>
+   <section class="card c7"><h2>Pagamenti previsti per mese <a href="#/pagamenti">Calendario</a></h2>${barreMesi([...T.prossime])}
+     <p class="tenue" style="margin:6px 0 0">Senza data: ${eur0(PC.somma(T.senzaData, r => r.importo))} di rate e ${eur0(T.arredoDaPagare)} di arredo.</p></section>
+   <section class="card c5"><h2>In arrivo</h2>${T.prossime.slice(0, 5).map(rataRow).join('') || '<p class="vuoto">Nessuna rata in calendario.</p>'}</section>
+   <section class="card c7"><h2>Costo per fase e budget</h2>${costoVsBudget()}</section>
+   <section class="card c5"><h2>Documenti mancanti <a href="#/documenti">Tutti</a></h2>${ko.length ? ko.map(docRow).join('') : '<p class="vuoto">Tutti i documenti sono a posto.</p>'}</section>
+  </div>`;
+}
+
+function pagFasi() {
+  const gr = [...new Set(GRUPPI.concat(S.fasi.map(f => f.gruppo)))].filter(g => S.fasi.some(f => f.gruppo === g));
+  const riga = f => { const c = PC.fase(S, f), p = c.tot ? c.pag / c.tot * 100 : 0;
+    return `<div class="fase" data-go="#/f/${f.id}"><span><span class="n">${nfB(f)}${esc(f.nome)}</span> ${chipStato(f.stato)}<br><small class="tenue">${esc(f.fornitore || '')}${f.inizio ? (f.fornitore ? ' · ' : '') + fmtD(f.inizio) + (f.fine ? ' → ' + fmtD(f.fine) : '') : ''}</small></span>
+      <span class="r"><b>${eur0(c.tot)}</b><br><small class="tenue">pagato ${nf(p, 0)}%</small></span>
+      <div class="full meter sm"><i style="width:${p.toFixed(1)}%"></i></div></div>` };
+  return `<section class="card"><h2>Cronoprogramma</h2>${gantt(S.fasi)}</section>
+   <section class="card" style="margin-top:12px"><h2>Fasi <button data-new="fase">+ Nuova fase</button></h2>
+   ${gr.map(g => { const l = S.fasi.filter(f => f.gruppo === g).sort((x, y) => (x.n ?? 99) - (y.n ?? 99));
+     return `<div class="gruppo"><b>${esc(g)}</b><span class="tenue">${eur0(PC.somma(l, f => PC.fase(S, f).tot))}</span></div>${l.map(riga).join('')}` }).join('')}</section>`;
+}
+
+function pagFase(id) {
+  const f = S.fasi.find(x => x.id === id); if (!f) { location.hash = '#/fasi'; return '' }
+  const c = PC.fase(S, f), bi = PC.budgetIva(f), d = c.tot - bi;
+  const testa = `<a class="indietro" href="#/fasi">← Fasi</a>
+   <section class="card"><h2><span>${nfB(f)}${esc(f.nome)} ${chipStato(f.stato)}</span><button data-ed="fase" data-id="${f.id}">Modifica</button></h2>
+   <div class="kv"><span>Fase</span><b>${f.n != null ? f.n + ' · ' : ''}${esc(f.gruppo || '')}</b></div>
+   <div class="kv"><span>Fornitore</span><b>${esc(f.fornitore || '—')}</b></div>
+   <div class="kv"><span>Periodo</span><b>${f.inizio ? fmtD(f.inizio) + ' → ' + (fmtD(f.fine) || '…') : 'da definire'}</b></div>
+   <div class="kv"><span>Costo previsto</span><b>${eur(c.tot)}</b></div>
+   <div class="kv"><span>Pagato</span><b>${eur(c.pag)}</b></div>
+   <div class="kv"><span>Budget IVA inclusa<small style="display:block">${eur(f.budget)} + IVA ${nf((f.ivaBudget ?? .04) * 100, 0)}%</small></span><b>${eur(bi)} <small class="${d > 0 ? 'giu' : 'su'}">(${d > 0 ? '+' : '−'}${eur0(Math.abs(d))})</small></b></div>
+   <div class="meter"><i style="width:${(c.tot ? c.pag / c.tot * 100 : 0).toFixed(1)}%"></i></div>
+   ${f.note ? `<p class="tenue" style="white-space:pre-wrap">${esc(f.note)}</p>` : ''}</section>`;
+  if (f.id === PC.ARREDO) return testa + `<p class="azioni"><a class="btn" href="#/arredo">Apri la lista dell'arredo</a></p>`;
+  const r = S.rate.filter(x => x.fase === id);
+  return testa + `<section class="card" style="margin-top:12px"><h2>Rate e fatture <button data-new="rata" data-fase="${id}">+ Nuova rata</button></h2>
+    ${r.length ? r.map(rataRow).join('') : '<p class="vuoto">Nessuna rata. Aggiungi gli stati di avanzamento del contratto.</p>'}
+    <p class="tenue">Spunta la casella quando una rata è pagata. Tocca una riga per modificarla.</p></section>`;
+}
+
+let vistaPag = 'dapagare';
+function pagPagamenti(sub) {
+  if (sub) vistaPag = sub;
+  const T = PC.totali(S), seg = `<div class="seg">${[['dapagare', 'Da pagare'], ['pagati', 'Pagati'], ['entrate', 'Fondi ricevuti']].map(([k, l]) => `<button data-vp="${k}" class="${vistaPag === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  let o = '';
+  if (vistaPag === 'dapagare') {
+    const gruppi = {};
+    for (const r of T.prossime) (gruppi[r.data.slice(0, 7)] = gruppi[r.data.slice(0, 7)] || []).push(r);
+    o = `<p class="tenue" style="margin-top:0">${eur(T.daPagare)} da pagare in tutto, di cui ${eur(T.arredoDaPagare)} di arredo (vedi <a href="#/arredo" style="text-decoration:underline">Arredo</a>).</p>`
+      + (T.passate.length ? `<div class="mese"><b style="text-transform:none">Data prevista già passata</b><span>${eur(PC.somma(T.passate, r => r.importo))}</span></div>${T.passate.map(rataRow).join('')}` : '')
+      + Object.entries(gruppi).map(([k, l]) => `<div class="mese"><b>${meseDi(k + '-01')}</b><span>${eur(PC.somma(l, r => r.importo))}</span></div>${l.map(rataRow).join('')}`).join('')
+      + (T.senzaData.length ? `<div class="mese"><b style="text-transform:none">Senza data</b><span>${eur(PC.somma(T.senzaData, r => r.importo))}</span></div>${T.senzaData.map(rataRow).join('')}` : '');
+  } else if (vistaPag === 'pagati') {
+    const l = S.rate.filter(r => r.pagato).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+    o = `<p class="tenue" style="margin-top:0">${l.length} rate pagate · ${eur(PC.somma(l, r => r.importo))} (più ${eur(PC.somma(S.arredo, a => a.pagato))} di arredo).</p>` + l.map(rataRow).join('');
+  } else {
+    const l = [...S.entrate].sort((a, b) => b.data.localeCompare(a.data));
+    o = `<div class="kv"><span>Ricevuti in tutto</span><b>${eur(T.entrate)}</b></div><div class="kv"><span>Ancora disponibili</span><b class="${T.disponibili >= 0 ? 'su' : 'giu'}">${eur(T.disponibili)}</b></div>
+      <div class="azioni" style="margin-bottom:8px"><button class="btn" data-new="entrata">+ Fondi ricevuti</button></div>`
+      + l.map(e => `<div class="row"><span></span><span class="t" data-ed="entrata" data-id="${e.id}"><b>${esc(e.da || 'Entrata')}</b><small>${fmtD(e.data)}${e.note ? ' · ' + esc(e.note) : ''}</small></span><span class="v">${eur(e.importo)}</span></div>`).join('');
+  }
+  return `<section class="card"><h2>Pagamenti ${vistaPag !== 'entrate' ? '<button data-new="rata">+ Nuova rata</button>' : ''}</h2>${seg}${o}</section>`;
+}
+
+const docRow = d => `<div class="row"><input type="checkbox" data-dok="${d.id}" ${d.ok ? 'checked' : ''} aria-label="Disponibile">
+  <span class="t" data-ed="doc" data-id="${d.id}"><b>${esc(d.nome)}</b><small>${esc([d.owner, d.file].filter(Boolean).join(' · ') || d.descr)}</small></span><span class="chip ${d.ok ? 'ok' : 'ko'}">${d.ok ? 'Ok' : 'Manca'}</span></div>`;
+function pagDocumenti() {
+  const gr = [...new Set(S.documenti.map(d => d.fase))];
+  return `<section class="card"><h2>Documenti <button data-new="doc">+ Nuovo documento</button></h2>
+   <p class="tenue" style="margin-top:0">${S.documenti.filter(d => d.ok).length} di ${S.documenti.length} a posto. Spunta quando un documento è disponibile.</p>
+   ${gr.map(g => `<h3>${esc(g)}</h3>${S.documenti.filter(d => d.fase === g).map(docRow).join('')}`).join('')}</section>`;
+}
+
+const ARR_ST = { definito: 'Definito', stimato: 'Da definire', proposta: 'Proposta' };
+const ORDINE_ST = ['Ingresso', 'Cucina', 'Zona giorno', 'Camera padronale', 'Camera 1', 'Camera 2', 'Armadi', 'Bagno giorno', 'Bagno zona notte', 'Bagno zona notte padronale', 'Bagni', 'Lavanderia', 'Garage', 'Illuminazione', 'Esterno'];
+let vistaArr = 'tutte';
+const aperte = new Set();
+const isSconto = a => /sconto/i.test(a.voce);
+const zonaDi = a => a.stanza || a.cat || 'Altro';
+/* per ogni zona: voci, totali e quota dello sconto (lo sconto dei bagni si ripartisce sui bagni in proporzione) */
+function zoneArredo() {
+  const att = PC.arredo(S), sc = att.filter(isSconto), voci = att.filter(a => !isSconto(a)), pro = S.arredo.filter(a => a.stato === 'proposta');
+  const nomi = [...new Set(S.arredo.filter(a => !isSconto(a)).map(zonaDi))].sort((x, y) => ((ORDINE_ST.indexOf(x) + 1) || 99) - ((ORDINE_ST.indexOf(y) + 1) || 99));
+  const Z = nomi.map(n => { const l = voci.filter(a => zonaDi(a) === n);
+    const def = l.filter(a => a.stato === 'definito'), sti = l.filter(a => a.stato !== 'definito');
+    return { n, l, pro: pro.filter(a => zonaDi(a) === n), fin: PC.somma(def, a => a.importo), sti: PC.somma(sti, a => a.importo), pag: PC.somma(l, a => a.pagato), pagDef: PC.somma(def, a => a.pagato), sc: 0, scPag: 0 } });
+  /* sconto: sui bagni se è dei bagni, altrimenti sulla zona dove è scritto */
+  for (const x of sc) {
+    const dest = /bagn/i.test(zonaDi(x)) ? Z.filter(z => /^bagno/i.test(z.n)) : Z.filter(z => z.n === zonaDi(x));
+    const base = PC.somma(dest, z => z.fin) || 1;
+    for (const z of dest) { z.sc += x.importo * z.fin / base; z.scPag += x.pagato * z.fin / base; z.scVoci = (z.scVoci || []).concat(x) }
+  }
+  for (const z of Z) { z.fin += z.sc; z.pag += z.scPag; z.pagDef += z.scPag; z.tot = z.fin + z.sti; z.prop = PC.somma(z.pro, a => a.importo) }
+  return { Z: Z.filter(z => z.l.length || z.pro.length), sconti: sc };
+}
+function graficoZone(Z) {
+  const mx = Math.max(...Z.map(z => z.tot + z.prop), 1);
+  const seg = (v, bg, tt) => v > 0.5 ? `<i style="width:${(v / mx * 100).toFixed(2)}%;background:${bg}" data-tip="${esc(tt)}"></i>` : '';
+  return Z.map(z => { const restoDef = Math.max(0, z.fin - z.pagDef);
+    return `<div class="brow zona" data-apri="${esc(z.n)}"><span>${esc(z.n)}</span><span class="zb">${seg(z.pag, 'var(--wood)', z.n + '\nPagato ' + eur0(z.pag))}${seg(restoDef, 'light-dark(#e79a77,#a05a3c)', z.n + '\nDefinito, da pagare ' + eur0(restoDef))}${seg(z.sti, 'light-dark(#f2c4a9,#6b4a3e)', z.n + '\nDa definire (stima) ' + eur0(z.sti))}${seg(z.prop, 'repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)', z.n + '\nProposte da valutare ~' + eur0(z.prop))}</span><span>${z.l.length ? eur0(z.tot) : '<span class="tenue">~' + eur0(z.prop) + '</span>'}</span></div>` }).join('')
+    + `<div class="legenda"><span><i style="background:var(--wood)"></i>Pagato</span><span><i style="background:light-dark(#e79a77,#a05a3c)"></i>Definito, da pagare</span><span><i style="background:light-dark(#f2c4a9,#6b4a3e)"></i>Da definire</span><span><i style="background:repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)"></i>Proposte</span></div>`;
+}
+function pagArredo() {
+  const att = PC.arredo(S), def = att.filter(a => a.stato === 'definito'), sti = att.filter(a => a.stato !== 'definito'), pro = S.arredo.filter(a => a.stato === 'proposta');
+  const sd = PC.somma(def, a => a.importo), ss = PC.somma(sti, a => a.importo), sp = PC.somma(pro, a => a.importo), pag = PC.somma(att, a => a.pagato);
+  const fa = S.fasi.find(f => f.id === PC.ARREDO) || {}, bud = PC.budgetIva(fa), tot = sd + ss, mx = Math.max(tot + sp, bud, 1);
+  const { Z, sconti } = zoneArredo(), scTot = PC.somma(sconti, a => a.importo);
+  const filtro = a => vistaArr === 'tutte' || (vistaArr === 'def' ? a.stato === 'definito' : a.stato !== 'definito');
+  const riga = a => `<div class="row${a.stato === 'stimato' ? ' stima' : ''}"><span></span>
+     <span class="t" data-ed="arredo" data-id="${a.id}"><b>${esc(a.voce)}</b><small>${esc([a.fornitore, a.note].filter(Boolean).join(' · '))}${a.link ? `${a.fornitore || a.note ? ' · ' : ''}<a href="${esc(a.link)}" target="_blank" rel="noopener" style="text-decoration:underline">link</a>` : ''}</small></span>
+     <span class="v">${eur(a.importo)}<small><span class="chip ${a.stato === 'definito' ? 'def' : 'sti'}">${a.stato === 'definito' ? 'Finale' : 'Stima'}</span></small></span>
+     ${a.importo > 0 && (a.pagato || a.stato === 'definito') ? `<span></span><span class="pagbox" data-ed="arredo" data-id="${a.id}">${a.pagato ? `<span class="meter sm"><i style="width:${Math.min(100, a.pagato / a.importo * 100).toFixed(1)}%"></i></span><span><b class="pagchi">Pagato ${eur(a.pagato)} ${daChi(a.chi)}</b>${a.importo - a.pagato > 0.5 ? ` · da pagare ${eur(a.importo - a.pagato)}` : ' · saldato'}</span>` : `<span class="tenue">Niente pagato finora</span>`}</span>` : ''}</div>`;
+  const proposta = a => `<div class="row prop"><span></span><span class="t" data-ed="arredo" data-id="${a.id}"><b>${esc(a.voce)}</b><small>${esc(a.note || 'Stima indicativa')}</small>
+       <span class="mini"><button class="si" data-acc="${a.id}">Aggiungi</button><button data-scarta="${a.id}">Non serve</button></span></span><span class="v">~${eur0(a.importo)}</span></div>`;
+  const zona = z => { const l = z.l.filter(filtro); if (!l.length && !(z.pro.length && vistaArr !== 'def')) return '';
+    return `<details class="zona-d" data-zona="${esc(z.n)}" ${aperte.has(z.n) ? 'open' : ''}><summary>
+      <span class="zn"><b>${esc(z.n)}</b><small>${[z.fin ? 'finale ' + eur0(z.fin) : '', z.sti ? 'stima ' + eur0(z.sti) : '', z.sc ? `<span class="sconto">sconto ${eur0(z.sc)}</span>` : '', z.pro.length ? `<span class="chip pro">${z.pro.length} da valutare</span>` : ''].filter(Boolean).join(' · ')}</small></span>
+      <span class="zt">${z.l.length ? eur0(z.tot) : '~' + eur0(z.prop)}<small>${!z.l.length ? 'da valutare' : z.pag ? 'pagato ' + eur0(z.pag) : 'niente pagato'}</small></span></summary>
+      <div class="zc">${l.map(riga).join('')}
+      ${z.sc ? `<div class="row sconto-r"><span></span><span class="t" data-ed="arredo" data-id="${z.scVoci[0].id}"><b>Sconto sui bagni${z.scVoci[0].fornitore ? ' · ' + esc(z.scVoci[0].fornitore) : ''}</b><small>Quota di questo bagno dello sconto di ${eur(-scTot)} sui tre bagni</small></span><span class="v sconto">${eur(z.sc)}</span></div>` : ''}
+      ${z.pro.length && vistaArr !== 'def' ? `<h3 style="margin-top:14px">Cosa manca, secondo noi</h3><p class="tenue" style="margin:0 0 4px">Stime indicative, non contate nei totali finché non le aggiungete.</p>${z.pro.map(proposta).join('')}` : ''}</div></details>` };
+  return `<div class="grid">
+   <section class="card c5"><h2>Arredamento <button data-new="arredo">+ Nuova voce</button></h2>
+     <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+       <div class="tile"><small>Definito (importo finale)</small><b>${eur0(sd)}</b><span>${def.length} voci scelte${scTot ? ', sconto incluso' : ''}</span></div>
+       <div class="tile"><small>Da definire (stima)</small><b>${eur0(ss)}</b><span>${sti.length} voci</span></div>
+     </div>
+     <div class="kv" style="margin-top:12px"><span>Totale previsto</span><b>${eur(tot)}</b></div>
+     <div class="stack" role="img" aria-label="Definito e da definire rispetto al budget">
+       <i style="width:${(sd / mx * 100).toFixed(1)}%;background:var(--wood)" data-tip="Definito: ${eur0(sd)}"></i><i style="width:${(ss / mx * 100).toFixed(1)}%;background:light-dark(#f2c4a9,#6b4a3e)" data-tip="Da definire: ${eur0(ss)}"></i><i style="width:${(sp / mx * 100).toFixed(1)}%;background:repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)" data-tip="Proposte da valutare: ${eur0(sp)}"></i>
+       ${bud ? `<u style="left:${(bud / mx * 100).toFixed(1)}%" data-tip="Budget IVA inclusa: ${eur0(bud)}"></u>` : ''}</div>
+     <div class="kv"><span>Budget IVA inclusa</span><b>${eur(bud)}</b></div>
+     <div class="kv"><span>${tot > bud ? 'Sopra il budget di' : 'Margine sul budget'}</span><b class="${tot > bud ? 'giu' : 'su'}">${eur(Math.abs(bud - tot))}</b></div>
+     <div class="kv"><span>Già pagato</span><b>${eur(pag)}</b></div><div class="kv"><span>Ancora da pagare</span><b>${eur(tot - pag)}</b></div>
+     ${sp ? `<p class="tenue">Ci sono ${pro.length} voci che secondo noi mancano (circa ${eur0(sp)}): le trovi dentro ogni zona.</p>` : ''}</section>
+   <section class="card c7"><h2>Come siamo messi, zona per zona</h2>${graficoZone(Z)}<p class="tenue" style="margin:6px 0 0">Tocca una zona per aprirla qui sotto.</p></section>
+   <section class="card c12"><div class="seg">${[['tutte', 'Tutte'], ['sti', 'Da definire'], ['def', 'Definite']].map(([k, l]) => `<button data-va="${k}" class="${vistaArr === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+     <div class="azioni" style="margin:-4px 0 8px"><button class="btn sec" data-tutte="1" style="min-height:36px;padding:6px 12px">${aperte.size ? 'Chiudi tutte' : 'Apri tutte'}</button></div>
+     ${Z.map(zona).join('') || '<p class="vuoto">Nessuna voce.</p>'}
+   </section></div>`;
+}
+
+/* aggiornamento dei dati salvati: numero e IVA del budget, stato dell'arredo, proposte (una volta sola) */
+const NEGOZI = /^(Arredamento Rossi|Campagnaro Living|Amazon|Divani & Divani by Natuzzi|Maisonevogue|LAGO WILDWOOD)$/i;
+const PROPOSTE = [
+  ['p1', 'Ingresso', 'Mobile ingresso e scarpiera', 800, ''],
+  ['p2', 'Zona giorno', 'Tende e tendaggi (tutta la casa)', 3000, 'Spesso dimenticate: con le vetrate grandi conviene prevederle'],
+  ['p3', 'Zona giorno', 'TV', 900, ''],
+  ['p4', 'Zona giorno', 'Tappeto soggiorno', 500, ''],
+  ['p5', 'Camera padronale', 'Comò o cassettiera', 700, ''],
+  ['p6', 'Bagni', 'Accessori bagno (portasciugamani, porta carta, ecc.) per 3 bagni', 450, ''],
+  ['p7', 'Illuminazione', 'Luci di camere, corridoio e bagni', 1200, 'Nel file ci sono solo cucina, zona giorno ed esterno'],
+  ['p8', 'Esterno', 'Arredo portico (tavolo e sedie)', 1500, ''],
+  ['p9', 'Esterno', 'Lettini e ombrellone per la piscina', 800, 'Se fate la piscina'],
+  ['p10', 'Garage', 'Scaffalature e armadio garage', 400, '']
+];
+function migra(R) {
+  if ((R.schema || 1) >= 2) return;
+  const IVAB = { f1: 0.22, f2: 0, f10: 0.22, f12: 0.22 };
+  for (const f of R.fasi) if (f.ivaBudget == null) f.ivaBudget = IVAB[f.id] ?? 0.04;
+  const RIN = { 'Divano': 'Zona giorno', 'Mobile salotto': 'Zona giorno', 'Armadio': 'Armadi', 'Bagno': 'Bagni' };
+  for (const a of R.arredo) {
+    if (a.stato) continue;
+    if (RIN[a.stanza]) a.stanza = RIN[a.stanza];
+    const negozio = NEGOZI.test(a.fornitore || '');
+    if (a.fornitore && !negozio) { a.note = /\//.test(a.fornitore) ? 'Opzioni: ' + a.fornitore : a.fornitore; a.fornitore = '' }
+    a.stato = negozio || a.pagato > 0 || /sconto/i.test(a.voce) ? 'definito' : 'stimato';
+    if (a.stanza === 'Camera padronale' && /materasso/i.test(a.voce) && !a.importo) { a.stato = 'proposta'; a.importo = 900; a.note = 'Nel file era a 0 €: stima indicativa' }
+  }
+  for (const [id, stanza, voce, importo, note] of PROPOSTE)
+    if (!R.arredo.some(a => a.id === id)) R.arredo.push({ id, cat: stanza, stanza, voce, fornitore: '', preventivo: 0, importo, pagato: 0, chi: '', note: note || 'Stima indicativa', link: '', stato: 'proposta' });
+  R.schema = 2;
+}
+
+/* ---------- editor ---------- */
+const GRUPPI = ['Fase Progettuale', 'Fase Autorizzativa', 'Fase di Costruzione', 'Fase Finale'];
+const SCHEMI = {
+  fase: { col: 'fasi', nome: 'fase', campi: [['nome', 'Nome'], ['gruppo', 'Gruppo', 'sel', GRUPPI], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['n', 'Numero fase (come nell\'Excel)', 'num'], ['stato', 'Stato', 'sel', ['da fare', 'in corso', 'fatta']], ['budget', 'Budget senza IVA (€)', 'num'], ['ivaBudget', 'IVA da aggiungere al budget', 'sel', [0, 0.04, 0.1, 0.22]], ['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date'], ['note', 'Note', 'area']] },
+  rata: { col: 'rate', nome: 'rata', campi: [['fase', 'Fase', 'fase'], ['voce', 'Descrizione, es. II acconto'], ['sal', 'N° rata (SAL)'], ['importo', 'Importo IVA inclusa (€)', 'num'], ['iva', 'IVA', 'sel', [0, 0.04, 0.1, 0.22]], ['data', 'Data di pagamento (prevista o effettiva)', 'date'], ['doc', 'N° fattura'], ['dataDoc', 'Data fattura', 'date'], ['descr', 'Dettaglio della fattura', 'area'], ['fatturato', 'Fatturata', 'chk'], ['pagato', 'Pagata', 'chk'], ['chi', 'Pagata da', 'sel', ['', 'Peppe', 'Jessica']]] },
+  entrata: { col: 'entrate', nome: 'entrata', campi: [['da', 'Da chi'], ['importo', 'Importo (€)', 'num'], ['data', 'Data', 'date'], ['note', 'Note', 'area']] },
+  doc: { col: 'documenti', nome: 'documento', campi: [['nome', 'Documento'], ['fase', 'Fase', 'sel', GRUPPI], ['descr', 'Descrizione', 'area'], ['owner', 'Chi se ne occupa'], ['file', 'File'], ['dove', 'Dove si trova'], ['ok', 'Disponibile / fatto', 'chk']] },
+  arredo: { col: 'arredo', nome: 'voce di arredo', campi: [['voce', 'Voce'], ['stato', 'A che punto è', 'sel', ['definito', 'stimato', 'proposta']], ['stanza', 'Stanza', 'txt', 'dl-stanza'], ['cat', 'Categoria', 'txt', 'dl-cat'], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['preventivo', 'Preventivo (€)', 'num'], ['importo', 'Importo (finale se definito, altrimenti stima) (€)', 'num'], ['pagato', 'Già pagato (€)', 'num'], ['chi', 'Pagato da', 'sel', ['', 'Peppe', 'Jessica']], ['note', 'Note', 'area'], ['link', 'Link al prodotto', 'url']] }
+};
+const PREF = { fase: 'f', rata: 'r', entrata: 'e', doc: 'd', arredo: 'a' };
+function apriEditor(tipo, id, def) {
+  const sc = SCHEMI[tipo], o = id ? S[sc.col].find(x => x.id === id) : Object.assign({ id: uid(PREF[tipo]) }, def || {});
+  if (!o) return;
+  const fl = (k, v) => [...new Set(S.arredo.map(a => a[k]).concat(v || []).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('');
+  $('dl-forn').innerHTML = fl('fornitore', S.fasi.map(f => f.fornitore)); $('dl-stanza').innerHTML = fl('stanza'); $('dl-cat').innerHTML = fl('cat');
+  const campo = ([k, l, t, x]) => {
+    const v = o[k] ?? '', a = `name="${k}" id="e_${k}"`;
+    if (t === 'chk') return `<label class="ck"><input type="checkbox" ${a} ${v ? 'checked' : ''}>${l}</label>`;
+    let inp;
+    if (t === 'sel') inp = `<select class="campo" ${a}>${x.map(s => `<option value="${s}" ${String(s) === String(v) ? 'selected' : ''}>${typeof s === 'number' ? nf(s * 100, 0) + '%' : esc(k === 'chi' ? CHI[s] ?? s : STATI[s] || ARR_ST[s] || s)}</option>`).join('')}</select>`;
+    else if (t === 'fase') inp = `<select class="campo" ${a}>${S.fasi.filter(f => f.id !== PC.ARREDO).map(f => `<option value="${f.id}" ${f.id === v ? 'selected' : ''}>${esc(f.nome)}</option>`).join('')}</select>`;
+    else if (t === 'area') inp = `<textarea class="campo" ${a}>${esc(v)}</textarea>`;
+    else inp = `<input class="campo" ${a} type="${t === 'num' ? 'number' : t === 'date' ? 'date' : t === 'url' ? 'url' : 'text'}" ${t === 'num' ? 'step="0.01" inputmode="decimal"' : ''} ${x && t === 'txt' ? `list="${x}"` : ''} value="${esc(v)}">`;
+    return `<label class="f" for="e_${k}">${l}</label>${inp}` };
+  const ed = $('ed');
+  ed.innerHTML = `<form method="dialog"><h2>${id ? 'Modifica' : 'Nuova'} ${sc.nome}</h2>${sc.campi.map(campo).join('')}
+    <div class="azioni"><button class="btn" value="ok">Salva</button><button class="btn sec" value="no" formnovalidate>Annulla</button>${id ? '<button class="btn del" value="del" formnovalidate>Elimina</button>' : ''}</div></form>`;
+  ed.onclose = () => {
+    const rv = ed.returnValue, f = ed.querySelector('form'); ed.returnValue = '';
+    if (rv === 'del') { if (!confirmaEl(sc.nome)) return; const col = sc.col; mod(R => { R[col] = R[col].filter(x => x.id !== id) }); if (tipo === 'fase') location.hash = '#/fasi'; return }
+    if (rv !== 'ok') return;
+    const n = { id: o.id };
+    for (const [k, , t] of sc.campi) { const el = f.elements[k]; n[k] = t === 'chk' ? el.checked : t === 'num' ? Number(String(el.value).replace(',', '.')) || 0 : t === 'sel' && (k === 'iva' || k === 'ivaBudget') ? Number(el.value) : el.value.trim() }
+    if (tipo === 'fase' && !n.nome) return;
+    const col = sc.col; mod(R => { const c = R[col], i = c.findIndex(x => x.id === n.id); if (i < 0) c.push(n); else c[i] = Object.assign(c[i], n) });
+  };
+  ed.showModal();
+}
+/* conferma senza finestre del browser: secondo tocco su Elimina entro 4 secondi */
+let ultimoEl = 0;
+function confirmaEl(n) { const t = Date.now(); if (t - ultimoEl < 4000) { ultimoEl = 0; return true } ultimoEl = t; stato(`Tocca di nuovo Elimina per cancellare la ${n}`);
+  setTimeout(() => $('ed').showModal(), 0); return false }
+
+/* ---------- navigazione ---------- */
+function render() {
+  if (!S) return;
+  const h = location.hash || '#/', app = $('app'), y = scrollY;
+  let sez = 'home', html;
+  if (h.startsWith('#/f/')) { sez = 'fasi'; html = pagFase(h.slice(4)) }
+  else if (h === '#/fasi') { sez = 'fasi'; html = pagFasi() }
+  else if (h.startsWith('#/pagamenti')) { sez = 'pag'; html = pagPagamenti(h.split('/')[2]) }
+  else if (h === '#/documenti') { sez = 'doc'; html = pagDocumenti() }
+  else if (h === '#/arredo') { sez = 'arr'; html = pagArredo() }
+  else html = home();
+  ultimaL = largh(); app.innerHTML = html; scrollTo(0, y);
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.n === sez));
+  $('sub').textContent = S.aggiornato ? 'Ultima modifica: ' + new Date(S.aggiornato).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'Fasi, pagamenti, documenti e arredo della villa.';
+}
+addEventListener('hashchange', () => { scrollTo(0, 0); render() });
+$('app').addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('a[target]')) return;
+  const ed = t.closest('[data-ed]'); if (ed) return apriEditor(ed.dataset.ed, ed.dataset.id);
+  const nw = t.closest('[data-new]'); if (nw) return apriEditor(nw.dataset.new, null, nw.dataset.new === 'rata' ? { fase: nw.dataset.fase || S.fasi[0].id, iva: 0.04, sal: '', fatturato: false, pagato: false } : nw.dataset.new === 'fase' ? { stato: 'da fare', gruppo: 'Fase di Costruzione', n: Math.max(0, ...S.fasi.map(f => Number(f.n) || 0)) + 1, ivaBudget: 0.04 } : nw.dataset.new === 'arredo' ? { stato: 'stimato' } : nw.dataset.new === 'entrata' ? { data: PC.oggi(), da: 'Papà' } : nw.dataset.new === 'doc' ? { fase: GRUPPI[2], ok: false } : {});
+  const az = t.closest('[data-apri]'); if (az) { aperte.add(az.dataset.apri); render(); const d = document.querySelector(`details[data-zona="${CSS.escape(az.dataset.apri)}"]`); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
+  const tu = t.closest('[data-tutte]'); if (tu) { if (aperte.size) aperte.clear(); else zoneArredo().Z.forEach(z => aperte.add(z.n)); return render() }
+  const va = t.closest('[data-va]'); if (va) { vistaArr = va.dataset.va; return render() }
+  const ac = t.closest('[data-acc]'); if (ac) { const id = ac.dataset.acc; return mod(R => { const a = R.arredo.find(x => x.id === id); if (a) a.stato = 'stimato' }) }
+  const sc = t.closest('[data-scarta]'); if (sc) { const id = sc.dataset.scarta; return mod(R => { R.arredo = R.arredo.filter(x => x.id !== id) }) }
+  const vp = t.closest('[data-vp]'); if (vp) { vistaPag = vp.dataset.vp; history.replaceState(null, '', '#/pagamenti/' + vp.dataset.vp); return render() }
+  const go = t.closest('[data-go]'); if (go) location.hash = go.dataset.go;
+});
+$('app').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.zona) { if (d.open) aperte.add(d.dataset.zona); else aperte.delete(d.dataset.zona) } }, true);
+$('app').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.paga) { const id = t.dataset.paga, v = t.checked; mod(R => { const r = R.rate.find(x => x.id === id); if (r) { r.pagato = v; if (v) r.fatturato = true } }) }
+  if (t.dataset.dok) { const id = t.dataset.dok, v = t.checked; mod(R => { const d = R.documenti.find(x => x.id === id); if (d) d.ok = v }) }
+});
+
+/* ---------- ingresso ---------- */
+const gate = $('gate');
+const showGate = (h, bind) => { gate.hidden = false; gate.innerHTML = `<div class="box">${h}</div>`; bind && bind() };
+function chiedi(titolo, testo, etichetta, err, ok) {
+  showGate(`<h2>${titolo}</h2><p>${testo}</p>${err ? `<p class="err">${esc(err)}</p>` : ''}<label class="f" for="g_p">${etichetta}</label><input class="campo" id="g_p" type="password" autocapitalize="none" autocomplete="off"><button class="btn" id="g_ok">Entra</button><p style="margin-top:12px"><a class="indietro" href="../">← Torna alla casa</a></p>`, () => {
+    const go = () => { const v = $('g_p').value; if (v) { $('g_ok').disabled = true; ok(v) } };
+    $('g_ok').onclick = go; $('g_p').addEventListener('keydown', e => { if (e.key === 'Enter') go() }); $('g_p').focus() });
+}
+/* la password della casa si verifica su casa.json */
+async function passwordCasa() {
+  const s = lsGet('pw_casa'); if (s) return s;
+  return new Promise(res => { const ask = err => chiedi('Progetto Casita', 'Inserisci la password della casa: è la stessa per Peppe e Jessica.', 'Password della casa', err, async p => {
+    try { const { w } = await DATI.leggi('casa.json', '../'); await decifraJ(w, p); lsSet('pw_casa', p); res(p) } catch (e) { ask('Password errata.') } }); ask() });
+}
+function apri() { gate.hidden = true; render(); if ((S.schema || 1) < 2) mod(migra) }
+async function avvia() {
+  let r;
+  try { r = await leggi() } catch (e) {
+    const c = lsGet('pc_cache'); if (c && lsGet('pw_casa')) { S = norm(JSON.parse(c)); PW = lsGet('pw_casa'); stato('Senza rete: vedi l\'ultima copia'); return apri() }
+    return showGate(`<h2>Progetto Casita</h2><p>${e.message === 'serve-token' ? 'I dati ora sono in un repository privato: per aprirli da questo telefono serve il collegamento a GitHub. Fallo dalla casa (Collegamento).' : e.message === 'token' ? 'Il token di GitHub salvato non funziona più: aggiornalo da "Collegamento" nella casa.' : 'Non riesco a raggiungere i dati. Controlla la connessione.'}</p><p><a class="indietro" href="../">← Torna alla casa</a></p>`);
+  }
+  PW = await passwordCasa();
+  if (r.w.seed) {
+    /* primo avvio: i dati del Gantt sono cifrati con un codice di attivazione; poi si ricifrano con la password della casa */
+    const c = lsGet('pc_cache');
+    const prova = async cod => { try { S = norm(await decifraJ(r.w, cod)); ATTIVA = false;
+        if (hasTok()) { stato('Attivazione…'); apri(); await salva() } else { lsSet('pc_cache', JSON.stringify(S)); stato('Collega la casa a GitHub per salvare'); apri() } }
+      catch (e) { chiedi('Attiva il progetto', 'La prima volta serve il codice di attivazione che hai ricevuto con i dati del Gantt. Dopo, basta la password della casa.', 'Codice di attivazione', 'Codice errato.', prova) } };
+    if (c) { S = norm(JSON.parse(c)); ATTIVA = false; apri(); if (hasTok()) salva(); return }
+    return chiedi('Attiva il progetto', 'La prima volta serve il codice di attivazione che hai ricevuto con i dati del Gantt. Dopo, basta la password della casa.', 'Codice di attivazione', '', prova);
+  }
+  try { S = norm(await decifraJ(r.w, PW)) } catch (e) {
+    lsSet('pw_casa', null); return chiedi('Progetto Casita', 'La password salvata non apre il progetto. Inserisci la password della casa.', 'Password della casa', '', async p => { try { S = norm(await decifraJ(r.w, p)); PW = p; lsSet('pw_casa', p); apri() } catch (e) { avvia() } });
+  }
+  lsSet('pc_cache', JSON.stringify(S)); stato(hasTok() ? '' : 'Solo lettura: collega la casa a GitHub'); apri();
+}
+avvia();
+}
+</script>
+</body>
+</html>

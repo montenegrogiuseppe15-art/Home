@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="La Casita">
+<meta name="theme-color" content="#f4f3ef">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="villa-touch.png">
+<link rel="icon" type="image/png" sizes="32x32" href="villa-32.png?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="villa-64.png?v=2">
+<title>La Casita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Outfit:wght@500;600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: affettuosa e giocosa, come un gioco di vita domestica, ma curata.
+   IDEA: la villa del render (tetto piano bianco, volume in legno, piscina) in modalità "costruisci", con i due abitanti dentro.
+   PICTURE: casa isometrica su un prato, tre stanze (Peppe, salotto comune, Jessica), personaggi cliccabili.
+   COLOUR and TYPE: come l'icona: verde scuro quasi nero, bianco caldo, legno come accento, toni smorzati; di notte vetrate accese; Outfit + Manrope.
+   LAYOUT: titolo breve, scena grande, tre porte sotto; ogni spazio si apre come pannello. */
+:root{color-scheme:light dark;--sky1:light-dark(#fff1dc,#1f1a26);--sky2:light-dark(#fdf8ee,#1a2120);--ink:light-dark(#2b1d14,#f3ece2);--mute:light-dark(#7a6656,#b5a898);--card:light-dark(#fffdf8,#2a2530);--line:light-dark(#efe1cc,#3d3542);--mag:#c2185b;--sun:#f2b705;--tur:#14929a;--ter:#c4572e;--glass:light-dark(#8fb0bd,#e9c27a);--pool:light-dark(#5ec4d3,#2a6f86);--glow:light-dark(0,.6);--acc:#c4572e;--gain:#4f7a4a;--loss:#a8453a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%);background-attachment:fixed;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:Outfit,Manrope,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+/* stile colombiano: piastrelle dipinte, bouganville, giallo guayacán */
+.top h1,#gate h2,#pname{font-family:Fraunces,Georgia,serif!important;font-weight:800;letter-spacing:-.01em}
+.cinta{height:14px;max-width:1240px;margin:14px auto 0;border-radius:7px;background:conic-gradient(from 45deg at 50% 50%,var(--mag) 0 25%,var(--sun) 0 50%,var(--tur) 0 75%,var(--ter) 0) 0 0/14px 14px;opacity:.9;width:calc(100% - 2*max(5vw,16px))}
+.top h1 span{color:var(--mag)}
+button,input,textarea{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;max-width:1240px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) max(5vw,16px) 0}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+@media(max-width:699px){.top p{font-size:14px;line-height:1.4}.top h1{font-size:30px}}
+#st{font-size:13px;color:var(--mute);white-space:nowrap}
+</style>
+<header class="top" style="position:relative">
+  <div><h1>La Casi<span>t</span>a</h1><p>Bienvenidos! Tocca uno di voi due per entrare nella sua stanza, oppure Mariposa, il vostro salotto, per la spesa, il progetto e le cose che condividete.</p></div>
+  <span id="st"></span>
+</header>
+
+<style>
+.stage{max-width:1240px;margin:0 auto;padding:8px max(3vw,8px) 0}
+#scene{display:block;width:100%;height:auto;max-height:72vh;overflow:visible}
+.glass{fill:var(--glass)}
+.pool{fill:var(--pool)}
+@media (prefers-color-scheme:dark){#scene{filter:brightness(.8) saturate(.85)}}
+@media(max-width:699px){.stage{padding:0}#scene{max-height:none;overflow:hidden}.sim .tag text{font-size:15px}}
+.glow{opacity:var(--glow)}
+.hot{cursor:pointer}
+.sim{cursor:pointer;outline:none}
+.sim .fig{transition:transform .2s}
+.sim:hover .fig,.sim:focus-visible .fig{transform:translateY(-4px)}
+.sim:focus-visible .ring{opacity:1}
+.ring{opacity:0;transition:opacity .2s}
+.tag{animation:bob 2.6s ease-in-out infinite}
+.tag rect{fill:var(--card)}
+.tag text{fill:var(--ink);font:600 13px Outfit,sans-serif}
+@keyframes bob{50%{transform:translateY(-5px)}}
+/* tocco magico: farfalle gialle, candela accesa, vasi fioriti */
+.mari{animation:vola 9s ease-in-out infinite}
+.mari .ala{animation:batti .32s ease-in-out infinite alternate;transform-box:fill-box}
+.mari .l{transform-origin:100% 50%}.mari .r{transform-origin:0% 50%}
+@keyframes vola{0%,100%{transform:translate(0,0)}20%{transform:translate(16px,-12px)}45%{transform:translate(6px,-26px)}70%{transform:translate(-14px,-10px)}85%{transform:translate(-6px,4px)}}
+@keyframes batti{to{transform:scaleX(.25)}}
+.fiamma{animation:trema 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes trema{30%{transform:scale(.85,1.12)}60%{transform:scale(1.08,.92)}}
+.alone{animation:respira 3s ease-in-out infinite}
+@keyframes respira{50%{opacity:.55}}
+</style>
+<div class="cinta" aria-hidden="true"></div>
+<main class="stage">
+  <svg id="scene" viewBox="0 0 900 480" role="img" aria-label="Villa isometrica con tre stanze, piscina e giardino"></svg>
+</main>
+
+<style>
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 16px}
+.door{display:flex;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-bottom:4px solid var(--dc,var(--line));border-radius:18px;padding:14px 16px;cursor:pointer;min-height:44px;transition:transform .15s}
+.door:hover{transform:translateY(-2px)}
+.door b{display:block;font:600 18px Outfit,sans-serif}
+.door small{color:var(--mute);font-size:13px}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 18px Outfit,sans-serif}
+.foot{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:14px;color:var(--mute)}
+.foot button,.foot a{background:none;border:0;padding:10px 0;cursor:pointer;color:var(--mute);text-decoration:underline;font-size:14px}
+@media(max-width:600px){.doors{gap:8px;padding-top:12px}.door{flex-direction:column;text-align:center;padding:12px 6px;gap:6px}.door b{font-size:16px}.door small{display:block;font-size:12px;line-height:1.3}}
+</style>
+<nav class="doors" id="doors" aria-label="Stanze"></nav>
+<div class="foot"><span id="whoami"></span><button id="bWho">Cambia persona</button><button id="bLink">Collegamento</button><button id="bPw">Cambia password</button><a href="progetto-casa/">Apri Progetto Casita</a><a href="portafoglio/">Apri il portafoglio</a></div>
+
+<style>
+#veil{position:fixed;inset:0;background:rgba(20,10,30,.35);z-index:5}
+#panel{position:fixed;z-index:6;top:0;right:0;bottom:0;width:min(470px,100%);background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-20px 0 40px rgba(0,0,0,.15);animation:slide .25s ease-out;padding-bottom:env(safe-area-inset-bottom)}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+@media(max-width:600px){#panel{top:auto;height:92vh;width:100%;border-left:0;border-radius:22px 22px 0 0}}
+.ph{display:flex;gap:12px;align-items:center;padding:18px 18px 10px}
+.ph .pt{flex:1}
+#pname{width:100%;border:0;background:none;font:600 26px Outfit,sans-serif;padding:2px 0;border-bottom:2px dashed transparent}
+#pname:not([readonly]):hover,#pname:not([readonly]):focus{border-bottom-color:var(--line);outline:none}
+#psub{font-size:13px;color:var(--mute)}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;cursor:pointer;font-size:22px;line-height:1}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 18px 12px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs button{flex:none;border:1px solid var(--line);background:none;border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:700;font-size:14px}
+.tabs button[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff}
+#pbody{flex:1;overflow-y:auto;padding:18px}
+#pbody h3{font-size:18px;margin:18px 0 8px}
+#pbody h3:first-child{margin-top:0}
+.fld{width:100%;border:1px solid var(--line);background:transparent;border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+textarea.fld{min-height:90px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:none;border-radius:99px;padding:7px 12px;min-height:40px;cursor:pointer;font-size:14px;display:flex;gap:6px;align-items:center}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);font-weight:700}
+.kv{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) 44px;gap:6px;margin-bottom:6px;align-items:center}
+.kv .k{font-weight:700}
+.del{width:44px;height:44px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:20px;border-radius:50%}
+.del:hover{color:var(--acc)}
+.add{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.add .fld{flex:1 1 180px}
+.btn{border:0;background:var(--c,var(--acc));color:#fff;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.sec{background:var(--line);color:var(--ink)}
+.ck{list-style:none;margin:0;padding:0}
+.ck li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+.ck label{flex:1;display:flex;gap:10px;align-items:center;padding:10px 0;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--c);flex:none}
+.ck .done span{text-decoration:line-through;color:var(--mute)}
+.ck .when{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.ck .late .when{color:var(--loss)}
+.ck .qty{font-size:13px;color:var(--mute);font-weight:700;white-space:nowrap}
+select.fld{appearance:auto}
+.meta{font-size:13px;color:var(--mute);margin:0 0 8px}
+.empty{color:var(--mute);font-size:15px;padding:12px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.note{position:relative;background:light-dark(#fde9b0,#4a3d22);border-radius:4px 14px 14px 14px;padding:14px 14px 34px;white-space:pre-wrap;box-shadow:0 4px 10px rgba(0,0,0,.08);transform:rotate(-1deg)}
+.note:nth-child(even){transform:rotate(1.2deg);background:light-dark(#f9d3e2,#4a2a38)}
+.note:nth-child(3n){background:light-dark(#cfeeee,#22403f)}
+.note .del{position:absolute;right:0;bottom:0}
+.entry{border-left:4px solid var(--c);padding:6px 0 6px 12px;margin:14px 0;position:relative}
+.entry time{font-size:13px;color:var(--mute);font-weight:700}
+.entry p{margin:2px 40px 0 0;white-space:pre-wrap}
+.entry .del{position:absolute;right:0;top:0}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--c)}
+.ro .add,.ro .del,.ro .sw-wrap{display:none}
+.ro-note{font-size:13px;color:var(--mute);background:var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px}
+/* portafoglio */
+.hero{font:600 clamp(34px,9vw,44px) Outfit,sans-serif;line-height:1.05;margin:2px 0 4px;white-space:nowrap}
+.up{color:var(--gain)}.dn{color:var(--loss)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.tile{border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-decoration:none;display:block}
+.tile small{display:block;font-size:13px;color:var(--mute)}
+.tile b{font:600 18px Outfit,sans-serif;white-space:nowrap}
+.tile span{display:block;font-size:13px;color:var(--mute)}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--c);border-radius:6px}
+.brow{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:14px;padding:5px 0;text-decoration:none}
+.brow .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.brow .bar i{display:block;height:100%;background:var(--c);border-radius:6px}
+.brow span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow span:last-child{text-align:right;white-space:nowrap}
+.tit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none;align-items:center}
+.tit b{font:600 16px Outfit,sans-serif}
+.tit .r{text-align:right;white-space:nowrap}
+.tit small{color:var(--mute);font-size:13px}
+.vd{font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.vd.COMPRA{background:var(--gain);color:#fff}.vd.TIENI{background:#e0cfa8;color:#1e2823}.vd.VENDI{background:var(--loss);color:#fff}
+</style>
+<div id="veil" hidden></div>
+<aside id="panel" role="dialog" aria-modal="true" aria-labelledby="pname" hidden>
+  <header class="ph">
+    <span class="av" id="pav"></span>
+    <div class="pt"><input id="pname" aria-label="Nome" maxlength="30"><div id="psub"></div></div>
+    <button class="ib" id="pclose" aria-label="Chiudi">×</button>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div id="pbody"></div>
+</aside>
+
+<style>
+#gate{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:linear-gradient(180deg,var(--sky1),var(--sky2))}
+#gate .box{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+#gate h2{font-size:26px;margin-bottom:6px}
+#gate p{color:var(--mute);font-size:15px;margin:6px 0 12px}
+#gate label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px;font-weight:700}
+#gate .btn{margin-top:14px;width:100%}
+#gate .err{color:var(--loss);font-size:14px;font-weight:700}
+#gate .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#gate .pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+#gate .pick button{border:2px solid var(--line);background:none;border-radius:18px;padding:18px 10px;cursor:pointer;font:600 20px Outfit,sans-serif;display:grid;gap:8px;justify-items:center}
+#gate details{margin-top:12px;font-size:14px;color:var(--mute)}
+#gate summary{cursor:pointer;min-height:32px}
+#gate ol{padding-left:20px;margin:6px 0}
+</style>
+<div id="gate"><div class="box"><h2>La Casita</h2><p>La casa si sta svegliando…</p></div></div>
+
+<script src="dati.js"></script>
+<script src="progetto-casa/calcoli.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+const fmtD=d=>{try{return new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+
+/* ---------- cifratura e dati: in dati.js (repository privato Casita) ---------- */
+const decifraJ=(w,pw)=>CIFRA.decifra(w,pw),cifraJ=(o,pw)=>CIFRA.cifra(o,pw);
+const repoInfo=()=>DATI.pub();
+const hasTok=()=>!!lsGet('gh_token');
+let DOVE='privato';
+/* legge casa.json: {w: file cifrato o null, sha} */
+async function leggiCasa(){const r=await DATI.leggi('casa.json');DOVE=r.dove;return r}
+async function scriviCasa(w,sha){await DATI.scrivi('casa.json',w,sha,DOVE,'La Casita: aggiornamento')}
+
+/* ---------- stato ---------- */
+const MOODS=[['Felice','#c9a24a'],['Con energia','#b8643c'],['In relax','#6f8f6a'],['Con sonno','#7c86a8'],['Con fame','#c08a5a'],['Sotto pressione','#a8453a'],['Tra mille pensieri','#5f8fa0']];
+const moodC=m=>(MOODS.find(x=>x[0]===m)||MOODS[0])[1];
+const person=(name,shirt,hair,style)=>({name,shirt,pants:'#2f3445',hair,skin:'#f1c7a5',style,mood:'Felice',status:'',
+  profile:['Compleanno','Colore preferito','Piatto preferito','Film o serie del cuore','Canzone del momento','Sogno nel cassetto'].map(k=>({k,v:''})),goals:[],wishes:[],diary:[],notes:[]});
+const DEF={people:{io:person('Peppe','#4a6b8a','#3a2618','short'),jessica:person('Jessica','#a85d6c','#6b3a1f','long')},
+  shared:{shopping:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function norm(s){s=s||clone(DEF);s.people=s.people||{};
+  for(const k of ['io','jessica'])s.people[k]=Object.assign(clone(DEF.people[k]),s.people[k]||{});
+  const OLD={'#3f72d8':'#4a6b8a','#3e6a9e':'#4a6b8a','#e05c84':'#a85d6c','#c2566e':'#a85d6c'};
+  for(const k of ['io','jessica'])if(OLD[s.people[k].shirt])s.people[k].shirt=OLD[s.people[k].shirt];
+  s.shared=Object.assign(clone(DEF.shared),s.shared||{});
+  if(s.shared.board.length){for(const b of s.shared.board)s.shared.notes.push({id:b.id||uid(),t:b.t,d:'',h:'',done:false});s.shared.board=[]}
+  return s}
+let S=norm(null),SHA=null,PWC='',ME=lsGet('casa_io');
+let PF=null; /* dati del portafoglio decifrati, solo se su questo telefono c'è la password */
+let PG=null,PGstato='carico'; /* Progetto Casita: cifrato con la stessa password della casa */
+
+/* ---------- salvataggio ---------- */
+const st=$('st');let timer=0,dirty=new Set(),saving=false;
+function stato(t){st.textContent=t}
+function schedule(key){dirty.add(key);lsSet('casa_cache',JSON.stringify(S));clearTimeout(timer);
+  if(!hasTok()){stato('Modifiche solo su questo telefono: manca il collegamento');return}
+  stato('Modifiche in attesa…');timer=setTimeout(save,1800)}
+async function save(){
+  if(saving){timer=setTimeout(save,1000);return}
+  const a=document.activeElement;
+  if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=='checkbox'&&a.id!=='pname'){timer=setTimeout(save,1500);return}
+  saving=true;stato('Salvataggio…');
+  try{
+    for(let t=0;t<3;t++){
+      const {w,sha}=await leggiCasa();
+      const remote=w?norm(await decifraJ(w,PWC)):norm(null);
+      for(const k of dirty){if(k==='shared')remote.shared=S.shared;else remote.people[k]=S.people[k]}
+      try{await scriviCasa(await cifraJ(remote,PWC),sha);S=remote;dirty.clear();lsSet('casa_cache',JSON.stringify(S));draw();stato('Salvato');break}
+      catch(e){if(!e.conflitto||t===2)throw e}
+    }
+  }catch(e){stato(e.message==='token'?'Non salvato: il token non è valido':'Non salvato, riprovo tra poco');timer=setTimeout(save,15000)}
+  saving=false;
+}
+async function refresh(){
+  if(dirty.size||saving||!PWC)return;
+  try{const {w}=await leggiCasa();if(w){S=norm(await decifraJ(w,PWC));lsSet('casa_cache',JSON.stringify(S));draw()}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+setInterval(()=>{if(!document.hidden&&!cur)refresh()},60000);
+
+/* ---------- scena isometrica ---------- */
+const U=24,OX=390,OY=118;
+const P=(x,y,z=0)=>[OX+(x-y)*U,OY+(x+y)*U/2-z*U];
+const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const poly=(a,f,x='')=>`<polygon points="${pts(a)}" fill="${f}" ${x}/>`;
+function shade(h,a){const n=parseInt(h.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));
+  return '#'+((1<<24)+(f(n>>16)<<16)+(f(n>>8&255)<<8)+f(n&255)).toString(16).slice(1)}
+const box=(x,y,z,w,d,h,c)=>poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],shade(c,.2))
+  +poly([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],c)
+  +poly([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],shade(c,-.2));
+const flat=(x,y,w,d,z,c,x2='')=>poly([P(x,y,z),P(x+w,y,z),P(x+w,y+d,z),P(x,y+d,z)],c,x2);
+const ln=(a,b,c,w=1)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}"/>`;
+const dot=(x,y,z,r,c,x2='')=>{const [a,b]=P(x,y,z);return `<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${r}" fill="${c}" ${x2}/>`};
+/* vetrate a tutta altezza, con montanti sottili come nel render */
+const winY=(x0,x1,z0,z1)=>{let s=poly([P(x0,.03,z0),P(x1,.03,z0),P(x1,.03,z1),P(x0,.03,z1)],'none','class="glass"');
+  for(let x=x0;x<=x1+.01;x+=(x1-x0)/3)s+=ln(P(x,.04,z0),P(x,.04,z1),'#3b3f42',1.4);return s+ln(P(x0,.04,z1),P(x1,.04,z1),'#3b3f42',1.4)};
+const winX=(y0,y1,z0,z1)=>{let s=poly([P(.03,y0,z0),P(.03,y1,z0),P(.03,y1,z1),P(.03,y0,z1)],'none','class="glass"');
+  for(let y=y0;y<=y1+.01;y+=(y1-y0)/2)s+=ln(P(.04,y,z0),P(.04,y,z1),'#3b3f42',1.4);return s};
+const plant=(x,y)=>box(x,y,0,.45,.45,.4,'#d8d2c6')+dot(x+.22,y+.22,.95,13,'#4f8a3e')+dot(x+.1,y+.3,1.15,8,'#6aa451');
+/* farfalla gialla: ali che battono, volo lento */
+const mari=(x,y,z,d,s=1)=>{const [a,b]=P(x,y,z),ala=(dx)=>`<path d="M0,0 C${-7*dx},-10 ${-14*dx},-4 ${-9*dx},1 C${-12*dx},6 ${-5*dx},9 0,2z" fill="#f4c430" stroke="#c8961a" stroke-width=".7"/><circle cx="${-7*dx}" cy="-3" r="1.3" fill="#fff3c4"/>`;
+  return `<g transform="translate(${a.toFixed(1)},${b.toFixed(1)}) scale(${s})" pointer-events="none"><g class="mari" style="animation-delay:-${d}s;animation-duration:${8+d%4}s"><g class="ala l" style="animation-delay:-${d/7}s">${ala(1)}</g><g class="ala r" style="animation-delay:-${d/7}s">${ala(-1)}</g><ellipse cx="0" cy="1" rx="1.1" ry="3.8" fill="#4a3417"/></g></g>`};
+/* vaso in terracotta con fiori colorati */
+const vaso=(x,y,c)=>box(x,y,0,.42,.42,.38,'#c0643c')+dot(x+.21,y+.21,.62,9,'#3f7a35')+c.map((k,i)=>dot(x+.05+(i%3)*.15,y+.12+(i>2?.18:0),.78+(i%2)*.12,3.6,k)).join('');
+const glow=(x,y,z,r)=>dot(x,y,z,r,'url(#gl)','class="glow"');
+const tree=(x,y,h,c,r)=>box(x-.12,y-.12,0,.24,.24,h,'#5c4330')+dot(x,y,h+.35,r,shade(c,-.15))+dot(x-.35,y+.25,h+.7,r*.75,c)+dot(x+.3,y-.2,h+.85,r*.62,shade(c,.15))+dot(x+.1,y+.1,h+1.15,r*.5,shade(c,.25));
+const bush=(x,y,c,r=9)=>dot(x,y,.25,r,shade(c,-.1))+dot(x-.15,y+.1,.45,r*.7,c);
+const car=(x,y,w,d,c)=>{let s='';for(const [a,b] of [[x+.35,y+d],[x+w-.45,y+d],[x+w,y+.2],[x+w,y+d-.3]])s+=dot(a,b,.12,4,'#1d1f21');
+  return s+box(x,y,.12,w,d,.42,c)+box(x+w*.22,y+.08,.54,w*.5,d-.16,.36,'#3a4650')+box(x+w*.22+.06,y+.14,.9,w*.5-.12,d-.28,.02,shade(c,.1))};
+
+function sim(id,x,y){
+  const p=S.people[id],[sx,sy]=P(x,y,0),c=p.shirt,long=p.style==='long';
+  const nm=esc(p.name||'…'),w=Math.max(70,(p.name||'').length*8+38);
+  return `<g class="sim" data-who="${id}" transform="translate(${sx.toFixed(1)},${sy.toFixed(1)}) scale(.85)" tabindex="0" role="button" aria-label="Apri lo spazio di ${nm}">
+  <rect x="-34" y="-118" width="68" height="132" rx="20" fill="transparent"/>
+  <ellipse class="ring" cx="0" cy="0" rx="22" ry="9" fill="none" stroke="${c}" stroke-width="3"/>
+  <ellipse cx="0" cy="0" rx="15" ry="6" fill="#000" opacity=".2"/>
+  <g class="fig">
+   ${long?`<rect x="-12" y="-66" width="24" height="30" rx="11" fill="${p.hair}"/>`:''}
+   <rect x="-8" y="-24" width="7" height="24" rx="3" fill="${p.pants}"/><rect x="1" y="-24" width="7" height="24" rx="3" fill="${p.pants}"/>
+   <rect x="-15" y="-46" width="6" height="20" rx="3" fill="${shade(c,-.15)}"/><rect x="9" y="-46" width="6" height="20" rx="3" fill="${shade(c,-.15)}"/>
+   <circle cx="-12" cy="-25" r="3.5" fill="${p.skin}"/><circle cx="12" cy="-25" r="3.5" fill="${p.skin}"/>
+   <rect x="-11" y="-49" width="22" height="28" rx="8" fill="${c}"/>
+   <rect x="-3" y="-53" width="6" height="6" fill="${shade(p.skin,-.1)}"/>
+   <circle cx="0" cy="-62" r="11" fill="${p.skin}"/>
+   <path d="M-11.5,-63 a11.5,11.5 0 0 1 23,0 q-5,-6 -11.5,-5 q-6.5,-1 -11.5,5z" fill="${p.hair}"/>
+   <circle cx="-4" cy="-61" r="1.5" fill="#2b1d16"/><circle cx="4" cy="-61" r="1.5" fill="#2b1d16"/>
+   <path d="M-3.5,-56.5 q3.5,3 7,0" stroke="#2b1d16" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  </g>
+  <g class="tag"><g transform="translate(0,-96)">
+   <rect x="${-w/2}" y="-14" width="${w}" height="28" rx="14" stroke="${c}" stroke-width="2"/>
+   <path d="M-6,13 L0,21 L6,13" fill="${c}"/>
+   <circle cx="${-w/2+15}" cy="0" r="5" fill="${moodC(p.mood)}"/>
+   <text x="${-w/2+26}" y="4.5">${nm}</text></g></g></g>`}
+
+function scene(){
+  const WH='#f7f2e8',WD='#a8784e',GR='#7cb342';
+  let o=`<defs><radialGradient id="gl"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>`;
+  /* terreno */
+  o+=poly([P(-3,12,0),P(16,12,0),P(16,12,-.5),P(-3,12,-.5)],'#7a5c42')+poly([P(16,-4,0),P(16,12,0),P(16,12,-.5),P(16,-4,-.5)],'#5f4734');
+  o+=flat(-3,-4,19,16,0,GR,'class="lawn"');
+  for(let i=0;i<9;i++)o+=ln(P(-3+i*2.1,-4,0),P(-3+i*2.1+1.6,12,0),shade(GR,.07),5);
+  /* ghiaia del vialetto e camminamento in pietra */
+  o+=flat(8.6,7.8,7.4,4.2,.01,'#d5d0c6');
+  for(let i=0;i<40;i++){const a=8.8+((i*37)%71)/10,b=8+((i*53)%40)/10;o+=dot(a,b,.01,1.2,'#bdb6aa')}
+  for(let i=0;i<4;i++)o+=flat(6.6,7.6+i*.95,.9,.6,.015,['#e8a33d','#2a9d9f','#d65a7f','#e8a33d'][i])+flat(6.75,7.7+i*.95,.6,.4,.016,'#fbf3e4');
+  /* siepe sul fondo e a sinistra */
+  o+=box(-3,-4,0,19,.6,.8,'#4d7a35')+box(-3,-3.4,0,.6,15.4,.8,'#4d7a35');
+  /* bouganville fucsia sulla siepe */
+  for(let i=0;i<34;i++){const x=-2.7+((i*53)%180)/10,c=i%3?'#d81b74':'#ec407a';o+=dot(x,-3.75+((i*7)%5)/20,.85+((i*11)%4)/14,3.2+(i%3),c)}
+  for(let i=0;i<22;i++){const y=-3+((i*37)%150)/10,c=i%2?'#d81b74':'#f06292';o+=dot(-2.75+((i*3)%3)/20,y,.85+((i*5)%4)/14,3+(i%3),c)}
+  /* piscina con solarium in legno e lettini, sul lato della casa */
+  o+=flat(12.7,-2.6,3,7.2,.01,'#c9a57a');
+  for(let y=-2.4;y<4.6;y+=.4)o+=ln(P(12.7,y,.012),P(15.7,y,.012),'#b8936a');
+  o+=box(13.1,-2.2,-.02,2.2,5,.05,'#2f8ea3')+flat(13.2,-2.1,2,4.8,.04,'none','class="pool"');
+  for(const y of [3.2,4.1])o+=box(13.3,y,0,1.5,.55,.16,'#efece5')+box(14.4,y,.16,.4,.55,.22,'#efece5');
+  o+=ln(P(15.5,1.6,0),P(15.5,1.6,1.7),'#8a8070',1.5)+dot(15.5,1.6,1.8,15,'#e8e4da');
+  /* lavanda */
+  for(let r=0;r<3;r++)for(let i=0;i<6;i++)o+=dot(-2.3+r*.6,.6+i*1.05,.25,6,i%2?'#8b7cc0':'#9d8fcf');
+  o+=tree(-1.4,-2.4,1.6,'#f2b705',26)+tree(12.4,-3.3,1.4,'#e85d9b',20);
+  /* casa: zoccolo, pavimenti */
+  o+=box(-.3,-.3,0,12.6,7.6,.08,'#e6e2d9');
+  o+=flat(0,0,4,7,.09,'#e4ddd0')+flat(4,0,4,7,.09,'#d8b88f')+flat(8,0,4,7,.09,'#e9e1d7');
+  for(let i=1;i<7;i++)o+=ln(P(4,i,.09),P(8,i,.09),'#c7a47a');
+  /* muri bianchi, vetrate, tetto piano sporgente */
+  o+=box(-.3,-.3,0,12.6,.3,3,WH)+box(-.3,0,0,.3,7,3,WH);
+  o+=poly([P(0,0,.09),P(12,0,.09),P(12,0,3),P(0,0,3)],'#f8f6f1')+poly([P(0,0,.09),P(0,7,.09),P(0,7,3),P(0,0,3)],'#ebe7df');
+  o+=winY(.8,3.2,.25,2.6)+winY(4.5,7.5,.25,2.7)+winY(8.8,11.2,.25,2.6)+winX(2.2,5.4,.4,2.5);
+  o+=box(-.7,-.8,3,13.4,.8,.32,'#fbfaf7')+box(-.8,-.8,3,.8,8,.32,'#fbfaf7');
+  /* bouganville che scende dal tetto sull'angolo e sul lato */
+  for(let i=0;i<46;i++){const y=5.5+((i*29)%17)/10,z=3.25-((i*17)%30)/10*(.4+((y-5.5)/1.7)*.6),c=['#d81b74','#ec407a','#c2185b','#f06292'][i%4];o+=dot(-.36,y,z,2.4+(i%3)*.9,c)}
+  /* stanza di Peppe */
+  o+=flat(.5,3.8,2.8,2.2,.1,shade(S.people.io.shirt,.6));
+  o+=box(.3,.4,.09,2,2.9,.42,'#8a6a4f')+box(.4,.5,.5,1.8,2.7,.2,'#fbfaf7')+box(.6,.6,.7,1.4,.55,.14,'#ffffff')+box(.4,1.6,.5,1.8,1.6,.26,S.people.io.shirt);
+  o+=box(2.6,.3,.09,1.2,.7,.8,WD)+box(2.9,.35,.89,.6,.1,.5,'#2f3445');
+  {const q=[[3,.2],[3.1,.3],[3.2,.25],[3.3,.38],[3.4,.33],[3.5,.45]].map(([x,z])=>P(x,.44,.99+z));o+=`<polyline points="${pts(q)}" fill="none" stroke="#5fd38a" stroke-width="1.6"/>`}
+  o+=plant(.3,6.2)+box(3.9,0,.09,.2,4.4,1.5,WH);
+  /* salotto */
+  o+=flat(4.6,2.3,2.8,2.6,.1,'#cfc6b6')+flat(4.8,2.5,2.4,2.2,.105,'#e8e1d3');
+  o+=glow(7.5,.6,2.2,40)+box(7.3,.4,.09,.3,.3,1.9,'#3b3f42')+box(7.15,.25,1.99,.6,.6,.3,'#fff1c9');
+  o+=box(4.7,.3,.09,2.6,1,.42,'#8f9a84')+box(4.7,.3,.51,2.6,.3,.55,'#7f8a74')+box(4.7,.6,.51,.3,.7,.28,'#7f8a74')+box(7,.6,.51,.3,.7,.28,'#7f8a74');
+  o+=box(5.4,2.9,.09,1.2,.8,.35,WD)+dot(6.05,3.3,.6,30,'url(#gl)','class="alone"')+box(5.92,3.22,.44,.16,.16,.34,'#f7efe0')+(()=>{const [a,b]=P(6,3.3,.86);return `<path class="fiamma" d="M${a.toFixed(1)},${(b-9).toFixed(1)} q3.2,4.5 0,8 q-3.2,-3.5 0,-8z" fill="#ffb347"/><circle cx="${a.toFixed(1)}" cy="${(b-2.5).toFixed(1)}" r="1.4" fill="#fff1c9"/>`})()+vaso(4.3,6.3,['#e2457a','#f4a024','#f4c430','#c13f9b','#ff7a59'])+plant(7.3,6.3);
+  o+=box(7.9,0,.09,.2,4.4,1.5,WH);
+  /* stanza di Jessica */
+  o+=flat(8.6,3.8,2.8,2.2,.1,shade(S.people.jessica.shirt,.6));
+  o+=box(8.4,.4,.09,2,2.9,.42,'#d9cbb9')+box(8.5,.5,.5,1.8,2.7,.2,'#fbfaf7')+box(8.7,.6,.7,1.4,.55,.14,'#ffffff')+box(8.5,1.6,.5,1.8,1.6,.26,S.people.jessica.shirt);
+  o+=box(10.9,.3,.09,1,.7,.9,'#ece6dc')+poly([P(11.1,.32,1),P(11.7,.32,1),P(11.7,.32,1.85),P(11.1,.32,1.85)],'none','class="glass"');
+  o+=box(11.5,3.2,.09,.4,1.6,1.9,WD);
+  for(const [z,cl] of [[.7,'#a85d6c'],[1.35,'#4a6b8a']])o+=box(11.55,3.4,z,.3,1.2,.4,cl);
+  o+=plant(11.4,6.2);
+  /* zone cliccabili e abitanti */
+  o+=flat(0,0,3.9,7,.12,'transparent','class="hot" data-who="io"')+flat(4.1,0,3.8,7,.12,'transparent','class="hot" data-who="casa"')+flat(8.1,0,3.9,7,.12,'transparent','class="hot" data-who="jessica"');
+  o+=sim('io',1.9,3.9)+sim('jessica',10.1,3.9);
+  const [hx,hy]=P(6,3,2.7);
+  o+=`<g class="sim" data-who="casa" transform="translate(${hx.toFixed(1)},${hy.toFixed(1)})" tabindex="0" role="button" aria-label="Apri Mariposa"><g class="tag"><rect x="-55" y="-14" width="110" height="28" rx="14" stroke="${WD}" stroke-width="2"/><text x="0" y="4.5" text-anchor="middle">Mariposa</text></g></g>`;
+  /* volume in legno con pannelli solari */
+  o+=box(2,7.4,0,4,2.7,2.2,WD);
+  for(let x=2.25;x<6;x+=.25)o+=ln(P(x,10.1,0),P(x,10.1,2.2),shade(WD,-.18),1);
+  for(let y=7.6;y<10.1;y+=.25)o+=ln(P(6,y,0),P(6,y,2.2),shade(WD,-.32),1);
+  o+=box(1.9,7.3,2.2,4.2,2.9,.14,'#d9d4ca');
+  for(let i=0;i<3;i++)o+=flat(2.3+i*1.25,7.7,1.1,2.1,2.36,'#2c3a52')+ln(P(2.3+i*1.25,8.75,2.37),P(3.4+i*1.25,8.75,2.37),'#4b5d7c');
+  o+=box(4.6,10.08,0,.9,.04,1.9,'#3b3f42');
+  /* acero rosso, cespugli e auto */
+  o+=bush(2.6,10.7,'#5f8f45')+bush(3.6,10.8,'#5f8f45')+bush(7.6,7.5,'#5f8f45',8);
+  o+=tree(.4,10.2,1.2,'#e85d9b',20);
+  o+=car(9.4,8.6,2.3,1.05,'#7b8185')+car(12.6,9.6,2.1,1.2,'#2f3336');
+  o+=tree(15.3,6.4,1.3,'#f2b705',16);
+  /* vasi fioriti lungo il camminamento e sul solarium */
+  o+=vaso(7.6,7.6,['#e2457a','#f4c430','#ff7a59','#c13f9b','#f4a024'])+vaso(7.6,9.4,['#f4c430','#e2457a','#f4a024','#ff7a59','#c13f9b'])+vaso(12.85,4.75,['#c13f9b','#f4c430','#e2457a','#f4a024','#ff7a59'])+vaso(15.15,-2.45,['#ff7a59','#f4c430','#c13f9b','#e2457a','#f4a024']);
+  const sc=$('scene'),pic=innerWidth<700;
+  sc.setAttribute('viewBox',pic?'198 62 504 318':'0 0 900 480');
+  sc.innerHTML=o;
+}
+let largS=innerWidth<700;addEventListener('resize',()=>{if((innerWidth<700)!==largS){largS=innerWidth<700;scene()}});
+
+/* ---------- porte ---------- */
+function doors(){
+  $('doors').innerHTML=[['io',S.people.io],['casa',null],['jessica',S.people.jessica]].map(([id,p])=>{
+    if(!p){const s=S.shared;return `<button class="door" data-who="casa" style="--dc:var(--sun)"><span class="av" style="background:var(--mag)">🦋</span><span><b>Mariposa</b><small>${s.shopping.filter(x=>!x.done).length} da comprare · ${remCount(s.notes)}</small></span></button>`}
+    return `<button class="door" data-who="${id}" style="--dc:${p.shirt}"><span class="av" style="background:${p.shirt}">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}</b><small>${esc(p.mood)} · ${remCount(p.notes)}</small></span></button>`}).join('');
+  $('whoami').textContent=ME?'Su questo telefono: '+S.people[ME].name:'';
+}
+function draw(){scene();doors();if(cur)panel()}
+
+/* ---------- pannello ---------- */
+const PTABS=[['profilo','Profilo'],['note','Note e promemoria'],['portafoglio','Portafoglio'],['obiettivi','Obiettivi'],['desideri','Desideri'],['diario','Diario'],['stile','Stile']];
+const CTABS=[['spesa','Spesa'],['progetto','Progetto Casita'],['note','Note e promemoria'],['piani','Piani insieme'],['ricordi','Ricordi'],['date','Date importanti']];
+function tabsFor(w){if(w==='casa')return CTABS;return PTABS.filter(([k])=>k==='portafoglio'?(w==='io'&&ME==='io'&&PF):k==='stile'?w===ME:true)}
+let cur=null,tab=null;
+const obj=()=>cur==='casa'?S.shared:S.people[cur];
+const color=()=>cur==='casa'?'#c2185b':S.people[cur].shirt;
+const canEdit=()=>cur==='casa'||cur===ME;
+
+const kv=(l,key,ph)=>(l.length?l.map((r,i)=>`<div class="kv"><input class="fld k" data-l="${key}" data-i="${i}" data-f="k" value="${esc(r.k)}" aria-label="Voce"><input class="fld" data-l="${key}" data-i="${i}" data-f="v" value="${esc(r.v)}" placeholder="${ph}" aria-label="${esc(r.k)}"><button class="del" data-act="del" data-l="${key}" data-i="${i}" aria-label="Elimina">×</button></div>`).join(''):`<p class="empty">Nessuna voce.</p>`)
+  +`<form class="add" data-l="${key}" data-kind="kv"><input class="fld" name="t" placeholder="Nuova voce, es. Taglia scarpe"><button class="btn">Aggiungi</button></form>`;
+function check(l,key,ph,empty,lab){const n=l.filter(x=>x.done).length;
+  return (l.length?`<p class="meta">${n} di ${l.length} ${lab}</p><ul class="ck">`+l.map((r,i)=>`<li class="${r.done?'done':''}"><label><input type="checkbox" data-act="tog" data-l="${key}" data-i="${i}" ${r.done?'checked':''}><span>${esc(r.t)}</span></label><button class="del" data-act="del" data-l="${key}" data-i="${i}" aria-label="Elimina">×</button></li>`).join('')+'</ul>':`<p class="empty">${empty}</p>`)
+  +`<form class="add" data-l="${key}"><input class="fld" name="t" placeholder="${ph}" required><button class="btn">Aggiungi</button></form>`}
+function diary(l,key,ph,empty){const s=l.map((r,i)=>[r,i]).sort((a,b)=>b[0].d.localeCompare(a[0].d));
+  return `<form class="add" data-l="${key}" data-kind="diary"><input class="fld" type="date" name="d" value="${today()}" aria-label="Data" style="flex:0 1 170px"><textarea class="fld" name="t" placeholder="${ph}" required style="flex:1 1 100%"></textarea><button class="btn">Salva</button></form>`
+  +(s.length?s.map(([r,i])=>`<div class="entry"><time>${esc(fmtD(r.d))}</time><p>${esc(r.t)}</p><button class="del" data-act="del" data-l="${key}" data-i="${i}" aria-label="Elimina">×</button></div>`).join(''):`<p class="empty" style="margin-top:14px">${empty}</p>`)}
+/* note e promemoria: con una data diventano un promemoria */
+function remCount(l){const t=today(),n=l.filter(x=>!x.done&&x.d&&x.d<=t).length,u=l.filter(x=>!x.done&&x.d&&x.d>t).length;
+  return n?`${n} promemoria da fare oggi`:u?`${u} promemoria in arrivo`:`${l.filter(x=>!x.done&&!x.d).length} note`}
+const when=r=>{const t=today();let s=r.d===t?'Oggi':fmtD(r.d);if(r.h)s+=' alle '+r.h;return s};
+function reminders(l){
+  const t=today(),it=l.map((r,i)=>[r,i]),by=(a,b)=>(a[0].d+(a[0].h||'99')).localeCompare(b[0].d+(b[0].h||'99'));
+  const row=([r,i])=>`<li class="${r.done?'done':''}${!r.done&&r.d&&r.d<t?' late':''}"><label><input type="checkbox" data-act="tog" data-l="notes" data-i="${i}" ${r.done?'checked':''}><span>${esc(r.t)}${r.d?`<small class="when">${esc(when(r))}</small>`:''}</span></label><button class="del" data-act="del" data-l="notes" data-i="${i}" aria-label="Elimina">×</button></li>`;
+  const grp=(title,arr)=>arr.length?`<h3>${title}</h3><ul class="ck">${arr.map(row).join('')}</ul>`:'';
+  const open=it.filter(x=>!x[0].done);
+  const late=open.filter(x=>x[0].d&&x[0].d<t).sort(by),now=open.filter(x=>x[0].d===t).sort(by),next=open.filter(x=>x[0].d>t).sort(by),free=open.filter(x=>!x[0].d),done=it.filter(x=>x[0].done);
+  return `<form class="add rem" data-l="notes" data-kind="rem"><textarea class="fld" name="t" placeholder="Scrivi una nota o un promemoria…" required style="flex:1 1 100%"></textarea>
+    <input class="fld" type="date" name="d" aria-label="Data del promemoria" style="flex:1 1 140px"><input class="fld" type="time" name="h" aria-label="Ora" style="flex:0 1 110px"><button class="btn">Aggiungi</button></form>
+    <p class="meta" style="margin-top:6px">Con una data diventa un promemoria; senza, resta una nota.</p>
+    ${open.length?'':`<p class="empty" style="margin-top:14px">Nessuna nota né promemoria.</p>`}
+    ${grp('In ritardo',late)}${grp('Oggi',now)}${grp('Prossimi',next)}
+    ${free.length?`<h3>Note</h3><div class="notes">${free.map(([r,i])=>`<div class="note">${esc(r.t)}<button class="del" data-act="tog1" data-l="notes" data-i="${i}" aria-label="Segna come fatta" style="right:40px">✓</button><button class="del" data-act="del" data-l="notes" data-i="${i}" aria-label="Elimina">×</button></div>`).join('')}</div>`:''}
+    ${done.length?`<details style="margin-top:16px"><summary class="meta">Fatti (${done.length})</summary><ul class="ck">${done.map(row).join('')}</ul></details>`:''}`;
+}
+/* spesa: divisa per reparto, quello che è già nel carrello va in fondo */
+const CATS=['Frutta e verdura','Carne e pesce','Latte e frigo','Pane e dispensa','Surgelati','Bevande','Casa e pulizia','Cura della persona','Altro'];
+function shop(l){
+  const it=l.map((r,i)=>[r,i]),todo=it.filter(x=>!x[0].done),got=it.filter(x=>x[0].done);
+  const row=([r,i])=>`<li class="${r.done?'done':''}"><label><input type="checkbox" data-act="tog" data-l="shopping" data-i="${i}" ${r.done?'checked':''}><span>${esc(r.t)}${r.q?` <small class="qty">${esc(r.q)}</small>`:''}</span></label><button class="del" data-act="del" data-l="shopping" data-i="${i}" aria-label="Elimina">×</button></li>`;
+  return `<form class="add shopf" data-l="shopping" data-kind="shop"><input class="fld" name="t" placeholder="Cosa serve? es. Latte" required style="flex:2 1 160px"><input class="fld" name="q" placeholder="Quanto" style="flex:1 1 80px">
+    <select class="fld" name="c" aria-label="Reparto" style="flex:1 1 100%">${CATS.map(c=>`<option${c===lsGet('casa_cat')?' selected':''}>${c}</option>`).join('')}</select><button class="btn" style="flex:1 1 100%">Aggiungi alla lista</button></form>
+    ${todo.length?`<p class="meta" style="margin-top:14px">${todo.length} da comprare${got.length?' · '+got.length+' nel carrello':''}</p>`:`<p class="empty" style="margin-top:14px">${got.length?'Tutto nel carrello!':'La lista della spesa è vuota.'}</p>`}
+    ${CATS.map(c=>{const g=todo.filter(x=>(x[0].c||'Altro')===c);return g.length?`<h3>${c}</h3><ul class="ck">${g.map(row).join('')}</ul>`:''}).join('')}
+    ${got.length?`<h3>Nel carrello</h3><ul class="ck">${got.map(row).join('')}</ul><p style="margin-top:12px"><button class="btn sec" data-act="clearShop">Togli dalla lista quelli presi</button></p>`:''}`;
+}
+const notes=(l,key)=>`<form class="add" data-l="${key}"><textarea class="fld" name="t" placeholder="Lascia un bigliettino…" required style="flex:1 1 100%"></textarea><button class="btn">Attacca</button></form><div class="notes" style="margin-top:16px">`
+  +(l.length?l.map((r,i)=>`<div class="note">${esc(r.t)}<button class="del" data-act="del" data-l="${key}" data-i="${i}" aria-label="Stacca">×</button></div>`).join(''):`<p class="empty" style="grid-column:1/-1">La bacheca è vuota.</p>`)+'</div>';
+const swatch=(k,arr,v)=>`<div class="sw">${arr.map(c=>`<button data-act="sty" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${c===v}"></button>`).join('')}</div>`;
+
+/* portafoglio: legge dati.json del sito, decifrato con la password del portafoglio */
+const nf=(n,d=2)=>n==null?'n/d':new Intl.NumberFormat('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const eur=n=>n==null?'n/d':nf(n)+' €';
+const pct=(n,d=1)=>n==null?'n/d':(n>0?'+':'')+nf(n,d)+'%';
+const ud=n=>n==null||n>=0?'up':'dn';
+function pf(){
+  const D=PF,t=D.totale,dv=D.dividendi||{},ok=D.titoli.filter(x=>!x.errore).sort((a,b)=>b.valore-a.valore);
+  const ob=(D.config&&D.config.obiettivo_mensile)||50,netM=(dv.stimato_12m||0)/12*0.74,pc=Math.min(100,netM/ob*100),pr=(dv.futuri||[])[0];
+  const maxP=Math.max(...ok.map(x=>x.valore/t.valore*100),1);
+  return `<p class="meta" style="margin:0">Valore totale</p><div class="hero">${eur(t.valore)}</div>
+   <div class="${ud(t.guadagno)}"><b>${t.guadagno>=0?'▲':'▼'} ${eur(Math.abs(t.guadagno))} (${pct(t.guadagno_pct)})</b> <small style="color:var(--mute)">su ${eur(t.carico)} investiti</small></div>
+   <div class="tiles">
+    <a class="tile" href="portafoglio/index.html#/dividendi"><small>Dividendi incassati</small><b>${eur(dv.lordo_totale)}</b><span>lordi</span></a>
+    <a class="tile" href="portafoglio/index.html#/dividendi"><small>Prossimi 12 mesi</small><b>${eur(dv.stimato_12m)}</b><span>stima lorda</span></a>
+    <a class="tile" href="portafoglio/index.html#/dividendi"><small>Prossimo stacco</small><b>${pr?esc(pr.data.slice(0,5)):'n/d'}</b><span>${pr?esc(pr.nome)+' · '+eur(pr.lordo):''}</span></a>
+    <div class="tile"><small>Segnali</small><b>${t.n_compra||0} · ${t.n_tieni||0} · ${t.n_vendi||0}</b><span>compra · tieni · vendi</span></div>
+   </div>
+   <h3>Obiettivo: ${nf(ob,0)} € al mese</h3>
+   <div class="meter"><i style="width:${pc.toFixed(1)}%"></i></div><p class="meta">${eur(netM)} netti al mese stimati · ${nf(pc,0)}% dell'obiettivo</p>
+   <h3>Peso nel portafoglio</h3>${ok.map(x=>{const p=x.valore/t.valore*100;return `<a class="brow" href="portafoglio/index.html#/t/${encodeURIComponent(x.ticker)}"><span>${esc(x.nome)}</span><span class="bar"><i style="width:${(p/maxP*100).toFixed(1)}%"></i></span><span>${nf(p,1)}%</span></a>`}).join('')}
+   <h3>Titoli</h3>${ok.map(x=>`<a class="tit" href="portafoglio/index.html#/t/${encodeURIComponent(x.ticker)}"><span><b>${esc(x.nome)}</b>${x.verdetto?`<span class="vd ${esc(x.verdetto)}">${esc(x.verdetto)}</span>`:''}<br><small>${esc(x.quantita)} azioni · ${eur(x.prezzo)}</small></span><span class="r"><b>${eur(x.valore)}</b><br><small class="${ud(x.guadagno_pct)}">${pct(x.guadagno_pct)}</small></span></a>`).join('')}
+   <p style="margin-top:16px"><a class="btn" href="portafoglio/">Apri il portafoglio completo</a></p>
+   <p class="meta">Aggiornato: ${esc(D.aggiornato)}. Segnali tecnici a scopo informativo, non sono consulenza finanziaria.</p>`;
+}
+
+/* Progetto Casita: riassunto in Mariposa, la dashboard completa è in progetto-casa/ */
+async function loadPG(){
+  try{const {w}=await DATI.leggi('progetto-casa/dati.json');
+    if(w.seed){PGstato='attiva'}else{PG=await decifraJ(w,PWC);PGstato='ok'}}catch(e){PGstato='errore'}
+  if(cur==='casa'&&tab==='progetto')panel()}
+function pg(){
+  if(PGstato!=='ok')return `<h3>Progetto Casita</h3><p class="meta">${PGstato==='attiva'?'I dati del Gantt sono pronti: aprilo una volta con il codice di attivazione e da lì in poi basta la password della casa.':PGstato==='carico'?'Caricamento…':'Non riesco a leggere il progetto adesso.'}</p><p><a class="btn" href="progetto-casa/">Apri Progetto Casita</a></p>`;
+  const T=PC.totali(PG),p=T.pag/T.tot*100,pr=T.prossime.slice(0,3),eu0=n=>nf(Math.round(n),0)+' €';
+  return `<p class="meta" style="margin:0">Costo previsto, arredo compreso</p><div class="hero">${eu0(T.tot)}</div>
+   <div class="meter"><i style="width:${p.toFixed(1)}%"></i></div><p class="meta">${eu0(T.pag)} pagati (${nf(p,0)}%) · ${eu0(T.daPagare)} da pagare</p>
+   <div class="tiles">
+    <a class="tile" href="progetto-casa/#/pagamenti/entrate"><small>Fondi disponibili</small><b class="${T.disponibili>=0?'up':'dn'}">${eu0(T.disponibili)}</b><span>su ${eu0(T.entrate)} ricevuti</span></a>
+    <a class="tile" href="progetto-casa/#/fasi"><small>Fasi</small><b>${T.fatte} di ${PG.fasi.length}</b><span>fatte · ${T.inCorso} in corso</span></a>
+    <a class="tile" href="progetto-casa/#/pagamenti"><small>Data passata</small><b>${T.passate.length} rate</b><span>da segnare o riprogrammare</span></a>
+    <a class="tile" href="progetto-casa/#/documenti"><small>Documenti</small><b>${T.docOk} di ${PG.documenti.length}</b><span>a posto</span></a>
+   </div>
+   <h3>Prossimi pagamenti</h3>${pr.length?pr.map(r=>`<a class="tit" href="progetto-casa/#/f/${r.fase}"><span><b>${esc(T.nomeFase(r.fase))}</b><br><small>${esc(r.voce)} · ${esc(fmtD(r.data))}</small></span><span class="r"><b>${nf(r.importo)} €</b></span></a>`).join(''):'<p class="empty">Nessuna rata in calendario.</p>'}
+   <h3>Fasi</h3>${PG.fasi.map(f=>{const c=PC.fase(PG,f),q=c.tot?c.pag/c.tot*100:0;return `<a class="brow" href="progetto-casa/#/f/${f.id}"><span>${esc(f.nome)}</span><span class="bar"><i style="width:${q.toFixed(1)}%"></i></span><span>${f.stato==='fatta'?'fatta':nf(q,0)+'%'}</span></a>`}).join('')}
+   <p class="meta">La percentuale è la parte già pagata di ogni fase.</p>
+   <p style="margin-top:16px"><a class="btn" href="progetto-casa/">Apri la dashboard completa</a></p>`;
+}
+
+function body(){
+  const o=obj(),n=cur==='casa'?'':esc(o.name);
+  switch(tab){
+    case 'profilo':return `<h3>Umore</h3><div class="chips">${MOODS.map(([m,c])=>`<button class="chip" data-act="mood" data-v="${m}" aria-pressed="${o.mood===m}"><i style="background:${c}"></i>${m}</button>`).join('')}</div>
+      <h3>A cosa sto pensando</h3><input class="fld" data-f="status" value="${esc(o.status)}" placeholder="Una frase per oggi…" maxlength="120">
+      <h3>Tutto su ${n}</h3>${kv(o.profile,'profile','Scrivi qui…')}`;
+    case 'portafoglio':return pf();
+    case 'progetto':return pg();
+    case 'obiettivi':return `<h3>Obiettivi</h3>${check(o.goals,'goals','Nuovo obiettivo, es. Correre 10 km','Ancora nessun obiettivo.','raggiunti')}`;
+    case 'desideri':return `<h3>Lista dei desideri</h3><p class="meta">Spunta quando un desiderio si avvera o arriva come regalo.</p>${check(o.wishes,'wishes','Cosa ti piacerebbe?','La lista dei desideri è vuota.','avverati')}`;
+    case 'diario':return `<h3>Diario</h3>${diary(o.diary,'diary','Com\'è andata oggi?','Il diario è ancora bianco.')}`;
+    case 'stile':return `<div class="sw-wrap"><h3>Maglietta</h3>${swatch('shirt',['#4a6b8a','#a85d6c','#6f8f6a','#a8784e','#c9a24a','#7c86a8','#1e2823','#eeece6'],o.shirt)}
+      <h3>Capelli</h3>${swatch('hair',['#1f1612','#3a2618','#6b3a1f','#a0612e','#d9a84e','#9a9a9a'],o.hair)}
+      <h3>Pelle</h3>${swatch('skin',['#f6d3b8','#f1c7a5','#d9a07a','#a86f4c','#6e4630'],o.skin)}
+      <h3>Pantaloni</h3>${swatch('pants',['#2f3445','#4a5d7e','#6b4e3d','#e8e1d6','#2e5d4b'],o.pants)}
+      <h3>Taglio</h3><div class="chips">${[['short','Corti'],['long','Lunghi']].map(([v,l])=>`<button class="chip" data-act="sty" data-k="style" data-v="${v}" aria-pressed="${o.style===v}">${l}</button>`).join('')}</div></div>`;
+    case 'piani':return `<h3>Piani insieme</h3>${check(o.plans,'plans','Viaggi, cene, progetti…','Nessun piano ancora. Cosa volete fare insieme?','fatti')}`;
+    case 'ricordi':return `<h3>Ricordi</h3>${diary(o.memories,'memories','Un momento da non dimenticare…','Qui finiranno i vostri ricordi più belli.')}`;
+    case 'note':return reminders(o.notes);
+    case 'spesa':return shop(o.shopping);
+    case 'date':return `<h3>Date importanti</h3>${kv(o.dates,'dates','Data o dettaglio')}`;
+  }return ''}
+
+function panel(){
+  const p=$('panel'),o=obj(),c=color(),ed=canEdit();
+  if(!tabsFor(cur).some(x=>x[0]===tab))tab=tabsFor(cur)[0][0];
+  p.style.setProperty('--c',c);
+  $('pav').style.background=c;
+  $('pav').textContent=cur==='casa'?'🦋':((o.name||'?')[0]||'?').toUpperCase();
+  const pn=$('pname');if(document.activeElement!==pn)pn.value=cur==='casa'?'Mariposa':o.name;
+  pn.readOnly=cur==='casa'||!ed;
+  $('psub').textContent=cur==='casa'?'Il vostro salotto: tutto quello che condividete':(o.status||o.mood);
+  $('tabs').innerHTML=tabsFor(cur).map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
+  const b=$('pbody'),sc=b.scrollTop;
+  b.classList.toggle('ro',!ed);
+  b.innerHTML=(ed||tab==='portafoglio'?'':`<p class="ro-note">Stai guardando lo spazio di ${esc(o.name)}: solo ${esc(o.name)} può modificarlo.</p>`)+body();
+  if(!ed)b.querySelectorAll('input,textarea,button[data-act]').forEach(x=>x.disabled=true);
+  b.scrollTop=sc;
+}
+function open(who,t){
+  cur=who;const ts=tabsFor(who);tab=ts.some(x=>x[0]===t)?t:ts[0][0];
+  $('panel').hidden=false;$('veil').hidden=false;panel();
+  const h=who+'-'+tab;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);
+}
+function close(){cur=null;$('panel').hidden=true;$('veil').hidden=true;history.replaceState(null,'',location.pathname+location.search);refresh()}
+function route(){const [w,t]=location.hash.slice(1).split('-');if(['io','jessica','casa'].includes(w))open(w,t);else if(cur)close()}
+function commit(re=true){const k=cur==='casa'?'shared':cur;scene();doors();if(re&&cur)panel();schedule(k)}
+
+/* ---------- eventi ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-who]');if(t&&!t.closest('#panel')&&$('gate').hidden)open(t.dataset.who)});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&cur)close();
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('sim')){e.preventDefault();open(e.target.dataset.who)}});
+$('veil').onclick=close;$('pclose').onclick=close;
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;history.replaceState(null,'','#'+cur+'-'+tab);$('pbody').scrollTop=0;panel()}};
+$('pname').onchange=e=>{if(cur&&cur!=='casa'&&canEdit()){obj().name=e.target.value.trim()||obj().name;commit()}};
+const pb=$('pbody');
+pb.addEventListener('click',e=>{
+  if(!canEdit())return;const b=e.target.closest('[data-act]');if(!b)return;const o=obj(),a=b.dataset.act;
+  if(a==='del')o[b.dataset.l].splice(+b.dataset.i,1);
+  else if(a==='tog')o[b.dataset.l][+b.dataset.i].done=b.checked;
+  else if(a==='mood')o.mood=b.dataset.v;
+  else if(a==='sty')o[b.dataset.k]=b.dataset.v;
+  else if(a==='tog1')o[b.dataset.l][+b.dataset.i].done=true;
+  else if(a==='clearShop')o.shopping=o.shopping.filter(x=>!x.done);
+  else return;
+  commit();
+});
+pb.addEventListener('change',e=>{
+  if(!canEdit())return;const f=e.target.dataset.f;if(!f)return;const o=obj();
+  if(f==='status'){o.status=e.target.value;$('psub').textContent=o.status||o.mood}
+  else{const r=o[e.target.dataset.l][+e.target.dataset.i];if(r)r[f]=e.target.value}
+  commit(false);
+});
+pb.addEventListener('submit',e=>{
+  e.preventDefault();if(!canEdit())return;const f=e.target,o=obj(),l=o[f.dataset.l],t=(f.t.value||'').trim();if(!t)return;
+  if(f.dataset.kind==='rem')l.push({id:uid(),t,d:f.d.value||'',h:f.h.value||'',done:false});
+  else if(f.dataset.kind==='shop'){l.push({id:uid(),t,q:(f.q.value||'').trim(),c:f.c.value,done:false});lsSet('casa_cat',f.c.value)}
+  else if(f.dataset.kind==='kv')l.push({k:t,v:''});
+  else if(f.dataset.kind==='diary')l.push({id:uid(),d:f.d.value||today(),t});
+  else l.push({id:uid(),t,done:false});
+  commit();
+  const x=pb.querySelector(`form[data-l="${f.dataset.l}"] [name=t]`);if(x)x.focus();
+});
+window.addEventListener('hashchange',route);
+
+/* ---------- ingresso: collegamento, password, chi sei ---------- */
+const gate=$('gate');
+function showGate(html,bind){gate.hidden=false;gate.innerHTML=`<div class="box">${html}</div>`;bind&&bind()}
+function linkScreen(msg,back){
+  const ri=repoInfo();
+  showGate(`<h2>Collegamento</h2><p>${msg||'Serve per salvare le modifiche della casa su GitHub. È lo stesso collegamento del portafoglio: se lo hai già fatto lì su questo telefono, è già a posto.'}</p>
+   <div class="two"><div><label for="g_o">Proprietario</label><input class="fld" id="g_o" value="${esc(ri.owner)}" autocapitalize="none"></div><div><label for="g_r">Repository</label><input class="fld" id="g_r" value="${esc(ri.repo)}" autocapitalize="none"></div></div>
+   <label for="g_t">Token GitHub</label><input class="fld" id="g_t" type="password" placeholder="${hasTok()?'•••••••• (già salvato)':'incolla qui il token'}" autocapitalize="none" autocomplete="off">
+   <button class="btn" id="g_ok">Salva</button>${back?'<button class="btn sec" id="g_back">Indietro</button>':''}
+   <details><summary>Come si crea il token?</summary><ol><li>Su github.com: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li><li>Repository access: Only select repositories → ${esc(ri.repo||'Home')} e ${esc(DATI.PRIV)} (la cassaforte privata dei dati).</li><li>Permissions → Contents: Read and write.</li><li>Scadenza: un anno al massimo. Genera, copia e incolla qui. Resta solo su questo telefono.</li></ol></details>`,()=>{
+    $('g_ok').onclick=()=>{const t=$('g_t').value.trim();if(t)lsSet('gh_token',t);lsSet('gh_repo',JSON.stringify({owner:$('g_o').value.trim(),repo:$('g_r').value.trim()}));start()};
+    if(back)$('g_back').onclick=()=>{gate.hidden=true}});
+}
+function pwScreen(w,err){
+  const nuovo=!w;
+  showGate(`<h2>${nuovo?'Crea la password della casa':'La porta è chiusa'}</h2>
+   <p>${nuovo?'Scegline una diversa da quella del portafoglio e dalla anche a Jessica: serve a entrambi per entrare. I dati della casa restano cifrati su GitHub.':'Inserisci la password della casa. Resta salvata su questo telefono.'}</p>
+   ${err?`<p class="err">${esc(err)}</p>`:''}
+   <label for="g_p">Password della casa</label><input class="fld" id="g_p" type="password" autocomplete="${nuovo?'new-password':'current-password'}" autocapitalize="none">
+   ${nuovo?'<label for="g_p2">Ripetila</label><input class="fld" id="g_p2" type="password" autocomplete="new-password" autocapitalize="none">':''}
+   <button class="btn" id="g_ok">${nuovo?'Crea':'Entra'}</button>`,()=>{
+    const go=async()=>{const p=$('g_p').value;if(!p)return;
+      if(nuovo){if(p!==$('g_p2').value)return pwScreen(w,'Le due password non coincidono.');
+        if(p.length<12)return pwScreen(w,'Usane una di almeno 12 caratteri: meglio una frase di 4 parole.');
+        document.activeElement.blur();PWC=p;lsSet('pw_casa',p);S=norm(JSON.parse(lsGet('casa_cache')||'null'));dirty.add('io');dirty.add('jessica');dirty.add('shared');await save();return afterOpen()}
+      $('g_ok').disabled=true;
+      try{S=norm(await decifraJ(w,p));PWC=p;lsSet('pw_casa',p);afterOpen()}catch(e){pwScreen(w,'Password errata.')}};
+    $('g_ok').onclick=go;gate.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')go()}))});
+}
+function whoScreen(){
+  showGate(`<h2>Chi sei?</h2><p>Così la casa sa quale spazio puoi modificare da questo telefono. Puoi cambiarlo quando vuoi.</p>
+   <div class="pick">${['io','jessica'].map(k=>{const p=S.people[k];return `<button data-me="${k}"><span class="av" style="background:${p.shirt};width:56px;height:56px;font-size:24px">${esc((p.name||'?')[0].toUpperCase())}</span>${esc(p.name)}</button>`}).join('')}</div>`,()=>{
+    gate.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{ME=b.dataset.me;lsSet('casa_io',ME);gate.hidden=true;draw();route()})});
+}
+function afterOpen(){lsSet('casa_cache',JSON.stringify(S));loadPG();stato(hasTok()?'Salvato':'Solo lettura: manca il collegamento');draw();if(!ME)return whoScreen();gate.hidden=true;route()}
+async function loadPF(){
+  const pw=lsGet('pw_portafoglio');
+  try{let d=(await DATI.leggi('portafoglio/dati.json')).w;
+    if(d.ct){if(!pw)return;d=await decifraJ(d,pw)}PF=d;if(cur)panel()}catch(e){}
+}
+async function start(){
+  gate.hidden=false;
+  let r;
+  try{r=await leggiCasa()}
+  catch(e){
+    if(e.message==='token')return linkScreen('Il token salvato non funziona più, oppure non può leggere il repository privato Casita: incollane uno nuovo.');
+    if(e.message==='serve-token')return linkScreen('I dati della casa ora sono in un repository privato: per entrare da questo telefono serve il collegamento a GitHub.');
+    const c=lsGet('casa_cache');if(c&&lsGet('pw_casa')){S=norm(JSON.parse(c));PWC=lsGet('pw_casa');stato('Senza rete: vedi l\'ultima copia');return afterOpen()}
+    return showGate('<h2>La Casita</h2><p>Non riesco a raggiungere la casa. Controlla la connessione e riapri l\'app.</p>');
+  }
+  if(!r.w){if(!hasTok())return linkScreen('Prima volta qui: collega la casa a GitHub per poterla creare.');return pwScreen(null)}
+  const saved=lsGet('pw_casa');
+  if(saved){try{S=norm(await decifraJ(r.w,saved));PWC=saved;return afterOpen()}catch(e){lsSet('pw_casa',null)}}
+  pwScreen(r.w);
+}
+$('bWho').onclick=whoScreen;
+$('bLink').onclick=()=>linkScreen('',true);
+/* cambio password della casa: ricifra casa e Progetto Casita con la nuova (vale per Peppe e Jessica) */
+function cambiaPwScreen(err){
+  showGate(`<h2>Cambia la password della casa</h2><p>Vale per tutti e due: dopo il cambio, Jessica la dovrà inserire una volta sul suo telefono. Usa una frase di almeno 12 caratteri, per esempio quattro parole che ricordate solo voi.</p>${err?`<p class="err">${esc(err)}</p>`:''}
+   <label for="g_a">Password attuale</label><input class="fld" id="g_a" type="password" autocomplete="current-password" autocapitalize="none">
+   <label for="g_n">Nuova password</label><input class="fld" id="g_n" type="password" autocomplete="new-password" autocapitalize="none">
+   <label for="g_n2">Ripetila</label><input class="fld" id="g_n2" type="password" autocomplete="new-password" autocapitalize="none">
+   <button class="btn" id="g_ok">Cambia password</button><button class="btn sec" id="g_back">Annulla</button>`,()=>{
+    $('g_back').onclick=()=>{gate.hidden=true};
+    $('g_ok').onclick=async()=>{const a=$('g_a').value,n=$('g_n').value;
+      if(a!==PWC)return cambiaPwScreen('La password attuale non è giusta.');
+      if(n.length<12)return cambiaPwScreen('La nuova deve avere almeno 12 caratteri.');
+      if(n!==$('g_n2').value)return cambiaPwScreen('Le due password nuove non coincidono.');
+      if(!hasTok())return cambiaPwScreen('Serve il collegamento a GitHub su questo telefono.');
+      if(saving||dirty.size)return cambiaPwScreen('Sto ancora salvando delle modifiche: riprova tra qualche secondo.');
+      $('g_ok').disabled=true;$('g_ok').textContent='Cambio in corso…';
+      try{
+        for(const f of ['progetto-casa/dati.json','casa.json']){
+          const r=await DATI.leggi(f);if(!r.w||r.w.seed)continue;
+          let o;try{o=await decifraJ(r.w,PWC)}catch(e){await decifraJ(r.w,n);continue} /* già con la nuova */
+          await DATI.scrivi(f,await cifraJ(o,n),r.sha,r.dove,'Cambio password della casa');
+        }
+        PWC=n;lsSet('pw_casa',n);gate.hidden=true;stato('Password della casa cambiata');
+      }catch(e){cambiaPwScreen('Non sono riuscito a cambiarla ('+e.message+'). Riprova.')}};
+  });
+}
+$('bPw').onclick=()=>cambiaPwScreen();
+
+scene();doors();loadPF();start();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
