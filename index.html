@@ -138,6 +138,30 @@ textarea.fld{min-height:90px;resize:vertical}
 .ck .done span{text-decoration:line-through;color:var(--mute)}
 .ck .when{display:block;font-size:13px;color:var(--mute);font-weight:700}
 .ck .late .when{color:var(--loss)}
+.seg2{display:flex;background:var(--line);border-radius:12px;padding:3px;margin-bottom:14px}
+.seg2 button{flex:1;border:0;background:none;border-radius:10px;padding:9px 6px;min-height:40px;font-weight:700;cursor:pointer;color:var(--mute)}
+.seg2 button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.okmsg{background:var(--line);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.rcard{position:relative;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 12px 14px;cursor:pointer;min-height:92px;display:flex;flex-direction:column;gap:4px;border-top:4px solid var(--c)}
+.rcard b{font:600 16px Outfit,Manrope,sans-serif;line-height:1.2}
+.rcard small{color:var(--mute);font-size:13px}
+.rsrc{align-self:flex-start;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;background:var(--line);color:var(--ink);margin-top:auto}
+.rimp{margin-bottom:6px}
+.rback{border:0;background:none;color:var(--mute);font-weight:700;padding:8px 0;min-height:40px;cursor:pointer}
+.rtit{font-size:24px!important;margin:4px 0 6px!important}
+.porz{display:flex;align-items:center;gap:12px;margin:10px 0}
+.porz span{color:var(--mute);font-size:14px;font-weight:700}
+.porz b{font:600 20px Outfit,Manrope,sans-serif;min-width:1.5em;text-align:center}
+.rsteps{padding-left:22px;margin:0}
+.rsteps li{padding:6px 0 10px;border-bottom:1px solid var(--line)}
+.ract{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.cbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 18px}
+.cbar i{display:block;height:100%;background:var(--c)}
+.cstep{font:500 clamp(21px,5.5vw,26px)/1.35 Outfit,Manrope,sans-serif;margin:0 0 20px}
+.ctimer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.ctimer b{font:600 40px Outfit,Manrope,sans-serif;font-variant-numeric:tabular-nums;min-width:3.2em}
+.cnav{display:grid;grid-template-columns:1fr 2fr;gap:10px}
 .ck .qty{font-size:13px;color:var(--mute);font-weight:700;white-space:nowrap}
 select.fld{appearance:auto}
 .meta{font-size:13px;color:var(--mute);margin:0 0 8px}
@@ -233,7 +257,7 @@ const moodC=m=>(MOODS.find(x=>x[0]===m)||MOODS[0])[1];
 const person=(name,shirt,hair,style)=>({name,shirt,pants:'#2f3445',hair,skin:'#f1c7a5',style,mood:'Felice',status:'',
   profile:['Compleanno','Colore preferito','Piatto preferito','Film o serie del cuore','Canzone del momento','Sogno nel cassetto'].map(k=>({k,v:''})),goals:[],wishes:[],diary:[],notes:[]});
 const DEF={people:{io:person('Peppe','#4a6b8a','#3a2618','short'),jessica:person('Jessica','#a85d6c','#6b3a1f','long')},
-  shared:{sicurezza:{pw:''},shopping:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
+  shared:{sicurezza:{pw:''},shopping:[],recipes:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function norm(s){s=s||clone(DEF);s.people=s.people||{};
   for(const k of ['io','jessica'])s.people[k]=Object.assign(clone(DEF.people[k]),s.people[k]||{});
@@ -271,7 +295,9 @@ async function save(){
 }
 async function refresh(){
   if(dirty.size||saving||!PWC)return;
-  try{const {w}=await leggiCasa();if(w){S=norm(await decifraJ(w,PWC));lsSet('casa_cache',JSON.stringify(S));draw()}}catch(e){}
+  try{const {w}=await leggiCasa();if(w){const n=norm(await decifraJ(w,PWC));
+    /* se nel frattempo è stato modificato qualcosa qui, non sovrascriverlo con la copia remota */
+    if(dirty.size||saving)return;S=n;lsSet('casa_cache',JSON.stringify(S));draw()}}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();loadPF()}});
 setInterval(()=>{if(!document.hidden&&!cur)refresh()},60000);
@@ -534,6 +560,117 @@ function pg(){
    <p style="margin-top:16px"><a class="btn" href="progetto-casa/">Apri la dashboard completa</a></p>`;
 }
 
+/* ---------- ricette (nella Spesa di Mariposa) ---------- */
+/* Ricette suggerite: stanno nell'app, non nei dati. "Salva tra le nostre" ne fa una copia. */
+const SUG=[
+ {id:'s-zucchine',t:'Zucchine al grana in friggitrice ad aria',porz:2,min:20,tag:'Contorno',ingr:[{n:'Zucchine',q:2,u:''},{n:'Grana grattugiato',q:40,u:'g'},{n:'Pangrattato',q:2,u:'cucchiai'},{n:'Olio extravergine',q:1,u:'cucchiaio'},{n:'Sale',q:null,u:'q.b.'},{n:'Pepe',q:null,u:'q.b.'}],
+  passi:[{t:'Lava le zucchine, togli le estremità e tagliale a bastoncini o a rondelle di mezzo centimetro.',min:0},{t:'In una ciotola condiscile con olio, sale e pepe e mescola bene.',min:0},{t:'Aggiungi grana e pangrattato e mescola finché le zucchine sono ricoperte in modo uniforme.',min:0},{t:'Mettile nel cestello in un solo strato e cuoci a 190 °C.',min:7},{t:'Scuoti il cestello o girale, poi continua finché sono dorate e croccanti.',min:6}]},
+ {id:'s-pomodoro',t:'Spaghetti al pomodoro e basilico',porz:2,min:20,tag:'Primo',ingr:[{n:'Spaghetti',q:180,u:'g'},{n:'Passata di pomodoro',q:300,u:'g'},{n:'Aglio',q:1,u:'spicchio'},{n:'Olio extravergine',q:2,u:'cucchiai'},{n:'Basilico',q:6,u:'foglie'},{n:'Sale',q:null,u:'q.b.'}],
+  passi:[{t:'Metti sul fuoco una pentola d\'acqua per la pasta.',min:0},{t:'In padella scalda l\'olio con lo spicchio d\'aglio schiacciato per un paio di minuti, senza farlo bruciare.',min:2},{t:'Togli l\'aglio, aggiungi la passata e un pizzico di sale e lascia sobbollire.',min:12},{t:'Quando l\'acqua bolle salala e butta gli spaghetti; cuocili un minuto meno del tempo indicato.',min:9},{t:'Scolali tenendo un mestolo d\'acqua di cottura, saltali nel sugo con un po\' d\'acqua e il basilico spezzato a mano.',min:1}]},
+ {id:'s-pollo-limone',t:'Pollo al limone',porz:2,min:25,tag:'Secondo',ingr:[{n:'Petto di pollo a fette',q:300,u:'g'},{n:'Limone',q:1,u:''},{n:'Farina',q:2,u:'cucchiai'},{n:'Burro',q:20,u:'g'},{n:'Olio extravergine',q:1,u:'cucchiaio'},{n:'Prezzemolo',q:null,u:'q.b.'},{n:'Sale',q:null,u:'q.b.'}],
+  passi:[{t:'Batti leggermente le fette di pollo e infarinale, scuotendo via la farina in eccesso.',min:0},{t:'Scalda olio e burro in padella e rosola le fette a fuoco medio-alto da un lato.',min:3},{t:'Girale, sala e cuoci dall\'altro lato.',min:3},{t:'Versa il succo del limone con due cucchiai d\'acqua e lascia addensare il fondo, girando le fette.',min:3},{t:'Spegni, aggiungi prezzemolo tritato e servi subito con la salsina.',min:0}]},
+ {id:'s-frittata',t:'Frittata di patate e cipolla',porz:2,min:30,tag:'Secondo',ingr:[{n:'Uova',q:4,u:''},{n:'Patate',q:2,u:''},{n:'Cipolla',q:1,u:''},{n:'Grana grattugiato',q:30,u:'g'},{n:'Olio extravergine',q:2,u:'cucchiai'},{n:'Sale',q:null,u:'q.b.'}],
+  passi:[{t:'Sbuccia le patate e tagliale a fettine sottili; affetta la cipolla.',min:0},{t:'In una padella antiaderente cuoci patate e cipolla con l\'olio, coperte, mescolando ogni tanto finché sono morbide.',min:12},{t:'Sbatti le uova con grana e sale e versale sulle verdure.',min:0},{t:'Cuoci a fuoco basso con il coperchio finché la parte sopra è quasi rappresa.',min:8},{t:'Girala aiutandoti con il coperchio e cuoci ancora dall\'altro lato.',min:3}]},
+ {id:'s-salmone',t:'Salmone al forno con patate',porz:2,min:40,tag:'Secondo',ingr:[{n:'Tranci di salmone',q:2,u:''},{n:'Patate',q:400,u:'g'},{n:'Limone',q:1,u:''},{n:'Rosmarino',q:2,u:'rametti'},{n:'Olio extravergine',q:2,u:'cucchiai'},{n:'Sale',q:null,u:'q.b.'}],
+  passi:[{t:'Accendi il forno a 200 °C.',min:0},{t:'Taglia le patate a spicchi, condiscile con olio, sale e rosmarino in una teglia.',min:0},{t:'Inforna le patate da sole.',min:20},{t:'Aggiungi i tranci di salmone con sale, un filo d\'olio e fettine di limone.',min:0},{t:'Rimetti in forno finché il salmone è cotto ma ancora morbido.',min:13}]},
+ {id:'s-risotto-zucca',t:'Risotto alla zucca',porz:2,min:35,tag:'Primo',ingr:[{n:'Riso Carnaroli',q:160,u:'g'},{n:'Zucca pulita',q:300,u:'g'},{n:'Cipolla',q:0.5,u:''},{n:'Brodo vegetale',q:800,u:'ml'},{n:'Burro',q:20,u:'g'},{n:'Grana grattugiato',q:30,u:'g'},{n:'Olio extravergine',q:1,u:'cucchiaio'}],
+  passi:[{t:'Scalda il brodo e tienilo caldo. Taglia la zucca a cubetti e trita la cipolla.',min:0},{t:'Soffriggi la cipolla nell\'olio, aggiungi la zucca e due mestoli di brodo e cuoci finché si ammorbidisce.',min:10},{t:'Aggiungi il riso e tostalo un paio di minuti mescolando.',min:2},{t:'Porta a cottura aggiungendo un mestolo di brodo alla volta, quando il precedente è assorbito.',min:16},{t:'Spegni, manteca con burro e grana, copri e lascia riposare un minuto.',min:1}]},
+ {id:'s-ceci-tonno',t:'Insalata di ceci, tonno e pomodorini',porz:2,min:10,tag:'Piatto veloce',ingr:[{n:'Ceci cotti',q:240,u:'g'},{n:'Tonno sott\'olio',q:160,u:'g'},{n:'Pomodorini',q:200,u:'g'},{n:'Cipolla rossa',q:0.5,u:''},{n:'Olio extravergine',q:2,u:'cucchiai'},{n:'Limone',q:0.5,u:''},{n:'Sale',q:null,u:'q.b.'}],
+  passi:[{t:'Sciacqua e scola i ceci.',min:0},{t:'Taglia i pomodorini a metà e la cipolla rossa a fettine sottili.',min:0},{t:'Unisci tutto in una ciotola con il tonno sgocciolato.',min:0},{t:'Condisci con olio, succo di limone e sale e lascia insaporire qualche minuto prima di servire.',min:5}]}
+];
+let spView=lsGet('casa_spv')||'lista',recOpen=null,recPorz=null,recHave={},recImp=false,recDel=false,cook=null,cookT=null,wake=null;
+const recAll=()=>[...(S.shared.recipes||[]),...SUG.filter(s=>!(S.shared.recipes||[]).some(r=>r.t.toLowerCase()===s.t.toLowerCase()))];
+const recById=id=>recAll().find(r=>r.id===id);
+const isSug=r=>r&&r.id.startsWith('s-');
+function fmtQ(q,u,f){if(q==null||q==='')return u||'q.b.';let v=q*f;v=v>=10?Math.round(v):Math.round(v*4)/4;const PL={cucchiaio:'cucchiai',cucchiaino:'cucchiaini',spicchio:'spicchi',rametto:'rametti',foglia:'foglie',fetta:'fette',bicchiere:'bicchieri',tazza:'tazze',pizzico:'pizzichi',confezione:'confezioni',barattolo:'barattoli',scatoletta:'scatolette',mazzetto:'mazzetti'};
+  if(v>1&&PL[u])u=PL[u];return String(v).replace('.',',')+(u?' '+u:'')}
+function catOf(n){n=n.toLowerCase();const m=[['Frutta e verdura',/zucchin|zucca|pomodor|cipoll|aglio|patat|carot|insalat|limon|arancia|mel[ae]|banan|basilic|prezzemol|rosmarin|spinac|melanzan|peperon|funghi|sedano|lattug|rucola|avocado|zenzero|erbe/],
+  ['Carne e pesce',/pollo|manzo|maiale|vitello|tacchino|salmone|tonno fresco|gamber|pesce|merluzzo|carne|macinat|salsicc|prosciutt|pancett|speck|bresaola/],
+  ['Latte e frigo',/latte|burro|panna|yogurt|uov|mozzarell|grana|parmigian|ricott|formagg|pecorino|stracchino|mascarpone|feta/],
+  ['Surgelati',/surgelat|piselli/],['Bevande',/vino|birra|acqua minerale|succo/],
+  ['Pane e dispensa',/pasta|spaghett|penne|riso|farina|pane|pangrattat|olio|sale|pepe|zucchero|lievito|ceci|fagiol|lenticch|passata|pelati|tonno|brodo|aceto|spezie|curry|paprika|origano|miele|cacao|biscott/]];
+  for(const [c,re] of m)if(re.test(n))return c;return 'Altro'}
+function normRec(r){if(!r||typeof r!=='object')return null;const s=(v,n)=>String(v??'').slice(0,n).trim(),num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)&&x>0?x:null};
+  const t=s(r.t||r.titolo||r.title,120);if(!t)return null;
+  const ingr=(Array.isArray(r.ingr||r.ingredienti)?(r.ingr||r.ingredienti):[]).slice(0,60).map(i=>Array.isArray(i)?{n:s(i[0],80),q:num(i[1]),u:s(i[2],20)}:typeof i==='string'?{n:s(i,80),q:null,u:''}:{n:s(i.n||i.nome,80),q:num(i.q??i.quantita),u:s(i.u||i.unita,20)}).filter(i=>i.n);
+  const passi=(Array.isArray(r.passi||r.steps)?(r.passi||r.steps):[]).slice(0,40).map(p=>Array.isArray(p)?{t:s(p[0],600),min:Math.min(600,Math.max(0,Math.round(num(p[1])||0)))}:typeof p==='string'?{t:s(p,600),min:0}:{t:s(p.t||p.testo,600),min:Math.min(600,Math.max(0,Math.round(num(p.min)||0)))}).filter(p=>p.t);
+  return {id:'r-'+uid(),t,porz:Math.min(20,Math.max(1,Math.round(num(r.porz||r.porzioni)||2))),min:Math.round(num(r.min||r.minuti)||0),tag:s(r.tag,30),ingr,passi,note:s(r.note,600),src:'claude',d:today()}}
+function decRec(txt){txt=String(txt||'').trim();const k=txt.indexOf('ricetta=');if(k>=0)txt=txt.slice(k+8).split(/[&\s]/)[0];
+  if(txt.startsWith('{'))try{return normRec(JSON.parse(txt))}catch(e){return null}
+  try{const b=txt.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(b+'='.repeat((4-b.length%4)%4));return normRec(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))))}catch(e){}
+  try{return normRec(JSON.parse(decodeURIComponent(txt)))}catch(e){return null}}
+function addRec(r,quiet){S.shared.recipes=S.shared.recipes||[];const g=S.shared.recipes.find(x=>x.t.toLowerCase()===r.t.toLowerCase());
+  if(g){Object.assign(g,r,{id:g.id})}else S.shared.recipes.unshift(r);
+  spView='ricette';lsSet('casa_spv',spView);recOpen=(g||r).id;recPorz=null;recHave={};recImp=false;schedule('shared');return (g||r).id}
+const recCard=r=>`<button class="rcard" data-act="recopen" data-id="${esc(r.id)}"><b>${esc(r.t)}</b><small>${[r.tag,r.min?r.min+' min':'',r.porz+(r.porz===1?' persona':' persone')].filter(Boolean).map(esc).join(' · ')}</small>${r.src==='claude'?'<span class="rsrc">da Claude</span>':''}</button>`;
+function ricette(){
+  if(cook)return cookView();
+  const r=recOpen&&recById(recOpen);if(r)return recView(r);
+  const nostre=S.shared.recipes||[],sug=recAll().filter(isSug);
+  return `<div class="rimp">${recImp?`<form class="add" data-kind="recimp"><textarea class="fld" name="t" required style="flex:1 1 100%" placeholder="Incolla qui il link o il testo della ricetta che ti ha dato Claude"></textarea><button class="btn">Aggiungi ricetta</button><button type="button" class="btn sec" data-act="recimp">Annulla</button></form>`
+     :`<button class="btn sec" data-act="recimp">Incolla una ricetta da Claude</button>`}</div>
+    <h3>Le nostre ricette</h3>${nostre.length?`<div class="rgrid">${nostre.map(recCard).join('')}</div>`:`<p class="empty">Ancora nessuna. Salva una suggerita, oppure chiedi una ricetta a Claude e tocca il link che ti dà: finisce qui da sola.</p>`}
+    ${sug.length?`<h3>Suggerite</h3><div class="rgrid">${sug.map(recCard).join('')}</div>`:''}`;
+}
+function recView(r){
+  const p=recPorz||r.porz,f=p/r.porz,manca=r.ingr.filter((x,i)=>!recHave[i]).length;
+  return `<button class="rback" data-act="recback">← Ricette</button>
+    <h3 class="rtit">${esc(r.t)}</h3><p class="meta">${[r.tag,r.min?'circa '+r.min+' min':'',r.src==='claude'?'aggiunta da Claude':isSug(r)?'suggerita':''].filter(Boolean).map(esc).join(' · ')}</p>
+    <div class="porz"><span>Persone</span><button class="ib" data-act="porz" data-v="-1" aria-label="Una persona in meno">−</button><b>${p}</b><button class="ib" data-act="porz" data-v="1" aria-label="Una persona in più">+</button></div>
+    <h3>Ingredienti</h3><p class="meta">Spunta quello che hai già in casa.</p>
+    <ul class="ck">${r.ingr.map((x,i)=>`<li class="${recHave[i]?'done':''}"><label><input type="checkbox" data-act="have" data-i="${i}" ${recHave[i]?'checked':''}><span>${esc(x.n)} <small class="qty">${esc(fmtQ(x.q,x.u,f))}</small></span></label></li>`).join('')}</ul>
+    <p style="margin-top:12px"><button class="btn" data-act="rec2shop" ${manca?'':'disabled'}>Aggiungi alla spesa quello che manca (${manca})</button></p>
+    <h3>Preparazione</h3><ol class="rsteps">${r.passi.map(x=>`<li>${esc(x.t)}${x.min?` <small class="qty">${x.min} min</small>`:''}</li>`).join('')}</ol>
+    ${r.note?`<p class="meta">${esc(r.note)}</p>`:''}
+    <p class="ract"><button class="btn" data-act="cookstart">Inizia a cucinare</button>
+    ${isSug(r)?`<button class="btn sec" data-act="recsave">Salva tra le nostre</button>`:`<button class="btn sec" data-act="recdel">${recDel?'Tocca di nuovo per eliminare':'Elimina ricetta'}</button>`}</p>`;
+}
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function cookView(){
+  const r=recById(cook.id);if(!r){cook=null;return ricette()}
+  const st=r.passi[cook.i],last=cook.i===r.passi.length-1,run=cookT&&cookT.i===cook.i;
+  return `<button class="rback" data-act="cookend">← Esci dalla cucina</button>
+    <p class="meta" style="margin-top:12px">${esc(r.t)} · passo ${cook.i+1} di ${r.passi.length}</p>
+    <div class="cbar"><i style="width:${((cook.i+1)/r.passi.length*100).toFixed(0)}%"></i></div>
+    <p class="cstep">${esc(st.t)}</p>
+    ${st.min?`<div class="ctimer"><b id="cookT">${run?mmss(Math.max(0,cookT.left)):mmss(st.min*60)}</b>${run?`<button class="btn sec" data-act="tstop">Ferma</button>`:`<button class="btn" data-act="tstart">Avvia timer ${st.min} min</button>`}</div>`:''}
+    <div class="cnav"><button class="btn sec" data-act="cookprev" ${cook.i?'':'disabled'}>Indietro</button><button class="btn" data-act="${last?'cookend':'cooknext'}">${last?'Fatto, buon appetito!':'Avanti'}</button></div>`;
+}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3);o.start(a.currentTime+t);o.stop(a.currentTime+t+.3)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}}
+function tStart(min){tStop();const end=Date.now()+min*60000;cookT={i:cook.i,left:min*60,h:setInterval(()=>{cookT.left=Math.round((end-Date.now())/1000);const el=document.getElementById('cookT');if(el)el.textContent=mmss(Math.max(0,cookT.left));if(cookT.left<=0){clearInterval(cookT.h);beep();if(el)el.textContent='Tempo!'}},500)}}
+function tStop(){if(cookT){clearInterval(cookT.h);cookT=null}}
+async function lock(on){try{if(on&&navigator.wakeLock&&!wake)wake=await navigator.wakeLock.request('screen');if(!on&&wake){await wake.release();wake=null}}catch(e){}}
+/* azioni delle ricette: true se gestita */
+function recAct(a,b){
+  recMsg='';
+  const r=recOpen&&recById(recOpen);
+  if(a==='spv'){spView=b.dataset.v;lsSet('casa_spv',spView);return 'ui'}
+  if(a==='recopen'){recOpen=b.dataset.id;recPorz=null;recHave={};recDel=false;$('pbody').scrollTop=0;return 'ui'}
+  if(a==='recback'){recOpen=null;recDel=false;return 'ui'}
+  if(a==='recimp'){recImp=!recImp;return 'ui'}
+  if(a==='porz'&&r){recPorz=Math.min(20,Math.max(1,(recPorz||r.porz)+(+b.dataset.v)));return 'ui'}
+  if(a==='have'){recHave[b.dataset.i]=b.checked;return 'ui'}
+  if(a==='cookstart'&&r){cook={id:r.id,i:0};lock(true);$('pbody').scrollTop=0;return 'ui'}
+  if(a==='cooknext'&&cook){cook.i++;return 'ui'}
+  if(a==='cookprev'&&cook){cook.i=Math.max(0,cook.i-1);return 'ui'}
+  if(a==='cookend'){cook=null;tStop();lock(false);return 'ui'}
+  if(a==='tstart'&&cook){const m=recById(cook.id).passi[cook.i].min;tStart(m);return 'ui'}
+  if(a==='tstop'){tStop();return 'ui'}
+  if(a==='recsave'&&r){const c=Object.assign(clone(r),{id:'r-'+uid(),src:'',d:today()});(S.shared.recipes=S.shared.recipes||[]).unshift(c);recOpen=c.id;return 'save'}
+  if(a==='recdel'&&r){if(!recDel){recDel=true;return 'ui'}S.shared.recipes=S.shared.recipes.filter(x=>x.id!==r.id);recOpen=null;recDel=false;return 'save'}
+  if(a==='rec2shop'&&r){const f=(recPorz||r.porz)/r.porz;let n=0;
+    for(const [i,x] of r.ingr.entries()){if(recHave[i])continue;const gia=S.shared.shopping.some(s=>!s.done&&s.t.toLowerCase()===x.n.toLowerCase());if(gia)continue;
+      S.shared.shopping.push({id:uid(),t:x.n,q:x.q==null?'':fmtQ(x.q,x.u,f),c:catOf(x.n),done:false,ric:r.t});n++}
+    recMsg=n?`Aggiunti ${n} ingredienti alla lista della spesa.`:'Era già tutto in lista.';return 'save'}
+  return null;
+}
+let recMsg='';
+function spesaTab(o){
+  const m=recMsg;
+  return `<div class="seg2" role="tablist"><button data-act="spv" data-v="lista" aria-selected="${spView!=='ricette'}">Lista della spesa</button><button data-act="spv" data-v="ricette" aria-selected="${spView==='ricette'}">Ricette</button></div>
+   ${m?`<p class="okmsg">${esc(m)}</p>`:''}${spView==='ricette'?ricette():shop(o.shopping)}`;
+}
+
 function body(){
   const o=obj(),n=cur==='casa'?'':esc(o.name);
   switch(tab){
@@ -553,7 +690,7 @@ function body(){
     case 'piani':return `<h3>Piani insieme</h3>${check(o.plans,'plans','Viaggi, cene, progetti…','Nessun piano ancora. Cosa volete fare insieme?','fatti')}`;
     case 'ricordi':return `<h3>Ricordi</h3>${diary(o.memories,'memories','Un momento da non dimenticare…','Qui finiranno i vostri ricordi più belli.')}`;
     case 'note':return reminders(o.notes);
-    case 'spesa':return shop(o.shopping);
+    case 'spesa':return spesaTab(o);
     case 'date':return `<h3>Date importanti</h3>${kv(o.dates,'dates','Data o dettaglio')}`;
   }return ''}
 
@@ -579,7 +716,14 @@ function open(who,t){
   const h=who+'-'+tab;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);
 }
 function close(){cur=null;$('panel').hidden=true;$('veil').hidden=true;history.replaceState(null,'',location.pathname+location.search);refresh()}
-function route(){const [w,t]=location.hash.slice(1).split('-');if(['io','jessica','casa'].includes(w))open(w,t);else if(cur)close()}
+function route(){
+  /* link "Aggiungi a La Casita" generato da Claude: #ricetta=<json in base64url> */
+  if(location.hash.startsWith('#ricetta=')){lsSet('rec_pend',location.hash.slice(1));history.replaceState(null,'','#casa-spesa')}
+  const pend=lsGet('rec_pend');
+  if(pend&&PWC&&$('gate').hidden){lsSet('rec_pend',null);const r=decRec(pend);
+    if(r){addRec(r);recMsg='Ricetta aggiunta: '+r.t}else{spView='ricette';recMsg='Non sono riuscito a leggere la ricetta del link.'}
+    open('casa','spesa');return}
+  const [w,t]=location.hash.slice(1).split('-');if(['io','jessica','casa'].includes(w))open(w,t);else if(cur)close()}
 function commit(re=true){const k=cur==='casa'?'shared':cur;scene();doors();if(re&&cur)panel();schedule(k)}
 
 /* ---------- eventi ---------- */
@@ -593,6 +737,7 @@ $('pname').onchange=e=>{if(cur&&cur!=='casa'&&canEdit()){obj().name=e.target.val
 const pb=$('pbody');
 pb.addEventListener('click',e=>{
   if(e.target.closest('[data-act=pfretry]')){PFERR='carico';panel();loadPF();return}
+  {const rb=e.target.closest('[data-act]');if(rb&&cur==='casa'){const res=recAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}}
   if(!canEdit())return;const b=e.target.closest('[data-act]');if(!b)return;const o=obj(),a=b.dataset.act;
   if(a==='del')o[b.dataset.l].splice(+b.dataset.i,1);
   else if(a==='tog')o[b.dataset.l][+b.dataset.i].done=b.checked;
@@ -611,6 +756,7 @@ pb.addEventListener('change',e=>{
 });
 pb.addEventListener('submit',async e=>{
   e.preventDefault();
+  if(e.target.dataset.kind==='recimp'){const r=decRec(e.target.t.value);if(r){addRec(r);recMsg='Ricetta aggiunta: '+r.t;commit()}else{recMsg='Non riesco a leggerla: incolla il link intero o il testo che inizia con { che ti ha dato Claude.';panel()}return}
   if(e.target.dataset.kind==='pfpw'){const pw=e.target.t.value;if(!pw||!PFRAW)return;
     try{PF=await decifraJ(PFRAW,pw);lsSet('pw_portafoglio',pw);PFERR=null}catch(x){PFERR='pwerr'}panel();return}
   if(!canEdit())return;const f=e.target,o=obj(),l=o[f.dataset.l],t=(f.t.value||'').trim();if(!t)return;
