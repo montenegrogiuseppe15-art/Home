@@ -328,12 +328,12 @@ function gommeTab(c){const m=gMontate(c),st=gStoria(c),cur_=st.length?st[st.leng
   const prox=`<div class="gbox ${p.late?'late':p.soon?'soon':''}"><small>Prossimo cambio</small><b>${esc(p.txt)}</b><span>${esc(p.sub)}</span>
     ${p.to!==undefined?(gForm?`<form class="add" data-kind="gcambio" style="margin-top:10px"><select class="fld" name="tipo" style="flex:1 1 100%">${GT.map(t=>`<option ${t===(gForm||p.to)?'selected':''}>${t}</option>`).join('')}</select><input class="fld" name="d" type="date" value="${today()}" style="flex:1 1 140px"><input class="fld" name="km" type="number" inputmode="numeric" value="${k??''}" placeholder="Km di oggi" required style="flex:1 1 120px">
        <label class="minl" style="flex:1 1 100%"><input type="checkbox" name="nuove"> Sono gomme nuove (riparte il conteggio dei km)</label><button class="btn">Salva il cambio</button><button type="button" class="btn sec" data-act="gform">Annulla</button></form>`
-     :`<p style="margin:10px 0 0"><button class="btn" data-act="gform" data-v="${esc(p.to||'Invernali')}">${p.to?`Ho montato le ${p.to.toLowerCase()}`:'Registra un cambio gomme'}</button></p>`):''}</div>`;
-  const sets=GT.filter(t=>t!=='4 stagioni'||m==='4 stagioni'||st.some(x=>x.tipo===t)).map(t=>{const s=gSet(c,t),km=gKm(c,t),v=+s.vita||VITA[t],pc=Math.min(100,km/v*100),resto=v-km,eta=s.dot?y-(+s.dot):null;
+     :`<p style="margin:10px 0 0"><button class="btn" data-act="gform" data-v="${esc(p.to||'Invernali')}">${p.to?`Ho montato le ${p.to.toLowerCase()}`:'Registra un cambio gomme'}</button>${m!=='4 stagioni'?` <button class="btn sec" data-act="gform" data-v="4 stagioni">Ho montato le 4 stagioni</button>`:''}</p>`):''}</div>`;
+  const sets=GT.map(t=>{const s=gSet(c,t),km=gKm(c,t),v=+s.vita||VITA[t],pc=Math.min(100,km/v*100),resto=v-km,eta=s.dot?y-(+s.dot):null;
     const stato=resto<=0?'<span class="mst late">probabilmente da sostituire: controlla il battistrada</span>':resto<5000?`<span class="mst late">ancora circa ${nf0(resto)} km</span>`:`ancora circa ${nf0(resto)} km`;
     return `<div class="gset ${t===m?'on':''}"><div class="gsh"><b>${t}</b>${t===m?'<span class="gtag">montate</span>':s.deposito?`<span class="gtag">${esc(s.deposito)}</span>`:''}</div>
-      <div class="gkm"><b>${nf0(km)} km</b><span>fatti${st.filter(x=>x.tipo===t).length?` in ${st.filter(x=>x.tipo===t).length} ${st.filter(x=>x.tipo===t).length===1?'stagione':'stagioni'}`:''}</span></div>
-      <div class="meter"><i style="width:${pc.toFixed(0)}%;${resto<=0?'background:var(--loss)':''}"></i></div><small class="meta">${stato} · durata indicativa ${nf0(v)} km${eta!=null?` · ${eta} ${eta===1?'anno':'anni'} di età${eta>=6?' <span class="mst late">(oltre 6 anni: da cambiare)</span>':''}`:''}</small>
+      ${!km&&!st.some(x=>x.tipo===t)?`<p class="meta" style="margin:6px 0 0">Non ancora registrate${t==='4 stagioni'?': vanno bene tutto l\'anno e non serve il cambio stagionale':''}.</p>`:`<div class="gkm"><b>${nf0(km)} km</b><span>fatti${st.filter(x=>x.tipo===t).length?` in ${st.filter(x=>x.tipo===t).length} ${st.filter(x=>x.tipo===t).length===1?'stagione':'stagioni'}`:''}</span></div>
+      <div class="meter"><i style="width:${pc.toFixed(0)}%;${resto<=0?'background:var(--loss)':''}"></i></div><small class="meta">${stato} · durata indicativa ${nf0(v)} km${eta!=null?` · ${eta} ${eta===1?'anno':'anni'} di età${eta>=6?' <span class="mst late">(oltre 6 anni: da cambiare)</span>':''}`:''}</small>`}
       <details class="mcat"><summary>Dettagli e misura</summary><div class="mform">
        <label class="minl">Misura</label><input class="fld" data-gs="${t}.misura" value="${esc(s.misura)}" placeholder="es. 215/60 R17 96H">
        <label class="minl">Marca e modello</label><input class="fld" data-gs="${t}.marca" value="${esc(s.marca)}">
@@ -1183,7 +1183,7 @@ async function start(){
 }
 $('bWho').onclick=whoScreen;
 /* aggiornamento manuale: chiede al service worker la versione nuova, svuota la copia salvata e ricarica dal sito */
-const VERSIONE='5 dic 2026, 22:35';$('vers').textContent='Versione: '+VERSIONE;
+const VERSIONE='5 dic 2026, 22:40';$('vers').textContent='Versione: '+VERSIONE;
 $('bAgg').onclick=async()=>{$('bAgg').textContent='Aggiorno…';$('bAgg').disabled=true;
   try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.update()}
     for(const k of await caches.keys())if(k.startsWith('casa-'))await caches.delete(k)}catch(e){}
