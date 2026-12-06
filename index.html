@@ -47,7 +47,7 @@ a{color:inherit}
 .avviso button.sec{background:none;color:var(--mute);text-decoration:underline}
 </style>
 <header class="top" style="position:relative">
-  <div><h1>La Casi<span>t</span>a</h1><p>Bienvenidos! Tocca uno di voi due per entrare nel suo spazio, oppure Mariposa, il vostro salotto, per la spesa, il progetto e le cose che condividete.</p></div>
+  <div><h1>La Casita</h1><p>Bienvenidos! Tocca uno di voi due per entrare nel suo spazio, oppure Mariposa, il vostro salotto, per la spesa, il progetto e le cose che condividete.</p></div>
   <span id="st"></span>
 </header>
 
@@ -182,6 +182,8 @@ textarea.fld{min-height:90px;resize:vertical}
 .mcat summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
 .mcat summary small{color:var(--mute)}
 .mrow.tap{cursor:pointer}.mrow.tap:hover{background:var(--line)}.chev{font-size:22px;color:var(--mute);padding:0 6px}
+.mrow .tap{cursor:pointer}
+.msec{margin-top:22px!important;padding-top:12px;border-top:2px solid var(--line)}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .pcard{text-align:left;border:1px solid var(--line);border-left:5px solid #6f8f6a;background:var(--card);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:96px}
 .pcard small{color:var(--mute);font-size:13px;font-weight:700}.pcard b{font:600 17px Outfit,Manrope,sans-serif}.pcard span{font-size:13px;color:var(--mute)}
@@ -197,6 +199,21 @@ textarea.fld{min-height:90px;resize:vertical}
 .kmbig{display:flex;flex-direction:column;margin-bottom:8px}
 .kmbig small{color:var(--mute);font-size:13px}
 .kmbig b{font:600 34px Outfit,Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.bsearch{position:sticky;top:-18px;z-index:2;background:var(--card);padding:4px 0 10px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:6px 0 4px}
+.btile{aspect-ratio:1/1;border:0;border-radius:14px;background:color-mix(in srgb,var(--tc) 13%,var(--card));color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;cursor:pointer;text-align:center;transition:transform .12s;min-width:0}
+.btile:active{transform:scale(.94)}
+.btile.on{background:var(--tc);color:#fff}
+.bico{font-size:26px;line-height:1}
+.bnm{font-size:12.5px;font-weight:700;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.bq{font-size:11px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bgrid.rec .btile{opacity:.85}
+.bh{display:flex;align-items:center;gap:8px}.bh::before{content:'';width:10px;height:10px;border-radius:3px;background:var(--tc)}
+.bcount{margin:4px 0 0}
+.bempty{display:flex;flex-direction:column;align-items:center;gap:2px;padding:22px 10px;border:1px dashed var(--line);border-radius:14px;margin:6px 0 4px;text-align:center}.bempty span{color:var(--mute);font-size:14px}
+.bcat{border-bottom:1px solid var(--line)}.bcat summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:10px;font-weight:700}.bcat summary .bico{font-size:20px}
+.bedit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:2px solid var(--tc);border-radius:14px;padding:10px}.bedit b{flex:1 1 100%}.bedit .fld{flex:1 1 140px}
+.linkb{border:0;background:none;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
 .ck .qty{font-size:13px;color:var(--mute);font-weight:700;white-space:nowrap}
 select.fld{appearance:auto}
 .meta{font-size:13px;color:var(--mute);margin:0 0 8px}
@@ -292,7 +309,7 @@ const moodC=m=>(MOODS.find(x=>x[0]===m)||MOODS[0])[1];
 const person=(name,shirt,hair,style)=>({name,shirt,pants:'#2f3445',hair,skin:'#f1c7a5',style,mood:'Felice',status:'',
   profile:['Compleanno','Colore preferito','Piatto preferito','Film o serie del cuore','Canzone del momento','Sogno nel cassetto'].map(k=>({k,v:''})),goals:[],wishes:[],diary:[],notes:[]});
 const DEF={people:{io:person('Peppe','#4a6b8a','#3a2618','short'),jessica:person('Jessica','#a85d6c','#6b3a1f','long')},
-  shared:{sicurezza:{pw:''},shopping:[],recipes:[],app:[],mnt:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
+  shared:{sicurezza:{pw:''},shopping:[],recipes:[],app:[],mnt:[],pul:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 /* ---------- le auto: abitanti del vialetto, come Peppe e Jessica ---------- */
 const CARS=[['jeep','Jeep Renegade','#16181b','nera lucida'],['audi','Audi A3','#8a8e91','grigio titanio']];
@@ -733,7 +750,7 @@ let largS=innerWidth<700;addEventListener('resize',()=>{if((innerWidth<700)!==la
 /* ---------- porte ---------- */
 function doors(){
   $('doors').innerHTML=[['io',S.people.io],['casa',null],['jessica',S.people.jessica],['jeep',1],['audi',1]].map(([id,p])=>{
-    if(!p){const s=S.shared;return `<button class="door" data-who="casa" style="--dc:var(--sun)"><span class="av" style="background:var(--mag)">🦋</span><span><b>Mariposa</b><small>${s.shopping.filter(x=>!x.done).length} da comprare · ${remCount(s.notes)}${mntCount()?` · ${mntCount()} manutenzioni da fare`:''}</small></span></button>`}
+    if(!p){const s=S.shared;return `<button class="door" data-who="casa" style="--dc:var(--sun)"><span class="av" style="background:var(--mag)">🦋</span><span><b>Mariposa</b><small>${s.shopping.filter(x=>!x.done).length} da comprare · ${remCount(s.notes)}${mntCount()?` · ${mntCount()} manutenzioni da fare`:''}${(S.shared.pul||[]).filter(p=>p.ult&&statoT(p).late).length?` · ${(S.shared.pul||[]).filter(p=>p.ult&&statoT(p).late).length} pulizie`:''}</small></span></button>`}
     if(isCar(id)){const c=S.shared.cars[id],k=kmNow(c),n=carCount(c);return `<button class="door" data-who="${id}" style="--dc:${c.col}"><span class="av" style="background:${c.col}">${id==='jeep'?'J':'A'}</span><span><b>${esc(c.name)}</b><small>${k!=null?nf0(k)+' km':'km da inserire'}${n?` · ${n} ${n===1?'scadenza vicina':'scadenze vicine'}`:''}</small></span></button>`}
     return `<button class="door" data-who="${id}" style="--dc:${p.shirt}"><span class="av" style="background:${p.shirt}">${esc((p.name||'?')[0].toUpperCase())}</span><span><b>${esc(p.name)}</b><small>${esc(p.mood)} · ${remCount(p.notes)}</small></span></button>`}).join('');
   $('whoami').textContent=ME?'Su questo telefono: '+S.people[ME].name:'';
@@ -747,7 +764,7 @@ function draw(){scene();doors();avvisoPw();if(cur)panel()}
 
 /* ---------- pannello ---------- */
 const PTABS=[['profilo','Profilo'],['note','Note e promemoria'],['portafoglio','Portafoglio'],['obiettivi','Obiettivi'],['desideri','Desideri'],['diario','Diario'],['stile','Stile']];
-const CTABS=[['spesa','Spesa e ricette'],['manut','Casa e manutenzione'],['progetto','Progetto Casita'],['note','Note e promemoria'],['piani','Piani insieme'],['ricordi','Ricordi'],['date','Date importanti']];
+const CTABS=[['spesa','Spesa e ricette'],['manut','Casa e manutenzione'],['pulizie','Pulizie'],['progetto','Progetto Casita'],['note','Note e promemoria'],['piani','Piani insieme'],['ricordi','Ricordi'],['date','Date importanti']];
 function tabsFor(w){if(w==='casa')return CTABS;if(isCar(w))return CTABS_AUTO2;return PTABS.filter(([k])=>k==='portafoglio'?(w==='io'&&ME==='io'):k==='stile'?w===ME:true)}
 let cur=null,tab=null;
 const obj=()=>cur==='casa'?S.shared:isCar(cur)?S.shared.cars[cur]:S.people[cur];
@@ -781,16 +798,55 @@ function reminders(l){
     ${done.length?`<details style="margin-top:16px"><summary class="meta">Fatti (${done.length})</summary><ul class="ck">${done.map(row).join('')}</ul></details>`:''}`;
 }
 /* spesa: divisa per reparto, quello che è già nel carrello va in fondo */
+/* ---------- spesa in stile Bring: riquadri da toccare, divisi per reparto ---------- */
 const CATS=['Frutta e verdura','Carne e pesce','Latte e frigo','Pane e dispensa','Surgelati','Bevande','Casa e pulizia','Cura della persona','Altro'];
+const CCOL={'Frutta e verdura':'#5f8a4e','Carne e pesce':'#a8453a','Latte e frigo':'#4f86a0','Pane e dispensa':'#a8784e','Surgelati':'#6f7fb0','Bevande':'#b8912f','Casa e pulizia':'#4f6f8a','Cura della persona':'#a85d6c','Altro':'#6b706b'};
+const CICO={'Frutta e verdura':'🥗','Carne e pesce':'🥩','Latte e frigo':'🧀','Pane e dispensa':'🥫','Surgelati':'🧊','Bevande':'🥤','Casa e pulizia':'🧽','Cura della persona':'🧴','Altro':'🛒'};
+const CAT_IT={
+ 'Frutta e verdura':[['Mele','🍎'],['Banane','🍌'],['Arance','🍊'],['Limoni','🍋'],['Fragole','🍓'],['Uva','🍇'],['Pere','🍐'],['Kiwi','🥝'],['Pomodori','🍅'],['Pomodorini','🍅'],['Insalata','🥬'],['Rucola','🌿'],['Zucchine','🥒'],['Cetrioli','🥒'],['Carote','🥕'],['Patate','🥔'],['Cipolle','🧅'],['Aglio','🧄'],['Peperoni','🫑'],['Melanzane','🍆'],['Broccoli','🥦'],['Funghi','🍄'],['Avocado','🥑'],['Spinaci','🥬'],['Zucca','🎃'],['Basilico','🌿'],['Prezzemolo','🌿'],['Sedano','🥬']],
+ 'Carne e pesce':[['Pollo','🍗'],['Petto di pollo','🍗'],['Macinato','🥩'],['Bistecca','🥩'],['Salsiccia','🌭'],['Prosciutto crudo','🥓'],['Prosciutto cotto','🥓'],['Salame','🥓'],['Salmone','🐟'],['Gamberi','🦐'],['Merluzzo','🐟'],['Tonno fresco','🐟']],
+ 'Latte e frigo':[['Latte','🥛'],['Yogurt','🥣'],['Burro','🧈'],['Uova','🥚'],['Mozzarella','🧀'],['Grana','🧀'],['Formaggio','🧀'],['Ricotta','🧀'],['Panna','🥛'],['Stracchino','🧀'],['Actimel','🥛']],
+ 'Pane e dispensa':[['Pane','🍞'],['Pasta','🍝'],['Riso','🍚'],['Farina','🌾'],['Zucchero','🍬'],['Sale','🧂'],['Olio','🫒'],['Aceto','🍶'],['Passata','🥫'],['Pelati','🥫'],['Tonno','🥫'],['Legumi','🫘'],['Caffè','☕'],['Tè','🍵'],['Biscotti','🍪'],['Cereali','🥣'],['Fette biscottate','🍞'],['Miele','🍯'],['Marmellata','🍓'],['Crackers','🍘'],['Pangrattato','🍞'],['Spezie','🌶️']],
+ 'Surgelati':[['Piselli','🫛'],['Verdure surgelate','🥦'],['Pizza','🍕'],['Gelato','🍨'],['Bastoncini di pesce','🐟'],['Ghiaccio','🧊']],
+ 'Bevande':[['Acqua','💧'],['Acqua frizzante','🫧'],['Vino','🍷'],['Birra','🍺'],['Succo','🧃'],['Bibite','🥤'],['Latte vegetale','🥛']],
+ 'Casa e pulizia':[['Detersivo piatti','🧽'],['Pastiglie lavastoviglie','🍽️'],['Detersivo lavatrice','🧺'],['Ammorbidente','🧺'],['Carta igienica','🧻'],['Scottex','🧻'],['Sacchetti spazzatura','🗑️'],['Spugne','🧽'],['Sgrassatore','🧴'],['Anticalcare','🧴'],['Candeggina','🧴'],['Pellicola e alluminio','🧻'],['Lampadine','💡'],['Pile','🔋']],
+ 'Cura della persona':[['Shampoo','🧴'],['Balsamo','🧴'],['Bagnoschiuma','🧴'],['Sapone mani','🧼'],['Dentifricio','🪥'],['Spazzolini','🪥'],['Deodorante','🧴'],['Cotone','☁️'],['Cotton fioc','🦯'],['Rasoi','🪒'],['Crema','🧴'],['Assorbenti','🩹'],['Fazzoletti','🤧']]
+};
+const icoOf=(t,c)=>{const n=String(t||'').toLowerCase();for(const k of CATS)for(const [x,e] of CAT_IT[k]||[])if(x.toLowerCase()===n)return e;
+  for(const k of CATS)for(const [x,e] of CAT_IT[k]||[])if(n.includes(x.toLowerCase())||x.toLowerCase().includes(n)&&n.length>3)return e;return CICO[c]||'🛒'};
+const catDi=t=>{const n=String(t||'').toLowerCase();for(const k of CATS)for(const [x] of CAT_IT[k]||[])if(x.toLowerCase()===n)return k;return catOf(t)};
+let shQ='',shEdit=null,shOpen=lsGet('casa_shopen')||'Frutta e verdura';
+const inLista=t=>(S.shared.shopping||[]).find(x=>!x.done&&x.t.toLowerCase()===String(t).toLowerCase());
+function tile(t,c,opt={}){const col=CCOL[c]||CCOL.Altro,on=opt.on;
+  return `<button class="btile ${on?'on':''}" style="--tc:${col}" data-act="${opt.act}" data-t="${esc(t)}" data-c="${esc(c)}" ${opt.id?`data-id="${opt.id}"`:''}><span class="bico">${icoOf(t,c)}</span><span class="bnm">${esc(t)}</span>${opt.q?`<span class="bq">${esc(opt.q)}</span>`:''}</button>`}
 function shop(l){
-  const it=l.map((r,i)=>[r,i]),todo=it.filter(x=>!x[0].done),got=it.filter(x=>x[0].done);
-  const row=([r,i])=>`<li class="${r.done?'done':''}"><label><input type="checkbox" data-act="tog" data-l="shopping" data-i="${i}" ${r.done?'checked':''}><span>${esc(r.t)}${r.q?` <small class="qty">${esc(r.q)}</small>`:''}</span></label><button class="del" data-act="del" data-l="shopping" data-i="${i}" aria-label="Elimina">×</button></li>`;
-  return `<form class="add shopf" data-l="shopping" data-kind="shop"><input class="fld" name="t" placeholder="Cosa serve? es. Latte" required style="flex:2 1 160px"><input class="fld" name="q" placeholder="Quanto" style="flex:1 1 80px">
-    <select class="fld" name="c" aria-label="Reparto" style="flex:1 1 100%">${CATS.map(c=>`<option${c===lsGet('casa_cat')?' selected':''}>${c}</option>`).join('')}</select><button class="btn" style="flex:1 1 100%">Aggiungi alla lista</button></form>
-    ${todo.length?`<p class="meta" style="margin-top:14px">${todo.length} da comprare${got.length?' · '+got.length+' nel carrello':''}</p>`:`<p class="empty" style="margin-top:14px">${got.length?'Tutto nel carrello!':'La lista della spesa è vuota.'}</p>`}
-    ${CATS.map(c=>{const g=todo.filter(x=>(x[0].c||'Altro')===c);return g.length?`<h3>${c}</h3><ul class="ck">${g.map(row).join('')}</ul>`:''}).join('')}
-    ${got.length?`<h3>Nel carrello</h3><ul class="ck">${got.map(row).join('')}</ul><p style="margin-top:12px"><button class="btn sec" data-act="clearShop">Togli dalla lista quelli presi</button></p>`:''}`;
-}
+  l=l||[];const todo=l.filter(x=>!x.done),fatti=l.filter(x=>x.done).sort((a,b)=>(b.when||'').localeCompare(a.when||''));
+  const q=shQ.trim().toLowerCase();
+  let h=`<div class="bsearch"><input class="fld" id="shq" value="${esc(shQ)}" placeholder="Cerca o aggiungi, es. latte" autocomplete="off" enterkeyhint="done"></div>`;
+  if(q){const res=[];for(const c of CATS)for(const [x] of CAT_IT[c]||[])if(x.toLowerCase().includes(q))res.push([x,c]);
+    const esatto=res.some(([x])=>x.toLowerCase()===q);
+    h+=`<div class="bgrid">${esatto?'':tile(shQ.trim(),catOf(shQ),{act:'shadd'})}${res.map(([x,c])=>tile(x,c,{act:inLista(x)?'shbuy':'shadd',on:!!inLista(x),id:inLista(x)?.id})).join('')}</div>
+      <p class="meta">Tocca per aggiungere alla lista.${esatto?'':` «${esc(shQ.trim())}» va in ${catOf(shQ)}.`}</p>`;
+    return h}
+  h+=todo.length?`<p class="meta bcount">${todo.length} da comprare · tocca quando lo prendi</p>`+CATS.map(c=>{const g=todo.filter(x=>(x.c||'Altro')===c);return g.length?`<h3 class="bh" style="--tc:${CCOL[c]}">${c}</h3><div class="bgrid">${g.map(x=>shEdit===x.id?`<form class="bedit" data-kind="shedit" data-id="${x.id}" style="--tc:${CCOL[c]}"><b>${icoOf(x.t,c)} ${esc(x.t)}</b><input class="fld" name="q" value="${esc(x.q||'')}" placeholder="Quanto o quale, es. 2 litri"><select class="fld" name="c">${CATS.map(k=>`<option ${k===c?'selected':''}>${k}</option>`).join('')}</select><button class="btn">Ok</button><button type="button" class="btn sec" data-act="shrm" data-id="${x.id}">Togli</button></form>`:tile(x.t,c,{act:shEdit?'shopen':'shbuy',on:true,id:x.id,q:x.q})).join('')}</div>`:''}).join('')
+    +`<p class="meta" style="margin-top:6px">Per aggiungere quantità o cambiare reparto, ${shEdit?'':'tocca '}<button class="linkb" data-act="shmode">${shEdit?'fine modifiche':'modifica'}</button>.</p>`
+    :`<div class="bempty"><b>La lista è vuota</b><span>Tocca i prodotti qui sotto o cercali sopra.</span></div>`;
+  const rec=[];for(const x of fatti){if(rec.length>=16)break;if(!rec.some(y=>y.t.toLowerCase()===x.t.toLowerCase())&&!inLista(x.t))rec.push(x)}
+  if(rec.length)h+=`<h3>Presi di recente</h3><div class="bgrid rec">${rec.map(x=>tile(x.t,x.c||'Altro',{act:'shadd'})).join('')}</div>`;
+  h+=`<h3>Tutti i prodotti</h3>`+CATS.filter(c=>c!=='Altro').map(c=>`<details class="bcat" data-c="${c}" ${shOpen===c?'open':''}><summary style="--tc:${CCOL[c]}"><span class="bico">${CICO[c]}</span>${c}</summary><div class="bgrid">${(CAT_IT[c]||[]).map(([x])=>tile(x,c,{act:inLista(x)?'shbuy':'shadd',on:!!inLista(x),id:inLista(x)?.id})).join('')}</div></details>`).join('');
+  return h}
+function shopAct(a,b){const L=(S.shared.shopping=S.shared.shopping||[]);
+  if(a==='shadd'){const t=b.dataset.t,c=b.dataset.c||catDi(t);if(!inLista(t)){const old=L.find(x=>x.done&&x.t.toLowerCase()===t.toLowerCase());
+      if(old){old.done=false;old.c=c}else L.push({id:uid(),t,q:'',c,done:false})}
+    shQ='';return 'save'}
+  if(a==='shbuy'){const x=L.find(y=>y.id===b.dataset.id);if(x){x.done=true;x.when=new Date().toISOString()}
+    const vecchi=L.filter(y=>y.done).sort((p,q)=>(q.when||'').localeCompare(p.when||''));if(vecchi.length>60){const via=new Set(vecchi.slice(60).map(y=>y.id));S.shared.shopping=L.filter(y=>!via.has(y.id))}
+    return 'save'}
+  if(a==='shrm'){S.shared.shopping=L.filter(y=>y.id!==b.dataset.id);shEdit=null;return 'save'}
+  if(a==='shopen'){shEdit=b.dataset.id;return 'ui'}
+  if(a==='shmode'){shEdit=shEdit?null:'__';return 'ui'}
+  return null}
+
 const notes=(l,key)=>`<form class="add" data-l="${key}"><textarea class="fld" name="t" placeholder="Lascia un bigliettino…" required style="flex:1 1 100%"></textarea><button class="btn">Attacca</button></form><div class="notes" style="margin-top:16px">`
   +(l.length?l.map((r,i)=>`<div class="note">${esc(r.t)}<button class="del" data-act="del" data-l="${key}" data-i="${i}" aria-label="Stacca">×</button></div>`).join(''):`<p class="empty" style="grid-column:1/-1">La bacheca è vuota.</p>`)+'</div>';
 const swatch=(k,arr,v)=>`<div class="sw">${arr.map(c=>`<button data-act="sty" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${c===v}"></button>`).join('')}</div>`;
@@ -999,7 +1055,7 @@ function addP(d,n,u){const x=new Date(d+'T12:00');if(u==='g')x.setDate(x.getDate
 const giorni=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
 const prossima=m=>m.ult?addP(m.ult,m.ogni,m.u):today();
 function mntCount(){const t=today(),L=S.shared.mnt||[];const late=L.filter(m=>prossima(m)<t||!m.ult).length;return late}
-let mView=lsGet('casa_mv')||'fare',appOpen=null,mAdd=false,aAdd=false,mDel=null,mMsg='';
+let mView=lsGet('casa_mv')||'app',appOpen=null,mAdd=false,aAdd=false,mDel=null,mMsg='';
 const appById=id=>(S.shared.app||[]).find(a=>a.id===id);
 function mRow(m){const t=today(),n=prossima(m),d=giorni(t,n),a=appById(m.app);
   const stato=!m.ult?'mai fatto':d<0?`in ritardo di ${-d} ${-d===1?'giorno':'giorni'}`:d===0?'oggi':d===1?'domani':`tra ${d} giorni`;
@@ -1017,48 +1073,136 @@ function mFare(){const t=today(),L=(S.shared.mnt||[]).slice().sort((a,b)=>prossi
    ${L.length?g('In ritardo o mai fatte',late)+g('Nel prossimo mese',soon)+g('Più avanti',dopo)
      :`<p class="empty">Nessuna manutenzione ancora. Aggiungi i vostri elettrodomestici: per ognuno ti propongo quelle consigliate. Oppure guarda le Idee.</p>`}`}
 function garTxt(a){if(!a.gar)return '';const d=giorni(today(),a.gar);return d<0?'<span class="gtag off">garanzia scaduta</span>':d<=90?`<span class="gtag soon">garanzia: scade tra ${d} giorni</span>`:`<span class="gtag">in garanzia fino al ${esc(fmtD(a.gar))}</span>`}
-function mApps(){
-  const a=appOpen&&appById(appOpen);if(a)return appView(a);
-  const L=S.shared.app||[];
-  return `${aAdd?`<form class="add madd" data-kind="appadd"><select class="fld" name="tipo" style="flex:1 1 100%">${MTIPI.map(t=>`<option>${t}</option>`).join('')}</select>
+function mAddTask(t,ogni,u,app,nota,ult){(S.shared.mnt=S.shared.mnt||[]).push({id:uid(),t,ogni,u,app:app||'',nota:nota||'',ult:ult||'',log:ult?[ult]:[]})}
+/* ---------- manutenzione: si parte dall'elettrodomestico ---------- */
+let mEdit=null;
+const CASA_ID='_casa';
+const appOf=id=>id===CASA_ID?{id:CASA_ID,n:'Casa e impianti',tipo:'Casa',stanza:'Tutta la casa'}:appById(id);
+const tasksOf=id=>(S.shared.mnt||[]).filter(m=>(m.app||CASA_ID)===id);
+const statoT=m=>{const t=today(),n=prossima(m),d=giorni(t,n);return {d,late:!m.ult||d<0,soon:m.ult&&d>=0&&d<=30,
+  txt:!m.ult?'mai fatta: falla appena puoi':d<0?`in ritardo di ${-d} ${-d===1?'giorno':'giorni'}`:d===0?'oggi':d===1?'domani':`tra ${d} giorni`}};
+function appCard(a){const L=tasksOf(a.id),late=L.filter(m=>statoT(m).late).length,nx=L.filter(m=>m.ult).map(prossima).sort()[0];
+  const st=late?`<span class="mst late">${late} da fare</span>`:nx?`prossima: ${esc(fmtD(nx))}`:L.length?'':'nessuna manutenzione';
+  return `<button class="pcard ${late?'late':L.length?'ok':'manca'}" data-act="aopen" data-id="${a.id}"><small>${esc(a.stanza||a.tipo||'')}</small><b>${esc(a.n)}</b><span>${L.length?`${L.length} ${L.length===1?'manutenzione':'manutenzioni'} · `:''}${st}</span>${a.gar?garTxt(a):''}</button>`}
+function mApps(){const a=appOpen&&appOf(appOpen);if(a)return appView(a);
+  const L=S.shared.app||[],casa=tasksOf(CASA_ID).length||1;
+  return `<p class="meta">Tocca un elettrodomestico per vedere la sua manutenzione e quando farla.</p>
+   <div class="pgrid">${L.map(appCard).join('')}${casa?appCard(appOf(CASA_ID)):''}</div>
+   ${aAdd?`<form class="add madd" data-kind="appadd" style="margin-top:14px"><b style="flex:1 1 100%">Nuovo elettrodomestico</b><select class="fld" name="tipo" style="flex:1 1 100%">${MTIPI.map(t=>`<option>${t}</option>`).join('')}</select>
      <input class="fld" name="t" placeholder="Nome (facoltativo), es. Lavatrice Bosch" style="flex:1 1 100%">
      <select class="fld" name="st" style="flex:1 1 140px">${STANZE.map(s=>`<option>${s}</option>`).join('')}</select><input class="fld" name="mm" placeholder="Marca e modello" style="flex:1 1 160px">
      <label class="minl" style="flex:1 1 100%">Data di acquisto</label><input class="fld" name="acq" type="date" style="flex:1 1 150px"><select class="fld" name="g" style="flex:1 1 140px"><option value="2" selected>Garanzia 2 anni</option><option value="1">1 anno</option><option value="3">3 anni</option><option value="5">5 anni</option><option value="0">Nessuna</option></select>
-     <label class="minl" style="flex:1 1 100%"><input type="checkbox" name="sug" checked> Aggiungi le manutenzioni consigliate</label>
-     <button class="btn">Aggiungi</button><button type="button" class="btn sec" data-act="aadd">Annulla</button></form>`:`<p><button class="btn" data-act="aadd">+ Nuovo elettrodomestico</button></p>`}
-   ${L.length?`<div class="rgrid">${L.map(a=>{const n=(S.shared.mnt||[]).filter(m=>m.app===a.id),late=n.filter(m=>!m.ult||prossima(m)<today()).length;
-     return `<button class="rcard" data-act="aopen" data-id="${a.id}"><b>${esc(a.n)}</b><small>${esc([a.stanza,a.mm].filter(Boolean).join(' · '))}</small><small>${n.length} manutenzioni${late?` · <span class="mst late">${late} da fare</span>`:''}</small>${garTxt(a)}</button>`}).join('')}</div>`
-     :`<p class="empty">Nessun elettrodomestico. Aggiungili uno alla volta: avrete garanzie, documenti e manutenzioni in un posto solo.</p>`}`}
-function appView(a){
+     <label class="minl" style="flex:1 1 100%"><input type="checkbox" name="sug" checked> Aggiungi già la manutenzione consigliata</label>
+     <button class="btn">Aggiungi</button><button type="button" class="btn sec" data-act="aadd">Annulla</button></form>`:`<p style="margin-top:14px"><button class="btn" data-act="aadd">+ Nuovo elettrodomestico</button></p>`}`}
+function taskCard(m){if(mEdit===m.id)return `<li class="mrow"><form class="add madd" data-kind="mntedit" data-id="${m.id}" style="width:100%"><input class="fld" name="t" value="${esc(m.t)}" required style="flex:1 1 100%">
+   <span class="minl">Ogni</span><input class="fld" name="n" type="number" min="1" max="99" value="${m.ogni}" style="flex:0 1 80px"><select class="fld" name="u" style="flex:1 1 120px">${[['g','giorni'],['s','settimane'],['m','mesi'],['a','anni']].map(([v,l])=>`<option value="${v}" ${v===m.u?'selected':''}>${l}</option>`).join('')}</select>
+   <label class="minl" style="flex:1 1 100%">Ultima volta fatta</label><input class="fld" name="d" type="date" value="${esc(m.ult||'')}" style="flex:1 1 150px">
+   <textarea class="fld" name="nota" placeholder="Come si fa, prodotti, ricambi" style="flex:1 1 100%;min-height:60px">${esc(m.nota||'')}</textarea>
+   <button class="btn">Salva</button><button type="button" class="btn sec" data-act="medit" data-id="">Annulla</button><button type="button" class="btn sec" data-act="mdel" data-id="${m.id}">${mDel===m.id?'Tocca di nuovo per eliminare':'Elimina'}</button></form></li>`;
+  return `<li class="mrow tap" data-act="medit" data-id="${m.id}"><div><b>${esc(m.t)}</b><small>${ogniTxt(m.ogni,m.u)}</small>${m.nota?`<small class="mnota">${esc(m.nota)}</small>`:''}</div><div class="mbtn"><span class="chev" aria-hidden="true">›</span></div></li>`}
+function quandoRow(m){const s=statoT(m);
+  return `<li class="mrow ${s.late?'late':s.soon?'soon':''}"><div><b>${m.ult?esc(fmtD(prossima(m))):'Da fare'}</b><small>${esc(m.t)} · <span class="mst">${s.txt}</span>${m.ult?' · ultima volta '+esc(fmtD(m.ult)):''}</small></div>
+   <div class="mbtn"><button class="btn" data-act="mdone" data-id="${m.id}">Fatto oggi</button></div></li>`}
+function appView(a){const real=a.id!==CASA_ID,L=tasksOf(a.id),cat=MCAT.find(c=>c.tipo===a.tipo),manca=cat?cat.t.filter(x=>!L.some(m=>m.t===x[0])):[];
   const f=(k,l,type='text')=>`<label class="minl">${l}</label><input class="fld" data-mf="${k}" type="${type}" value="${esc(a[k]||'')}">`;
-  const L=(S.shared.mnt||[]).filter(m=>m.app===a.id),cat=MCAT.find(c=>c.tipo===a.tipo),manca=cat?cat.t.filter(x=>!L.some(m=>m.t===x[0])):[];
-  return `<button class="rback" data-act="aback">← Elettrodomestici</button><h3 class="rtit">${esc(a.n)}</h3><p class="meta">${esc(a.tipo)}</p>${garTxt(a)}
-   <div class="mform">${f('n','Nome')}<label class="minl">Stanza</label><select class="fld" data-mf="stanza">${STANZE.map(s=>`<option ${s===a.stanza?'selected':''}>${s}</option>`).join('')}</select>
-   ${f('mm','Marca e modello')}${f('acq','Data di acquisto','date')}${f('gar','Garanzia fino al','date')}${f('doc','Dove sono scontrino e manuale')}${f('tec','Assistenza o tecnico (nome, telefono)')}${f('note','Note')}</div>
-   <h3>Manutenzioni</h3>${L.length?`<ul class="mlist">${L.map(mRow).join('')}</ul>`:'<p class="empty">Nessuna manutenzione per questo elettrodomestico.</p>'}
-   ${manca.length?`<h3>Consigliate</h3><ul class="mlist">${manca.map((x,i)=>`<li class="mrow"><div><b>${esc(x[0])}</b><small>${ogniTxt(x[1],x[2])}${x[3]?' · '+esc(x[3]):''}</small></div><div class="mbtn"><button class="btn sec" data-act="msug" data-tipo="${esc(a.tipo)}" data-k="${cat.t.indexOf(x)}" data-app="${a.id}">Aggiungi</button></div></li>`).join('')}</ul>`:''}
-   <p class="ract"><button class="btn sec" data-act="adel" data-id="${a.id}">${mDel===a.id?'Tocca di nuovo: elimina anche le sue manutenzioni':'Elimina elettrodomestico'}</button></p>`}
-function mIdee(){const L=S.shared.mnt||[],G=[...new Set(MCAT.map(c=>c.gr))];
-  return `<p class="meta">Manutenzioni consigliate, indicative: per frequenze e prodotti vale sempre il manuale. Tocca "Aggiungi" per metterle in agenda.</p>`+G.map(g=>`<h3>${g}</h3>`+MCAT.filter(c=>c.gr===g).map(c=>`<details class="mcat"><summary><b>${c.tipo}</b> <small>${c.t.length} ${c.t.length===1?'consiglio':'consigli'}</small></summary><ul class="mlist">${c.t.map((x,k)=>{const gia=L.some(m=>m.t===x[0]);
-    return `<li class="mrow"><div><b>${esc(x[0])}</b><small>${ogniTxt(x[1],x[2])}${x[3]?' · '+esc(x[3]):''}</small></div><div class="mbtn">${gia?'<small class="meta">già in agenda</small>':`<button class="btn sec" data-act="msug" data-tipo="${esc(c.tipo)}" data-k="${k}">Aggiungi</button>`}</div></li>`}).join('')}</ul></details>`).join('')).join('')}
-function manutTab(){const m=mMsg;const late=mntCount();
-  return `<div class="seg2" role="tablist"><button data-act="mv" data-v="fare" aria-selected="${mView==='fare'}">Da fare${late?` (${late})`:''}</button><button data-act="mv" data-v="app" aria-selected="${mView==='app'}">Elettrodomestici</button><button data-act="mv" data-v="idee" aria-selected="${mView==='idee'}">Idee</button></div>
-   ${m?`<p class="okmsg">${esc(m)}</p>`:''}${mView==='app'?mApps():mView==='idee'?mIdee():mFare()}`}
-function mAddTask(t,ogni,u,app,nota,ult){(S.shared.mnt=S.shared.mnt||[]).push({id:uid(),t,ogni,u,app:app||'',nota:nota||'',ult:ult||'',log:ult?[ult]:[]})}
+  const ord=L.slice().sort((x,y)=>(x.ult?prossima(x):'0000').localeCompare(y.ult?prossima(y):'0000'));
+  return `<button class="rback" data-act="aback">← Elettrodomestici</button><h3 class="rtit">${esc(a.n)}</h3><p class="meta">${esc([a.tipo!==a.n?a.tipo:'',a.stanza,a.mm].filter(Boolean).join(' · '))}</p>${real?garTxt(a):''}
+   <h3 class="msec">1 · Manutenzione</h3><p class="meta">Cosa va fatto su ${real?'questo elettrodomestico':'casa e impianti'}. Tocca una voce per cambiarla.</p>
+   ${L.length?`<ul class="mlist">${L.map(taskCard).join('')}</ul>`:'<p class="empty">Nessuna manutenzione ancora.</p>'}
+   ${manca.length?`<p class="minl" style="margin:12px 0 4px">Consigliate${real?' per '+esc(a.tipo.toLowerCase()):''}</p><ul class="mlist">${manca.map(x=>`<li class="mrow"><div><b>${esc(x[0])}</b><small>${ogniTxt(x[1],x[2])}${x[3]?' · '+esc(x[3]):''}</small></div><div class="mbtn"><button class="btn sec" data-act="msug" data-tipo="${esc(cat.tipo)}" data-k="${cat.t.indexOf(x)}" data-app="${real?a.id:''}">Aggiungi</button></div></li>`).join('')}</ul>`:''}
+   ${mAdd?`<form class="add madd" data-kind="mntadd" style="margin-top:12px"><input type="hidden" name="a" value="${real?a.id:''}"><input class="fld" name="t" required placeholder="Cosa va fatto? es. Pulire il filtro" style="flex:1 1 100%">
+     <span class="minl">Ogni</span><input class="fld" name="n" type="number" min="1" max="99" value="3" style="flex:0 1 80px"><select class="fld" name="u" style="flex:1 1 120px"><option value="s">settimane</option><option value="m" selected>mesi</option><option value="a">anni</option><option value="g">giorni</option></select>
+     <label class="minl" style="flex:1 1 100%">Ultima volta fatta (se lo sai)</label><input class="fld" name="d" type="date" style="flex:1 1 100%"><button class="btn">Aggiungi</button><button type="button" class="btn sec" data-act="madd">Annulla</button></form>`
+     :`<p style="margin-top:10px"><button class="btn sec" data-act="madd">+ Manutenzione personalizzata</button></p>`}
+   <h3 class="msec">2 · Quando farla</h3>${ord.length?`<ul class="mlist">${ord.map(quandoRow).join('')}</ul>`:'<p class="empty">Aggiungi una manutenzione per vedere le date.</p>'}
+   ${real?`<details class="mcat"><summary><b>Dati, garanzia e documenti</b></summary><div class="mform">${f('n','Nome')}<label class="minl">Stanza</label><select class="fld" data-mf="stanza">${STANZE.map(s=>`<option ${s===a.stanza?'selected':''}>${s}</option>`).join('')}</select>
+     ${f('mm','Marca e modello')}${f('acq','Data di acquisto','date')}${f('gar','Garanzia fino al','date')}${f('doc','Dove sono scontrino e manuale')}${f('tec','Assistenza o tecnico (nome, telefono)')}${f('note','Note')}</div>
+     <p class="ract"><button class="btn sec" data-act="adel" data-id="${a.id}">${mDel===a.id?'Tocca di nuovo: elimina anche le sue manutenzioni':'Elimina elettrodomestico'}</button></p></details>`:''}`}
+function mCal(){const t=today(),L=(S.shared.mnt||[]).slice().sort((a,b)=>(a.ult?prossima(a):'0000').localeCompare(b.ult?prossima(b):'0000'));
+  const g=(h,a)=>a.length?`<h3>${h}</h3><ul class="mlist">${a.map(m=>{const ap=appOf(m.app||CASA_ID);return quandoRow(Object.assign({},m,{t:(ap?ap.n+': ':'')+m.t}))}).join('')}</ul>`:'';
+  return L.length?g('Da fare ora',L.filter(m=>statoT(m).late))+g('Nel prossimo mese',L.filter(m=>statoT(m).soon))+g('Più avanti',L.filter(m=>m.ult&&statoT(m).d>30))
+   :'<p class="empty">Nessuna manutenzione ancora: aggiungi un elettrodomestico.</p>'}
+function manutTab(){const m=mMsg,late=mntCount();if(!['app','cal'].includes(mView))mView='app';
+  return `<div class="seg2" role="tablist"><button data-act="mv" data-v="app" aria-selected="${mView==='app'}">Elettrodomestici</button><button data-act="mv" data-v="cal" aria-selected="${mView==='cal'}">Calendario${late?` (${late})`:''}</button></div>
+   ${m?`<p class="okmsg">${esc(m)}</p>`:''}${mView==='cal'?mCal():mApps()}`}
+
+/* ---------- pulizie: ordinarie e straordinarie ---------- */
+/* [cosa, zona, ogni, unità, come] */
+const PCAT={
+ ord:[['Aspirapolvere e lavare i pavimenti','Tutta la casa',1,'s',''],['Bagno: sanitari, lavandino e specchi','Bagno',1,'s',''],['Box doccia: anticalcare veloce','Bagno',1,'s','Una passata di anticalcare e tergivetro dopo la doccia evita il calcare.'],
+  ['Cucina: piano, fornelli e lavello a fondo','Cucina',1,'s',''],['Spolverare mobili e mensole','Tutta la casa',1,'s',''],['Cambiare le lenzuola','Camera',1,'s',''],['Cambiare gli asciugamani','Bagno',1,'s',''],
+  ['Pattumiere: svuotare e lavare','Cucina',2,'s',''],['Microonde dentro','Cucina',2,'s','Una tazza d\'acqua e limone per 3 minuti, poi una passata.'],['Frigo: controllare scadenze e pulire i ripiani','Cucina',1,'m',''],
+  ['Specchi e vetri delle porte','Tutta la casa',2,'s',''],['Interruttori e maniglie','Tutta la casa',2,'s','Panno con un po\' di alcol.']],
+ str:[['Vetrate e finestre, dentro e fuori','Tutta la casa',3,'m','Con giornata nuvolosa: col sole restano gli aloni.'],['Tapparelle e persiane','Tutta la casa',6,'m',''],['Tende: lavarle','Soggiorno',6,'m',''],
+  ['Armadi: svuotare, pulire e cambio di stagione','Camera',6,'m','In primavera e in autunno, con il cambio dei vestiti.'],['Materassi: girarli e aspirarli','Camera',3,'m',''],['Cuscini e piumoni: lavaggio','Camera',6,'m',''],
+  ['Box doccia a fondo: calcare, guarnizioni e soffione','Bagno',1,'m','Aceto caldo per il soffione, spazzolino per le guarnizioni.'],['Fughe delle piastrelle','Bagno',6,'m',''],
+  ['Pensili della cucina, dentro e sopra','Cucina',6,'m',''],['Forno e cappa a fondo','Cucina',3,'m',''],['Termosifoni: polvere dietro e tra gli elementi','Tutta la casa',1,'a','In autunno, prima di accenderli.'],
+  ['Lampadari e punti luce','Tutta la casa',6,'m',''],['Battiscopa e porte','Tutta la casa',3,'m',''],['Divano e tappeti: lavaggio a fondo','Soggiorno',6,'m',''],
+  ['Terrazzo e balconi','Esterno',3,'m',''],['Box auto: riordino e pulizia','Garage',6,'m',''],['Cantina o ripostiglio: riordino','Garage',1,'a',''],['Zanzariere','Tutta la casa',1,'a','In primavera, prima di montarle.'],
+  ['Bidoni della differenziata: lavarli','Esterno',3,'m','']]};
+const PZONE=['Tutta la casa','Cucina','Bagno','Camera','Soggiorno','Esterno','Garage'];
+let pView=lsGet('casa_pv')||'fare',pAdd=false,pEdit=null,pDel=null,pMsg='';
+const pulL=()=>(S.shared.pul=S.shared.pul||[]);
+const chiNome=k=>k==='io'?S.people.io.name:k==='jessica'?S.people.jessica.name:'Tutti e due';
+function pRow(p){const s=statoT(p);
+  if(pEdit===p.id)return `<li class="mrow"><form class="add madd" data-kind="puledit" data-id="${p.id}" style="width:100%"><input class="fld" name="t" value="${esc(p.t)}" required style="flex:1 1 100%">
+    <select class="fld" name="z" style="flex:1 1 140px">${PZONE.map(z=>`<option ${z===p.zona?'selected':''}>${z}</option>`).join('')}</select><select class="fld" name="chi" style="flex:1 1 140px">${[['','Tutti e due'],['io',S.people.io.name],['jessica',S.people.jessica.name]].map(([v,l])=>`<option value="${v}" ${v===(p.chi||'')?'selected':''}>${esc(l)}</option>`).join('')}</select>
+    <span class="minl">Ogni</span><input class="fld" name="n" type="number" min="1" max="99" value="${p.ogni}" style="flex:0 1 80px"><select class="fld" name="u" style="flex:1 1 120px">${[['g','giorni'],['s','settimane'],['m','mesi'],['a','anni']].map(([v,l])=>`<option value="${v}" ${v===p.u?'selected':''}>${l}</option>`).join('')}</select>
+    <label class="minl" style="flex:1 1 100%">Ultima volta</label><input class="fld" name="d" type="date" value="${esc(p.ult||'')}" style="flex:1 1 150px"><textarea class="fld" name="nota" placeholder="Come si fa, prodotti" style="flex:1 1 100%;min-height:56px">${esc(p.nota||'')}</textarea>
+    <button class="btn">Salva</button><button type="button" class="btn sec" data-act="pedit" data-id="">Annulla</button><button type="button" class="btn sec" data-act="pdel" data-id="${p.id}">${pDel===p.id?'Tocca di nuovo per eliminare':'Elimina'}</button></form></li>`;
+  return `<li class="mrow ${s.late?'late':s.soon?'soon':''}"><div class="tap" data-act="pedit" data-id="${p.id}" style="flex:1"><b>${esc(p.t)}</b><small>${esc(p.zona||'')} · ${ogniTxt(p.ogni,p.u)} · <span class="mst">${p.ult?s.txt:'mai fatta'}</span>${p.chi?' · tocca a '+esc(chiNome(p.chi)):''}</small>${p.ult?`<small>ultima volta ${esc(fmtD(p.ult))}${p.da?' da '+esc(chiNome(p.da)):''}</small>`:''}${p.nota?`<small class="mnota">${esc(p.nota)}</small>`:''}</div>
+   <div class="mbtn"><button class="btn" data-act="pdone" data-id="${p.id}">Fatto</button></div></li>`}
+function pFare(){const L=pulL().slice().sort((a,b)=>(a.ult?prossima(a):'0000').localeCompare(b.ult?prossima(b):'0000'));
+  if(!L.length)return `<div class="bempty"><b>Nessuna pulizia in agenda</b><span>Aggiungile dalle idee: ce ne sono di ordinarie e straordinarie.</span><button class="btn" style="margin-top:10px" data-act="pv" data-v="idee">Vedi le idee</button></div>`;
+  const D=L.filter(p=>p.ult),mai=L.filter(p=>!p.ult);
+  const ora=D.filter(p=>statoT(p).d<=7),mese=D.filter(p=>{const d=statoT(p).d;return d>7&&d<=31}),dopo=D.filter(p=>statoT(p).d>31);
+  const g=(h,a)=>a.length?`<h3>${h}</h3><ul class="mlist">${a.map(pRow).join('')}</ul>`:'';
+  return (ora.length||!D.length?'':'<p class="okmsg">Questa settimana è tutto in ordine.</p>')+g('Questa settimana',ora)+g('Entro il mese',mese)+g('Più avanti',dopo)
+   +(mai.length?`<details class="mcat" ${D.length?'':'open'}><summary><b>Mai segnate</b> <small>${mai.length}</small></summary><p class="meta">Quando ne fai una tocca "Fatto": da lì l'app calcola la prossima volta.</p><ul class="mlist">${mai.map(pRow).join('')}</ul></details>`:'')}
+function pTutte(){const L=pulL(),O=L.filter(p=>p.tipo!=='str'),X=L.filter(p=>p.tipo==='str');
+  return `${O.length?`<h3>Ordinarie</h3><ul class="mlist">${O.map(pRow).join('')}</ul>`:''}${X.length?`<h3>Straordinarie</h3><ul class="mlist">${X.map(pRow).join('')}</ul>`:''}
+   ${pAdd?`<form class="add madd" data-kind="puladd" style="margin-top:12px"><input class="fld" name="t" required placeholder="Cosa va pulito? es. Vetri della veranda" style="flex:1 1 100%"><select class="fld" name="z" style="flex:1 1 140px">${PZONE.map(z=>`<option>${z}</option>`).join('')}</select><select class="fld" name="tipo" style="flex:1 1 140px"><option value="ord">Ordinaria</option><option value="str">Straordinaria</option></select>
+     <span class="minl">Ogni</span><input class="fld" name="n" type="number" min="1" max="99" value="1" style="flex:0 1 80px"><select class="fld" name="u" style="flex:1 1 120px"><option value="s">settimane</option><option value="m" selected>mesi</option><option value="a">anni</option><option value="g">giorni</option></select>
+     <button class="btn">Aggiungi</button><button type="button" class="btn sec" data-act="padd">Annulla</button></form>`:`<p style="margin-top:12px"><button class="btn" data-act="padd">+ Pulizia personalizzata</button></p>`}`}
+function pIdee(){const L=pulL(),blk=(k,h,sub)=>`<h3>${h}</h3><p class="meta">${sub}</p><ul class="mlist">${PCAT[k].map((x,i)=>{const gia=L.some(p=>p.t===x[0]);
+    return `<li class="mrow"><div><b>${esc(x[0])}</b><small>${esc(x[1])} · ${ogniTxt(x[2],x[3])}${x[4]?' · '+esc(x[4]):''}</small></div><div class="mbtn">${gia?'<small class="meta">già in agenda</small>':`<button class="btn sec" data-act="psug" data-k="${k}" data-i="${i}">Aggiungi</button>`}</div></li>`}).join('')}</ul>`;
+  const manc=k=>PCAT[k].filter(x=>!L.some(p=>p.t===x[0])).length;
+  return `<p style="margin:0 0 8px">${manc('ord')+manc('str')?`<button class="btn" data-act="psugall">Aggiungi tutte quelle che mancano (${manc('ord')+manc('str')})</button>`:''}</p>`
+   +blk('ord','Ordinarie','Ogni settimana o quasi: la base per tenere la casa in ordine.')+blk('str','Straordinarie','Qualche volta l\'anno: quelle che si dimenticano.')}
+function pulizieTab(){const m=pMsg,late=pulL().filter(p=>p.ult&&statoT(p).late).length;
+  return `<div class="seg2" role="tablist"><button data-act="pv" data-v="fare" aria-selected="${pView==='fare'}">Da fare${late?` (${late})`:''}</button><button data-act="pv" data-v="tutte" aria-selected="${pView==='tutte'}">Tutte</button><button data-act="pv" data-v="idee" aria-selected="${pView==='idee'}">Idee</button></div>
+   ${m?`<p class="okmsg">${esc(m)}</p>`:''}${pView==='tutte'?pTutte():pView==='idee'?pIdee():pFare()}`}
+const pNew=(x,tipo)=>({id:uid(),t:x[0],zona:x[1],ogni:x[2],u:x[3],nota:x[4]||'',tipo,ult:'',log:[],chi:'',da:''});
+function pulAct(a,b){pMsg='';const L=pulL();
+  if(a==='pv'){pView=b.dataset.v;lsSet('casa_pv',pView);pEdit=null;return 'ui'}
+  if(a==='padd'){pAdd=!pAdd;return 'ui'}
+  if(a==='pedit'){pEdit=b.dataset.id||null;pDel=null;return 'ui'}
+  if(a==='pdel'){if(pDel!==b.dataset.id){pDel=b.dataset.id;return 'ui'}S.shared.pul=L.filter(p=>p.id!==b.dataset.id);pDel=null;pEdit=null;return 'save'}
+  if(a==='pdone'){const p=L.find(x=>x.id===b.dataset.id);if(!p)return 'ui';p.ult=today();p.da=ME||'';(p.log=p.log||[]).push({d:p.ult,da:p.da});if(p.log.length>30)p.log=p.log.slice(-30);
+    pMsg=`Brav${ME==='jessica'?'a':'o'}! Prossima volta: ${fmtD(prossima(p))}.`;return 'save'}
+  if(a==='psug'){const x=PCAT[b.dataset.k][+b.dataset.i];if(x&&!L.some(p=>p.t===x[0]))L.push(pNew(x,b.dataset.k));pMsg='Aggiunta: la trovi in "Da fare".';return 'save'}
+  if(a==='psugall'){let n=0;for(const k of ['ord','str'])for(const x of PCAT[k])if(!L.some(p=>p.t===x[0])){L.push(pNew(x,k));n++}pMsg=`Aggiunte ${n} pulizie. Quando ne fai una tocca "Fatto": da lì parte il calendario.`;pView='fare';return 'save'}
+  return null}
+function pulSubmit(f){const L=pulL();
+  if(f.dataset.kind==='puladd'){L.push({id:uid(),t:f.t.value.trim(),zona:f.z.value,ogni:Math.max(1,+f.n.value||1),u:f.u.value,nota:'',tipo:f.tipo.value,ult:'',log:[],chi:'',da:''});pAdd=false;pMsg='Pulizia aggiunta.';return true}
+  if(f.dataset.kind==='puledit'){const p=L.find(x=>x.id===f.dataset.id);if(!p)return false;p.t=f.t.value.trim()||p.t;p.zona=f.z.value;p.chi=f.chi.value;p.ogni=Math.max(1,+f.n.value||1);p.u=f.u.value;p.nota=f.nota.value.trim();p.ult=f.d.value;pEdit=null;pMsg='Modifica salvata.';return true}
+  return false}
+
 function mntAct(a,b){
   mMsg='';
   if(a==='mv'){mView=b.dataset.v;lsSet('casa_mv',mView);appOpen=null;mDel=null;return 'ui'}
   if(a==='madd'){mAdd=!mAdd;return 'ui'}
   if(a==='aadd'){aAdd=!aAdd;return 'ui'}
-  if(a==='aopen'){appOpen=b.dataset.id;mDel=null;$('pbody').scrollTop=0;return 'ui'}
+  if(a==='aopen'){appOpen=b.dataset.id;mDel=null;mEdit=null;mAdd=false;$('pbody').scrollTop=0;return 'ui'}
+  if(a==='medit'){mEdit=b.dataset.id||null;mDel=null;return 'ui'}
   if(a==='aback'){appOpen=null;mDel=null;return 'ui'}
   if(a==='mdone'){const m=(S.shared.mnt||[]).find(x=>x.id===b.dataset.id);if(!m)return 'ui';m.ult=today();(m.log=m.log||[]).push(m.ult);if(m.log.length>24)m.log=m.log.slice(-24);
     mMsg=`Segnato come fatto. Prossima volta: ${fmtD(prossima(m))}.`;return 'save'}
-  if(a==='mdel'){if(mDel!==b.dataset.id){mDel=b.dataset.id;return 'ui'}S.shared.mnt=S.shared.mnt.filter(x=>x.id!==b.dataset.id);mDel=null;return 'save'}
+  if(a==='mdel'){if(mDel!==b.dataset.id){mDel=b.dataset.id;return 'ui'}S.shared.mnt=S.shared.mnt.filter(x=>x.id!==b.dataset.id);mDel=null;mEdit=null;mMsg='Manutenzione eliminata.';return 'save'}
   if(a==='adel'){if(mDel!==b.dataset.id){mDel=b.dataset.id;return 'ui'}S.shared.app=S.shared.app.filter(x=>x.id!==b.dataset.id);S.shared.mnt=(S.shared.mnt||[]).filter(x=>x.app!==b.dataset.id);appOpen=null;mDel=null;return 'save'}
   if(a==='msug'){const c=MCAT.find(x=>x.tipo===b.dataset.tipo),x=c&&c.t[+b.dataset.k];if(!x)return 'ui';
     let app=b.dataset.app||'';if(!app){const g=(S.shared.app||[]).find(y=>y.tipo===c.tipo);if(g)app=g.id}
-    mAddTask(x[0],x[1],x[2],app,x[3]);mMsg='Aggiunta in agenda: la trovi in "Da fare".';return 'save'}
+    mAddTask(x[0],x[1],x[2],app,x[3]);mMsg='Aggiunta: la data la trovi in "Quando farla".';return 'save'}
   return null}
 
 function body(){
@@ -1083,6 +1227,7 @@ function body(){
     case 'note':return reminders(o.notes);
     case 'spesa':return spesaTab(o);
     case 'manut':return manutTab();
+    case 'pulizie':return pulizieTab();
     case 'date':return `<h3>Date importanti</h3>${kv(o.dates,'dates','Data o dettaglio')}`;
   }return ''}
 
@@ -1133,7 +1278,7 @@ $('pname').onchange=e=>{if(cur&&cur!=='casa'&&canEdit()){obj().name=e.target.val
 const pb=$('pbody');
 pb.addEventListener('click',e=>{
   if(e.target.closest('[data-act=pfretry]')){PFERR='carico';panel();loadPF();return}
-  {const rb=e.target.closest('[data-act]');if(rb&&isCar(cur)){const res=carAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}if(rb&&cur==='casa'){const res=recAct(rb.dataset.act,rb)||mntAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}}
+  {const rb=e.target.closest('[data-act]');if(rb&&isCar(cur)){const res=carAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}if(rb&&cur==='casa'){const res=shopAct(rb.dataset.act,rb)||recAct(rb.dataset.act,rb)||mntAct(rb.dataset.act,rb)||pulAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}}
   if(!canEdit())return;const b=e.target.closest('[data-act]');if(!b)return;const o=obj(),a=b.dataset.act;
   if(a==='del')o[b.dataset.l].splice(+b.dataset.i,1);
   else if(a==='tog')o[b.dataset.l][+b.dataset.i].done=b.checked;
@@ -1144,6 +1289,9 @@ pb.addEventListener('click',e=>{
   else return;
   commit();
 });
+pb.addEventListener('input',e=>{if(e.target.id==='shq'){shQ=e.target.value;const pos=e.target.selectionStart;panel();const n=$('shq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
+pb.addEventListener('keydown',e=>{if(e.target.id==='shq'&&e.key==='Enter'){e.preventDefault();const f=pb.querySelector('.bgrid .btile[data-act=shadd]');if(f)f.click()}});
+pb.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('bcat')&&e.target.open){shOpen=e.target.dataset.c;lsSet('casa_shopen',shOpen)}},true);
 pb.addEventListener('change',e=>{
   if(isCar(cur)&&e.target.dataset.gs){const [t,k]=e.target.dataset.gs.split('.');gSet(obj(),t)[k]=e.target.value;commit();return}
   if(isCar(cur)&&e.target.dataset.cf){setCarField(e.target.dataset.cf,e.target.value);commit(e.target.tagName==='SELECT'||e.target.type==='date');return}
@@ -1155,7 +1303,11 @@ pb.addEventListener('change',e=>{
 });
 pb.addEventListener('submit',async e=>{
   e.preventDefault();
+  if(e.target.dataset.kind==='shedit'){const x=(S.shared.shopping||[]).find(y=>y.id===e.target.dataset.id);if(x){x.q=e.target.q.value.trim();x.c=e.target.c.value}shEdit='__';commit();return}
   if(isCar(cur)){if(carSubmit(e.target))commit();return}
+  if(['puladd','puledit'].includes(e.target.dataset.kind)){if(pulSubmit(e.target))commit();return}
+  if(e.target.dataset.kind==='mntedit'){const f=e.target,m=(S.shared.mnt||[]).find(x=>x.id===f.dataset.id);if(m){m.t=f.t.value.trim()||m.t;m.ogni=Math.max(1,+f.n.value||1);m.u=f.u.value;m.nota=f.nota.value.trim();
+    if(f.d.value!==m.ult){m.ult=f.d.value;if(m.ult)(m.log=m.log||[]).push(m.ult)}}mEdit=null;mMsg='Modifica salvata.';commit();return}
   if(e.target.dataset.kind==='mntadd'){const f=e.target,t=f.t.value.trim();if(!t)return;mAddTask(t,Math.max(1,+f.n.value||1),f.u.value,f.a.value,'',f.d.value);mAdd=false;mMsg='Manutenzione aggiunta.';commit();return}
   if(e.target.dataset.kind==='appadd'){const f=e.target,tipo=f.tipo.value,id=uid(),acq=f.acq.value,g=+f.g.value;
     (S.shared.app=S.shared.app||[]).push({id,tipo,n:f.t.value.trim()||tipo,stanza:f.st.value,mm:f.mm.value.trim(),acq,gar:acq&&g?addP(acq,g,'a'):'',doc:'',tec:'',note:''});
