@@ -183,6 +183,8 @@ textarea.fld{min-height:90px;resize:vertical}
 .mcat summary small{color:var(--mute)}
 .mrow.tap{cursor:pointer}.mrow.tap:hover{background:var(--line)}.chev{font-size:22px;color:var(--mute);padding:0 6px}
 .mrow .tap{cursor:pointer}
+.delzone{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.btn.danger{background:var(--loss);color:#fff}
 .msec{margin-top:22px!important;padding-top:12px;border-top:2px solid var(--line)}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .pcard{text-align:left;border:1px solid var(--line);border-left:5px solid #6f8f6a;background:var(--card);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:96px}
@@ -1117,7 +1119,8 @@ function appView(a){const real=a.id!==CASA_ID,L=tasksOf(a.id),cat=MCAT.find(c=>c
    <h3 class="msec">2 · Quando farla</h3>${ord.length?`<ul class="mlist">${ord.map(quandoRow).join('')}</ul>`:'<p class="empty">Aggiungi una manutenzione per vedere le date.</p>'}
    ${real?`<details class="mcat"><summary><b>Dati, garanzia e documenti</b></summary><div class="mform">${f('n','Nome')}<label class="minl">Stanza</label><select class="fld" data-mf="stanza">${STANZE.map(s=>`<option ${s===a.stanza?'selected':''}>${s}</option>`).join('')}</select>
      ${f('mm','Marca e modello')}${f('acq','Data di acquisto','date')}${f('gar','Garanzia fino al','date')}${f('doc','Dove sono scontrino e manuale')}${f('tec','Assistenza o tecnico (nome, telefono)')}${f('note','Note')}</div>
-     <p class="ract"><button class="btn sec" data-act="adel" data-id="${a.id}">${mDel===a.id?'Tocca di nuovo: elimina anche le sue manutenzioni':'Elimina elettrodomestico'}</button></p></details>`:''}`}
+     </details>
+     <div class="delzone"><button class="btn ${mDel===a.id?'danger':'sec'}" data-act="adel" data-id="${a.id}">${mDel===a.id?'Conferma: elimina '+esc(a.n)+' e le sue manutenzioni':'Elimina questo elettrodomestico'}</button>${mDel===a.id?`<button class="btn sec" data-act="aundo">Annulla</button>`:''}</div>`:''}`}
 function mCal(){const t=today(),L=(S.shared.mnt||[]).slice().sort((a,b)=>(a.ult?prossima(a):'0000').localeCompare(b.ult?prossima(b):'0000'));
   const g=(h,a)=>a.length?`<h3>${h}</h3><ul class="mlist">${a.map(m=>{const ap=appOf(m.app||CASA_ID);return quandoRow(Object.assign({},m,{t:(ap?ap.n+': ':'')+m.t}))}).join('')}</ul>`:'';
   return L.length?g('Da fare ora',L.filter(m=>statoT(m).late))+g('Nel prossimo mese',L.filter(m=>statoT(m).soon))+g('Più avanti',L.filter(m=>m.ult&&statoT(m).d>30))
@@ -1194,12 +1197,13 @@ function mntAct(a,b){
   if(a==='madd'){mAdd=!mAdd;return 'ui'}
   if(a==='aadd'){aAdd=!aAdd;return 'ui'}
   if(a==='aopen'){appOpen=b.dataset.id;mDel=null;mEdit=null;mAdd=false;$('pbody').scrollTop=0;return 'ui'}
+  if(a==='aundo'){mDel=null;return 'ui'}
   if(a==='medit'){mEdit=b.dataset.id||null;mDel=null;return 'ui'}
   if(a==='aback'){appOpen=null;mDel=null;return 'ui'}
   if(a==='mdone'){const m=(S.shared.mnt||[]).find(x=>x.id===b.dataset.id);if(!m)return 'ui';m.ult=today();(m.log=m.log||[]).push(m.ult);if(m.log.length>24)m.log=m.log.slice(-24);
     mMsg=`Segnato come fatto. Prossima volta: ${fmtD(prossima(m))}.`;return 'save'}
   if(a==='mdel'){if(mDel!==b.dataset.id){mDel=b.dataset.id;return 'ui'}S.shared.mnt=S.shared.mnt.filter(x=>x.id!==b.dataset.id);mDel=null;mEdit=null;mMsg='Manutenzione eliminata.';return 'save'}
-  if(a==='adel'){if(mDel!==b.dataset.id){mDel=b.dataset.id;return 'ui'}S.shared.app=S.shared.app.filter(x=>x.id!==b.dataset.id);S.shared.mnt=(S.shared.mnt||[]).filter(x=>x.app!==b.dataset.id);appOpen=null;mDel=null;return 'save'}
+  if(a==='adel'){if(mDel!==b.dataset.id){mDel=b.dataset.id;return 'ui'}const nm=(appById(b.dataset.id)||{}).n||'Elettrodomestico';mMsg=nm+' eliminato.';S.shared.app=S.shared.app.filter(x=>x.id!==b.dataset.id);S.shared.mnt=(S.shared.mnt||[]).filter(x=>x.app!==b.dataset.id);appOpen=null;mDel=null;return 'save'}
   if(a==='msug'){const c=MCAT.find(x=>x.tipo===b.dataset.tipo),x=c&&c.t[+b.dataset.k];if(!x)return 'ui';
     let app=b.dataset.app||'';if(!app){const g=(S.shared.app||[]).find(y=>y.tipo===c.tipo);if(g)app=g.id}
     mAddTask(x[0],x[1],x[2],app,x[3]);mMsg='Aggiunta: la data la trovi in "Quando farla".';return 'save'}
