@@ -1083,6 +1083,10 @@ const appOf=id=>id===CASA_ID?{id:CASA_ID,n:'Casa e impianti',tipo:'Casa',stanza:
 const tasksOf=id=>(S.shared.mnt||[]).filter(m=>(m.app||CASA_ID)===id);
 const statoT=m=>{const t=today(),n=prossima(m),d=giorni(t,n);return {d,late:!m.ult||d<0,soon:m.ult&&d>=0&&d<=30,
   txt:!m.ult?'mai fatta: falla appena puoi':d<0?`in ritardo di ${-d} ${-d===1?'giorno':'giorni'}`:d===0?'oggi':d===1?'domani':`tra ${d} giorni`}};
+const TGUESS=[[/caff|espresso|nespresso|cialde|capsule/,'Macchina del caffè'],[/lavastov/,'Lavastoviglie'],[/lavatr|lavabianch/,'Lavatrice'],[/asciug/,'Asciugatrice'],[/frigo|refriger/,'Frigorifero'],[/congel|freezer/,'Congelatore'],
+  [/microonde/,'Microonde'],[/friggitric|air ?fryer/,'Friggitrice ad aria'],[/forno/,'Forno'],[/cappa/,'Cappa'],[/piano|induzion|fornell/,'Piano cottura'],[/depurat|filtro acqua|addolc/,'Depuratore d\'acqua'],
+  [/condizion|clima|split/,'Condizionatore'],[/caldaia/,'Caldaia'],[/scaldabagn|boiler/,'Scaldabagno'],[/aspira|robot|folletto|dyson/,'Aspirapolvere'],[/pannell|fotovolt|solar/,'Pannelli solari'],[/piscin/,'Piscina'],[/irrigaz/,'Irrigazione'],[/rilevat|fumo|gas/,'Rilevatori fumo e gas']];
+const guessTipo=n=>{n=String(n||'').toLowerCase();for(const [re,t] of TGUESS)if(re.test(n))return t;return ''};
 function appCard(a){const L=tasksOf(a.id),late=L.filter(m=>statoT(m).late).length,nx=L.filter(m=>m.ult).map(prossima).sort()[0];
   const st=late?`<span class="mst late">${late} da fare</span>`:nx?`prossima: ${esc(fmtD(nx))}`:L.length?'':'nessuna manutenzione';
   return `<button class="pcard ${late?'late':L.length?'ok':'manca'}" data-act="aopen" data-id="${a.id}"><small>${esc(a.stanza||a.tipo||'')}</small><b>${esc(a.n)}</b><span>${L.length?`${L.length} ${L.length===1?'manutenzione':'manutenzioni'} · `:''}${st}</span>${a.gar?garTxt(a):''}</button>`}
@@ -1090,8 +1094,8 @@ function mApps(){const a=appOpen&&appOf(appOpen);if(a)return appView(a);
   const L=S.shared.app||[],casa=tasksOf(CASA_ID).length||1;
   return `<p class="meta">Tocca un elettrodomestico per vedere la sua manutenzione e quando farla.</p>
    <div class="pgrid">${L.map(appCard).join('')}${casa?appCard(appOf(CASA_ID)):''}</div>
-   ${aAdd?`<form class="add madd" data-kind="appadd" style="margin-top:14px"><b style="flex:1 1 100%">Nuovo elettrodomestico</b><select class="fld" name="tipo" style="flex:1 1 100%">${MTIPI.map(t=>`<option>${t}</option>`).join('')}</select>
-     <input class="fld" name="t" placeholder="Nome (facoltativo), es. Lavatrice Bosch" style="flex:1 1 100%">
+   ${aAdd?`<form class="add madd" data-kind="appadd" style="margin-top:14px"><b style="flex:1 1 100%">Nuovo elettrodomestico</b><input class="fld" name="t" placeholder="Nome, es. Macchina del caffè De'Longhi" required style="flex:1 1 100%">
+     <label class="minl" style="flex:1 1 100%">Tipo (lo riconosco dal nome, controlla che sia giusto: decide la manutenzione consigliata)</label><select class="fld" name="tipo" style="flex:1 1 100%"><option value="">Scegli il tipo</option>${MTIPI.map(t=>`<option>${t}</option>`).join('')}</select>
      <select class="fld" name="st" style="flex:1 1 140px">${STANZE.map(s=>`<option>${s}</option>`).join('')}</select><input class="fld" name="mm" placeholder="Marca e modello" style="flex:1 1 160px">
      <label class="minl" style="flex:1 1 100%">Data di acquisto</label><input class="fld" name="acq" type="date" style="flex:1 1 150px"><select class="fld" name="g" style="flex:1 1 140px"><option value="2" selected>Garanzia 2 anni</option><option value="1">1 anno</option><option value="3">3 anni</option><option value="5">5 anni</option><option value="0">Nessuna</option></select>
      <label class="minl" style="flex:1 1 100%"><input type="checkbox" name="sug" checked> Aggiungi già la manutenzione consigliata</label>
@@ -1118,7 +1122,7 @@ function appView(a){const real=a.id!==CASA_ID,L=tasksOf(a.id),cat=MCAT.find(c=>c
      :`<p style="margin-top:10px"><button class="btn sec" data-act="madd">+ Manutenzione personalizzata</button></p>`}
    <h3 class="msec">2 · Quando farla</h3>${ord.length?`<ul class="mlist">${ord.map(quandoRow).join('')}</ul>`:'<p class="empty">Aggiungi una manutenzione per vedere le date.</p>'}
    ${real?`<details class="mcat"><summary><b>Dati, garanzia e documenti</b></summary><div class="mform">${f('n','Nome')}<label class="minl">Stanza</label><select class="fld" data-mf="stanza">${STANZE.map(s=>`<option ${s===a.stanza?'selected':''}>${s}</option>`).join('')}</select>
-     ${f('mm','Marca e modello')}${f('acq','Data di acquisto','date')}${f('gar','Garanzia fino al','date')}${f('doc','Dove sono scontrino e manuale')}${f('tec','Assistenza o tecnico (nome, telefono)')}${f('note','Note')}</div>
+     <label class="minl">Tipo (decide la manutenzione consigliata)</label><select class="fld" data-mf="tipo">${MTIPI.map(t=>`<option ${t===a.tipo?'selected':''}>${t}</option>`).join('')}</select>${f('mm','Marca e modello')}${f('acq','Data di acquisto','date')}${f('gar','Garanzia fino al','date')}${f('doc','Dove sono scontrino e manuale')}${f('tec','Assistenza o tecnico (nome, telefono)')}${f('note','Note')}</div>
      </details>
      <div class="delzone"><button class="btn ${mDel===a.id?'danger':'sec'}" data-act="adel" data-id="${a.id}">${mDel===a.id?'Conferma: elimina '+esc(a.n)+' e le sue manutenzioni':'Elimina questo elettrodomestico'}</button>${mDel===a.id?`<button class="btn sec" data-act="aundo">Annulla</button>`:''}</div>`:''}`}
 function mCal(){const t=today(),L=(S.shared.mnt||[]).slice().sort((a,b)=>(a.ult?prossima(a):'0000').localeCompare(b.ult?prossima(b):'0000'));
@@ -1293,13 +1297,18 @@ pb.addEventListener('click',e=>{
   else return;
   commit();
 });
-pb.addEventListener('input',e=>{if(e.target.id==='shq'){shQ=e.target.value;const pos=e.target.selectionStart;panel();const n=$('shq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
+pb.addEventListener('input',e=>{const af=e.target.closest&&e.target.closest('form[data-kind=appadd]');if(af&&e.target.name==='t'&&!af.dataset.tipoScelto){const g=guessTipo(e.target.value);af.tipo.value=g}if(af&&e.target.name==='tipo')af.dataset.tipoScelto=1;if(e.target.id==='shq'){shQ=e.target.value;const pos=e.target.selectionStart;panel();const n=$('shq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
 pb.addEventListener('keydown',e=>{if(e.target.id==='shq'&&e.key==='Enter'){e.preventDefault();const f=pb.querySelector('.bgrid .btile[data-act=shadd]');if(f)f.click()}});
 pb.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('bcat')&&e.target.open){shOpen=e.target.dataset.c;lsSet('casa_shopen',shOpen)}},true);
-pb.addEventListener('change',e=>{
+pb.addEventListener('change',e=>{if(e.target.name==='tipo'&&e.target.closest('form[data-kind=appadd]'))e.target.closest('form').dataset.tipoScelto=1;
   if(isCar(cur)&&e.target.dataset.gs){const [t,k]=e.target.dataset.gs.split('.');gSet(obj(),t)[k]=e.target.value;commit();return}
   if(isCar(cur)&&e.target.dataset.cf){setCarField(e.target.dataset.cf,e.target.value);commit(e.target.tagName==='SELECT'||e.target.type==='date');return}
-  if(cur==='casa'&&e.target.dataset.mf&&appOpen){const a=appById(appOpen);if(a){a[e.target.dataset.mf]=e.target.value;commit(false)}return}
+  if(cur==='casa'&&e.target.dataset.mf&&appOpen){const a=appById(appOpen);if(a){const k=e.target.dataset.mf,old=a[k];a[k]=e.target.value;
+    if(k==='tipo'&&old!==a.tipo){const oc=MCAT.find(c=>c.tipo===old),nc=MCAT.find(c=>c.tipo===a.tipo);let tolte=0,messe=0;
+      if(oc){const prima=(S.shared.mnt||[]).length;S.shared.mnt=(S.shared.mnt||[]).filter(m=>!(m.app===a.id&&!m.ult&&oc.t.some(x=>x[0]===m.t)));tolte=prima-S.shared.mnt.length}
+      if(nc)for(const x of nc.t)if(!(S.shared.mnt||[]).some(m=>m.app===a.id&&m.t===x[0])){mAddTask(x[0],x[1],x[2],a.id,x[3]);messe++}
+      mMsg=`Tipo cambiato in ${a.tipo}: ${tolte?`tolte ${tolte} manutenzioni di ${old.toLowerCase()} mai fatte, `:''}${messe?(messe===1?'aggiunta 1 consigliata':`aggiunte ${messe} consigliate`):'nessuna consigliata per questo tipo'}.`;commit();return}
+    commit(k==='stanza')}return}
   if(!canEdit())return;const f=e.target.dataset.f;if(!f)return;const o=obj();
   if(f==='status'){o.status=e.target.value;$('psub').textContent=o.status||o.mood}
   else{const r=o[e.target.dataset.l][+e.target.dataset.i];if(r)r[f]=e.target.value}
@@ -1313,10 +1322,10 @@ pb.addEventListener('submit',async e=>{
   if(e.target.dataset.kind==='mntedit'){const f=e.target,m=(S.shared.mnt||[]).find(x=>x.id===f.dataset.id);if(m){m.t=f.t.value.trim()||m.t;m.ogni=Math.max(1,+f.n.value||1);m.u=f.u.value;m.nota=f.nota.value.trim();
     if(f.d.value!==m.ult){m.ult=f.d.value;if(m.ult)(m.log=m.log||[]).push(m.ult)}}mEdit=null;mMsg='Modifica salvata.';commit();return}
   if(e.target.dataset.kind==='mntadd'){const f=e.target,t=f.t.value.trim();if(!t)return;mAddTask(t,Math.max(1,+f.n.value||1),f.u.value,f.a.value,'',f.d.value);mAdd=false;mMsg='Manutenzione aggiunta.';commit();return}
-  if(e.target.dataset.kind==='appadd'){const f=e.target,tipo=f.tipo.value,id=uid(),acq=f.acq.value,g=+f.g.value;
+  if(e.target.dataset.kind==='appadd'){const f=e.target,tipo=f.tipo.value||guessTipo(f.t.value)||'Altro',id=uid(),acq=f.acq.value,g=+f.g.value;
     (S.shared.app=S.shared.app||[]).push({id,tipo,n:f.t.value.trim()||tipo,stanza:f.st.value,mm:f.mm.value.trim(),acq,gar:acq&&g?addP(acq,g,'a'):'',doc:'',tec:'',note:''});
     let k=0;if(f.sug.checked){const c=MCAT.find(x=>x.tipo===tipo);if(c)for(const x of c.t){mAddTask(x[0],x[1],x[2],id,x[3]);k++}}
-    aAdd=false;appOpen=id;mMsg=k?`Aggiunto, con ${k} manutenzioni consigliate in agenda.`:'Aggiunto.';commit();return}
+    aAdd=false;appOpen=id;mMsg=k?`Aggiunto, con ${k===1?'1 manutenzione consigliata':k+' manutenzioni consigliate'} in agenda.`:'Aggiunto.';commit();return}
   if(e.target.dataset.kind==='recimp'){const r=decRec(e.target.t.value);if(r){addRec(r);recMsg='Ricetta aggiunta: '+r.t;commit()}else{recMsg='Non riesco a leggerla: incolla il link intero o il testo che inizia con { che ti ha dato Claude.';panel()}return}
   if(e.target.dataset.kind==='pfpw'){const pw=e.target.t.value;if(!pw||!PFRAW)return;
     try{PF=await decifraJ(PFRAW,pw);lsSet('pw_portafoglio',pw);PFERR=null}catch(x){PFERR='pwerr'}panel();return}
