@@ -803,7 +803,7 @@ function reminders(l){
 /* ---------- spesa in stile Bring: riquadri da toccare, divisi per reparto ---------- */
 const CATS=['Frutta e verdura','Carne e pesce','Latte e frigo','Pane e dispensa','Surgelati','Bevande','Casa e pulizia','Cura della persona','Altro'];
 const CCOL={'Frutta e verdura':'#5f8a4e','Carne e pesce':'#a8453a','Latte e frigo':'#4f86a0','Pane e dispensa':'#a8784e','Surgelati':'#6f7fb0','Bevande':'#b8912f','Casa e pulizia':'#4f6f8a','Cura della persona':'#a85d6c','Altro':'#6b706b'};
-const CICO={'Frutta e verdura':'🥗','Carne e pesce':'🥩','Latte e frigo':'🧀','Pane e dispensa':'🥫','Surgelati':'🧊','Bevande':'🥤','Casa e pulizia':'🧽','Cura della persona':'🧴','Altro':'🛒'};
+const CICO={'Frutta e verdura':'🥗','Carne e pesce':'🥩','Latte e frigo':'🥛','Pane e dispensa':'🥫','Surgelati':'🧊','Bevande':'🥤','Casa e pulizia':'🧽','Cura della persona':'🧴','Altro':'🛒'};
 const CAT_IT={
  'Frutta e verdura':[['Mele','🍎'],['Banane','🍌'],['Arance','🍊'],['Limoni','🍋'],['Fragole','🍓'],['Uva','🍇'],['Pere','🍐'],['Kiwi','🥝'],['Pomodori','🍅'],['Pomodorini','🍅'],['Insalata','🥬'],['Rucola','🌿'],['Zucchine','🥒'],['Cetrioli','🥒'],['Carote','🥕'],['Patate','🥔'],['Cipolle','🧅'],['Aglio','🧄'],['Peperoni','🫑'],['Melanzane','🍆'],['Broccoli','🥦'],['Funghi','🍄'],['Avocado','🥑'],['Spinaci','🥬'],['Zucca','🎃'],['Basilico','🌿'],['Prezzemolo','🌿'],['Sedano','🥬']],
  'Carne e pesce':[['Pollo','🍗'],['Petto di pollo','🍗'],['Macinato','🥩'],['Bistecca','🥩'],['Salsiccia','🌭'],['Prosciutto crudo','🥓'],['Prosciutto cotto','🥓'],['Salame','🥓'],['Salmone','🐟'],['Gamberi','🦐'],['Merluzzo','🐟'],['Tonno fresco','🐟']],
@@ -814,8 +814,19 @@ const CAT_IT={
  'Casa e pulizia':[['Detersivo piatti','🧽'],['Pastiglie lavastoviglie','🍽️'],['Detersivo lavatrice','🧺'],['Ammorbidente','🧺'],['Carta igienica','🧻'],['Scottex','🧻'],['Sacchetti spazzatura','🗑️'],['Spugne','🧽'],['Sgrassatore','🧴'],['Anticalcare','🧴'],['Candeggina','🧴'],['Pellicola e alluminio','🧻'],['Lampadine','💡'],['Pile','🔋']],
  'Cura della persona':[['Shampoo','🧴'],['Balsamo','🧴'],['Bagnoschiuma','🧴'],['Sapone mani','🧼'],['Dentifricio','🪥'],['Spazzolini','🪥'],['Deodorante','🧴'],['Cotone','☁️'],['Cotton fioc','🦯'],['Rasoi','🪒'],['Crema','🧴'],['Assorbenti','🩹'],['Fazzoletti','🤧']]
 };
-const icoOf=(t,c)=>{const n=String(t||'').toLowerCase();for(const k of CATS)for(const [x,e] of CAT_IT[k]||[])if(x.toLowerCase()===n)return e;
-  for(const k of CATS)for(const [x,e] of CAT_IT[k]||[])if(n.includes(x.toLowerCase())||x.toLowerCase().includes(n)&&n.length>3)return e;return CICO[c]||'🛒'};
+const ICOK=[[/yog|actimel|kefir|skyr/,'🥣'],[/latte vegetal|bevanda (di )?(soia|avena|mandorl)/,'🥛'],[/\blatte\b/,'🥛'],[/burro/,'🧈'],[/uov/,'🥚'],[/panna/,'🥛'],
+ [/mozzarell|formagg|grana|parmigian|pecorin|ricott|stracchin|mascarpon|feta|scamorz|provol|emmental|gorgonzol|philadelphia|asiago|fontina/,'🧀'],
+ [/ananas/,'🍍'],[/mango/,'🥭'],[/pesc[ah]e?\b|albicocc|nettarin/,'🍑'],[/cilieg/,'🍒'],[/cocco/,'🥥'],[/anguri|melone/,'🍉'],[/mel[ae]\b/,'🍎'],[/banan/,'🍌'],[/aranc|mandarin|clementin/,'🍊'],[/limon|lime\b/,'🍋'],[/fragol|mirtill|lampon|frutti di bosco/,'🍓'],[/\buva\b/,'🍇'],[/\bper[ae]\b/,'🍐'],[/kiwi/,'🥝'],
+ [/pomodor/,'🍅'],[/insalat|lattug|rucola|valerian|spinac|bietol|cavol(?!fior)|verz|sedano/,'🥬'],[/zucchin|cetriol/,'🥒'],[/carot/,'🥕'],[/patat(?!ine)/,'🥔'],[/cipoll|scalogn|porr/,'🧅'],[/aglio/,'🧄'],[/peperoncin/,'🌶️'],[/peperon/,'🫑'],[/melanzan/,'🍆'],[/broccol|cavolfior/,'🥦'],[/fungh|champignon/,'🍄'],[/avocado/,'🥑'],[/\bmais\b/,'🌽'],[/zucca/,'🎃'],[/basilic|prezzemol|rosmarin|salvia|menta|erbe/,'🌿'],[/olive/,'🫒'],[/noci|mandorl|nocciol|arachid|frutta secca|pistacch/,'🥜'],
+ [/pollo|tacchin/,'🍗'],[/salsicc|w[uü]rstel/,'🌭'],[/prosciut|speck|pancett|salame|bresaol|mortadell|affettat/,'🥓'],[/manzo|bistecc|macinat|carne|vitell|maiale|hamburger|svizzer/,'🥩'],[/gamber|scamp|mazzancoll/,'🦐'],[/calamar|polpo|seppi/,'🦑'],[/cozz|vongol/,'🦪'],[/salmon|merluzz|pesce|orata|branzin|tonno fresco|sgombro/,'🐟'],
+ [/pizza/,'🍕'],[/gelat/,'🍨'],[/ghiacci/,'🧊'],[/piselli/,'🫛'],
+ [/fette biscottat|pane|panin|piadin|baguette|pangrattat|toast/,'🍞'],[/pasta|spaghett|penne|fusill|rigaton|tagliatell|lasagn|gnocch/,'🍝'],[/\briso\b/,'🍚'],[/farin/,'🌾'],[/zucchero|dolcific/,'🍬'],[/\bsale\b/,'🧂'],[/olio/,'🫒'],[/aceto/,'🍶'],
+ [/ceci|fagiol|lentic|legum/,'🫘'],[/passata|pelati|polpa|sugo|scatol|tonno/,'🥫'],[/caff|cialde|capsule/,'☕'],[/\bt[eè]\b|tisan|camomill/,'🍵'],[/biscott/,'🍪'],[/cereal|muesli|fiocchi/,'🥣'],[/miele|marmellat|confettur|nutella/,'🍯'],[/cracker|grissin|taralli/,'🥨'],[/cioccolat/,'🍫'],[/patatine|snack/,'🍟'],[/spezie|pepe\b|origano|curry|paprika/,'🌶️'],
+ [/frizzant/,'🫧'],[/acqua/,'💧'],[/vino|prosecco|spumant/,'🍷'],[/birra/,'🍺'],[/succo|spremut/,'🧃'],[/bibit|coca|aranciata|the freddo|tè freddo/,'🥤'],
+ [/lavastovigl|pastiglie/,'🍽️'],[/piatti|spugn/,'🧽'],[/lavatrice|ammorbid|bucato|smacchiat/,'🧺'],[/carta igien|scottex|tovagliol|carta (da )?cucina|pellicol|alluminio|carta forno/,'🧻'],[/sacch|spazzatur|immondiz/,'🗑️'],[/lampadin/,'💡'],[/\bpil[ae]\b|batteri/,'🔋'],[/sgrass|anticalc|candegg|detersiv|igienizz|vetri/,'🧴'],
+ [/dentifric|spazzolin|filo interdent|collutorio/,'🪥'],[/rasoi|lamett|schiuma da barba/,'🪒'],[/sapone/,'🧼'],[/shampoo|balsamo|bagnoschiuma|docciaschiuma|crema|deodorant/,'🧴'],[/fazzolett/,'🤧'],[/cerott|assorbent/,'🩹'],[/medicin|farmac|tachipirin|aspirin|vitamin/,'💊'],[/crocchett|cane|gatto|lettiera/,'🐾'],[/cotton|cotone|dischett/,'☁️']];
+const icoOf=(t,c)=>{const n=String(t||'').toLowerCase().trim();for(const k of CATS)for(const [x,e] of CAT_IT[k]||[])if(x.toLowerCase()===n)return e;
+  for(const [re,e] of ICOK)if(re.test(n))return e;return CICO[c]||'🛒'};
 const catDi=t=>{const n=String(t||'').toLowerCase();for(const k of CATS)for(const [x] of CAT_IT[k]||[])if(x.toLowerCase()===n)return k;return catOf(t)};
 let shQ='',shEdit=null,shOpen=lsGet('casa_shopen')||'Frutta e verdura';
 const inLista=t=>(S.shared.shopping||[]).find(x=>!x.done&&x.t.toLowerCase()===String(t).toLowerCase());
@@ -938,7 +949,7 @@ function fmtQ(q,u,f){if(q==null||q==='')return u||'q.b.';let v=q*f;v=v>=10?Math.
   if(v>1&&PL[u])u=PL[u];return String(v).replace('.',',')+(u?' '+u:'')}
 function catOf(n){n=n.toLowerCase();const m=[['Frutta e verdura',/zucchin|zucca|pomodor|cipoll|aglio|patat|carot|insalat|limon|arancia|mel[ae]|banan|basilic|prezzemol|rosmarin|spinac|melanzan|peperon|funghi|sedano|lattug|rucola|avocado|zenzero|erbe/],
   ['Carne e pesce',/pollo|manzo|maiale|vitello|tacchino|salmone|tonno fresco|gamber|pesce|merluzzo|carne|macinat|salsicc|prosciutt|pancett|speck|bresaola/],
-  ['Latte e frigo',/latte|burro|panna|yogurt|uov|mozzarell|grana|parmigian|ricott|formagg|pecorino|stracchino|mascarpone|feta/],
+  ['Latte e frigo',/latte|burro|panna|yog|kefir|actimel|uov|mozzarell|grana|parmigian|ricott|formagg|pecorino|stracchino|mascarpone|feta/],
   ['Surgelati',/surgelat|piselli/],['Bevande',/vino|birra|acqua minerale|succo/],
   ['Pane e dispensa',/pasta|spaghett|penne|riso|farina|pane|pangrattat|olio|sale|pepe|zucchero|lievito|ceci|fagiol|lenticch|passata|pelati|tonno|brodo|aceto|spezie|curry|paprika|origano|miele|cacao|biscott/]];
   for(const [c,re] of m)if(re.test(n))return c;return 'Altro'}
@@ -1374,7 +1385,12 @@ function whoScreen(){
    <div class="pick">${['io','jessica'].map(k=>{const p=S.people[k];return `<button data-me="${k}"><span class="av" style="background:${p.shirt};width:56px;height:56px;font-size:24px">${esc((p.name||'?')[0].toUpperCase())}</span>${esc(p.name)}</button>`}).join('')}</div>`,()=>{
     gate.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{ME=b.dataset.me;lsSet('casa_io',ME);gate.hidden=true;draw();route()})});
 }
-function afterOpen(){lsSet('casa_cache',JSON.stringify(S));loadPG();loadPF();stato(hasTok()?'Salvato':'Solo lettura: manca il collegamento');draw();if(!ME)return whoScreen();gate.hidden=true;route()}
+/* elettrodomestici già salvati con il tipo sbagliato (es. "Macchina del caffè" rimasta Lavatrice): tipo dal nome e consigliate giuste */
+function fixTipi(){let n=0;for(const a of S.shared.app||[]){const g=guessTipo(a.n);if(!g||g===a.tipo)continue;const old=a.tipo,oc=MCAT.find(c=>c.tipo===old),nc=MCAT.find(c=>c.tipo===g);a.tipo=g;n++;
+    if(oc)S.shared.mnt=(S.shared.mnt||[]).filter(m=>!(m.app===a.id&&!m.ult&&oc.t.some(x=>x[0]===m.t)));
+    if(nc)for(const x of nc.t)if(!(S.shared.mnt||[]).some(m=>m.app===a.id&&m.t===x[0]))mAddTask(x[0],x[1],x[2],a.id,x[3])}
+  if(n){schedule('shared');mMsg=`Ho corretto il tipo di ${n} ${n===1?'elettrodomestico':'elettrodomestici'} in base al nome, con le manutenzioni giuste.`}return n}
+function afterOpen(){try{if(PWC&&ME)fixTipi()}catch(e){}lsSet('casa_cache',JSON.stringify(S));loadPG();loadPF();stato(hasTok()?'Salvato':'Solo lettura: manca il collegamento');draw();if(!ME)return whoScreen();gate.hidden=true;route()}
 async function loadPF(){
   const pw=lsGet('pw_portafoglio');
   try{let d=(await DATI.leggi('portafoglio/dati.json')).w;
