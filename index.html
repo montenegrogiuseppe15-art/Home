@@ -1405,8 +1405,8 @@ const G_ENERGIA=['Carico','Normale','Stanco'];
 const G_SCOPO={Corsa:['Verso i 10 km','Più veloce','Corsa tranquilla'],Nuoto:['Resistenza','Velocità','Tecnica'],Palestra:['Tutto il corpo','Gambe','Parte alta','Core'],Stretching:['Dopo la corsa','Schiena e spalle','Tutto il corpo']};
 const PROF_DEF={io:{km:5,nuoto:45},jessica:{km:3,nuoto:50}};
 const sProf=o=>Object.assign({},PROF_DEF[cur]||PROF_DEF.io,o.sportProf||{});
-let gSel=JSON.parse(lsGet('sport_gen')||'null')||{s:'Corsa',t:45,e:'Normale',f:''},gOut=null,gOpen=false;
-const gScopo=()=>G_SCOPO[gSel.s].includes(gSel.f)?gSel.f:G_SCOPO[gSel.s][0];
+let gSel=JSON.parse(lsGet('sport_gen')||'null')||{s:'Corsa',t:45,e:'Normale',f:''},gOut=null,gOpen=false,gSpOpen=false;
+const gScopo=()=>gScopi(gSel.s).includes(gSel.f)?gSel.f:gScopi(gSel.s)[0];
 const RISC_CORSA=['10 min di corsa molto lenta, poi 4 allunghi di 20" (accelera piano piano e torna lento)','5 min di camminata veloce, 5 min di corsa lenta, poi skip e calciata dietro per 20 m ciascuno','10 min di corsa lenta e qualche slancio di gambe avanti e di lato'];
 const DEF_CORSA=['5 min di corsa lentissima o camminata, poi stretching per polpacci e cosce','5–10 min di camminata e 5 min di stretching (polpacci, quadricipiti, glutei)'];
 function genCorsa(p,t,e,f){const pas=p.km>=8?6*60:6.5*60,fac=`${sMs(pas+20)}–${sMs(pas+50)} min/km, un ritmo a cui riesci a parlare`,cap=Math.max(3,(t-10)*60/(pas+30));let tit,main=[],nota='';
@@ -1460,25 +1460,65 @@ function genPalestra(p,t,e,f){const n=t<=30?4:t<=45?6:7,sr=e==='Carico'?'4 × 8,
     ['Stretching (10 min)',str]],nota:circ?'':'1 minuto di pausa tra le serie. Se l\'ultima ripetizione è facile, la prossima volta aumenta un po\' il peso.'}}
 function genStretch(p,t,e,f){const q=Math.max(5,Math.min(12,Math.round(t/2.5))),l=f==='Dopo la corsa'?[...sPick(STR.gambe,Math.min(7,q-2)),...sPick(STR.schiena,2)]:f==='Schiena e spalle'?[...sPick(STR.schiena,5),...sPick(STR.alto,Math.min(5,q-5))]:[...sPick(STR.gambe,Math.ceil(q/2)),...sPick(STR.schiena,2),...sPick(STR.alto,Math.max(1,q-Math.ceil(q/2)-2))];
   return {tit:`Stretching · ${f.toLowerCase()}`,blocchi:[['Per scaldarti',['2 min di camminata sul posto e rotazioni di braccia e anche']],['Esercizi',l],['Per finire',['1 min sdraiato, respiri lenti con la pancia']]],nota:'Allunga piano, senza molleggiare: deve tirare, non fare male.'}}
-function genSess(o){const p=sProf(o),f=gScopo();const g={Corsa:genCorsa,Nuoto:genNuoto,Palestra:genPalestra,Stretching:genStretch}[gSel.s];return g(p,gT(),gSel.e,f)}
+const G_ALL=[['Corsa','🏃'],['Nuoto','🏊'],['Palestra','🏋️'],['Stretching','🧘'],['Bici','🚴'],['Camminata','🚶'],['Yoga','🧘‍♀️'],['Pilates','🤸'],['Padel','🎾'],['Tennis','🎾'],['Calcio','⚽']];
+const LIST_DEF={io:['Corsa','Nuoto','Palestra','Stretching'],jessica:['Camminata','Palestra','Yoga','Stretching']};
+const sList=o=>{const l=(o.sportList&&o.sportList.length?o.sportList:LIST_DEF[cur]||LIST_DEF.io);return l};
+const gIco=s=>(G_ALL.find(x=>x[0]===s)||['','💪'])[1];
+const gScopi=s=>G_SCOPO[s]||['Allenamento completo','Leggero','Intenso'];
+Object.assign(G_SCOPO,{Bici:['Giro lungo','Salite','Giro tranquillo'],Camminata:['Passo svelto','Con salite','Recupero'],Yoga:['Mobilità','Forza ed equilibrio','Rilassamento'],Pilates:['Core','Postura','Tutto il corpo'],Padel:['Prima della partita','Prevenire infortuni','Preparazione atletica'],Tennis:['Prima della partita','Prevenire infortuni','Preparazione atletica'],Calcio:['Prima della partita','Prevenire infortuni','Preparazione atletica']});
+function genBici(p,t,e,f){const c=Math.max(10,t-15);let l;
+  if(f==='Salite'){const n=Math.max(2,Math.round(c/9*(e==='Carico'?1.2:e==='Stanco'?0.7:1)));l=[`${n} salite da ${sOne(['4','5','6'])} min a ritmo impegnativo, seduto e con pedalata rotonda`,'In discesa e in pianura tra una salita e l\'altra pedala leggero per recuperare','Se non hai salite: stessa cosa con un rapporto più duro in pianura']}
+  else if(f==='Giro lungo')l=[`${c} min a ritmo costante e agile (circa 85–90 pedalate al minuto)`,sOne(['Ogni 15 min bevi qualche sorso','Ogni 20 min 1 min un po\' più forte, poi torna al tuo ritmo','Tieni le spalle rilassate e cambia spesso posizione delle mani'])];
+  else l=[`${c} min a ritmo facile, rapporti leggeri`,'Gambe che girano, mai il fiatone'];
+  return {tit:`Bici · ${f.toLowerCase()}`,blocchi:[['Riscaldamento',['10 min agili con rapporto leggero']],['Parte centrale',l],['Defaticamento',['5 min molto leggeri, poi stretching per quadricipiti e polpacci']]],nota:''}}
+function genCamminata(p,t,e,f){const c=Math.max(15,t-10);let l;
+  if(f==='Passo svelto'){const n=Math.max(3,Math.round(c/6));l=[`${c} min a passo svelto, con ${n} tratti da 1 min ancora più veloce`,'Braccia piegate che spingono indietro, passi corti e rapidi']}
+  else if(f==='Con salite')l=[`${c} min su un percorso con salite o scale`,`In salita accorcia il passo e spingi con i glutei; ${sOne(['in discesa rilassati','se trovi delle scale falle 3 volte di fila'])}`];
+  else l=[`${c} min a passo comodo, respirando con il naso`,'Ottima il giorno dopo un allenamento duro'];
+  return {tit:`Camminata · ${f.toLowerCase()}`,blocchi:[['Inizio',['5 min a passo tranquillo']],['Parte centrale',l],['Fine',['5 min lenti e stretching per i polpacci']]],nota:''}}
+const YOGA={mob:['Gatto-mucca, 10 respiri','Cane a testa in giù, 5 respiri','Affondo basso con le braccia in alto, 5 respiri per lato','Piccione, 1 min per lato','Torsione da seduto, 5 respiri per lato','Saluto al sole lento, 3 volte','Farfalla, 1 min'],
+  forza:['Plank, 5 respiri','Guerriero II, 5 respiri per lato','Sedia, 5 respiri','Barca, 3 × 5 respiri','Albero, 30" per lato','Ponte, 3 × 5 respiri','Guerriero III, 20" per lato','Triangolo, 5 respiri per lato'],
+  relax:['Posizione del bambino, 1 min','Gambe al muro, 3 min','Pinza da seduto, 1 min','Torsione da sdraiato, 1 min per lato','Respirazione lenta 4 secondi dentro e 6 fuori, 2 min']};
+function genYoga(p,t,e,f){const k=f==='Mobilità'?'mob':f==='Rilassamento'?'relax':'forza',n=Math.max(5,Math.min(9,Math.round(t/5)));
+  const l=k==='forza'?[...sPick(YOGA.forza,n-2),...sPick(YOGA.mob,2)]:k==='relax'?[...sPick(YOGA.mob,2),...sPick(YOGA.relax,n-2)]:sPick([...YOGA.mob,...sPick(YOGA.relax,2)],n);
+  return {tit:`Yoga · ${f.toLowerCase()}`,blocchi:[['Per iniziare',['2 min seduto a gambe incrociate, respiri lenti']],['Sequenza',l],['Per finire',[k==='relax'?'Resta ancora 1 min sdraiato prima di alzarti':'Savasana, 3 min']]],nota:'Muoviti con il respiro: nessuna posizione deve fare male.'}}
+const PIL=['The hundred (100 battiti di braccia)','Roll up, 8 volte','Single leg stretch, 10 per gamba','Criss-cross, 10 per lato','Swimming a pancia in giù, 30"','Side kick, 10 per gamba','Shoulder bridge, 10 volte','Saw, 6 per lato','Spine stretch forward, 6 volte','Leg circles, 8 per gamba','Swan, 6 volte','Teaser, 5 volte','Dead bug, 10 per lato','Clam (conchiglia), 12 per lato'];
+function genPilates(p,t,e,f){const n=Math.max(6,Math.min(11,Math.round(t/4.5)));let l=sPick(PIL,n);
+  if(f==='Core')l=sPick(PIL.filter(x=>/hundred|Roll|Single|Criss|Teaser|Dead|Leg circles/.test(x)),Math.min(7,n)).concat(sPick(['Plank, 40"','Plank laterale, 30" per lato'],1));
+  if(f==='Postura')l=sPick(PIL.filter(x=>/Swimming|Swan|Spine|Saw|bridge|Clam|Side/.test(x)),Math.min(7,n));
+  return {tit:`Pilates · ${f.toLowerCase()}`,blocchi:[['Riscaldamento',['Respirazione con le mani sulle costole, 1 min','Rotolamento della colonna da in piedi, 5 volte']],['Esercizi',l],['Per finire',['Posizione del bambino, 1 min']]],nota:'Ombelico verso la colonna e movimenti lenti e controllati.'}}
+function genSquadra(s){return (p,t,e,f)=>{const rac=s!=='Calcio';let l,tit;
+  if(f==='Prima della partita'){tit='riscaldamento prima della partita';l=['5 min di corsa leggera','Skip, calciata dietro, passi laterali e incrociati, 20 m ciascuno','10 slanci di gamba avanti e di lato per gamba',rac?'Rotazioni di spalle e polsi, 10 per lato, e 10 colpi a vuoto':'Rotazioni delle anche, 10 per lato','4 scatti brevi da 10 m','Ultimi 5 min: '+(rac?'scambi tranquilli a rete e da fondo':'passaggi corti e tiri leggeri')]}
+  else if(f==='Prevenire infortuni'){tit='prevenire gli infortuni';const pool=['Equilibrio su una gamba, 30" per lato (occhi chiusi se è facile)','Polpacci in discesa lenta da un gradino, 3 × 12','Nordic curl assistito, 3 × 5','Plank laterale con gamba sopra sollevata (Copenaghen), 3 × 20" per lato','Ponte glutei su una gamba, 3 × 10','Affondi laterali, 3 × 8 per lato','Squat su una gamba alla panca, 3 × 8'];
+    l=[...sPick(pool,t<=30?4:6),...(rac?['Rotazioni esterne della spalla con elastico, 3 × 15','Polso: flessioni con bottiglietta, 2 × 15']:['Saltelli laterali e atterraggio morbido, 3 × 8'])]}
+  else{tit='preparazione atletica';const pool=['Navetta 5-10-5 m, 6 volte','Scatti da 10 m, 8 volte con 30" di pausa','Saltelli laterali sopra una linea, 3 × 20"','Affondi saltati, 3 × 8','Scaletta o passi rapidi sul posto, 4 × 15"','Partenze da fermo in tutte le direzioni, 8 volte','Squat jump, 3 × 8','Burpees, 3 × 8'];
+    l=sPick(pool,t<=30?4:t<=45?5:7).map(x=>e==='Stanco'?x.replace(/(\d+) volte/,(m,a)=>Math.ceil(a*0.6)+' volte'):x)}
+  return {tit:`${s} · ${tit}`,blocchi:[['Riscaldamento',['5 min di corsa leggera e mobilità di anche e spalle']],['Parte centrale',l],['Defaticamento',['5 min di stretching per cosce, polpacci'+(rac?' e spalle':' e adduttori')]]],nota:''}}}
+function genAltro(s){return (p,t,e,f)=>({tit:`${s} · ${f.toLowerCase()}`,blocchi:[['Riscaldamento',['5–10 min di attività leggera e mobilità delle articolazioni']],['Parte centrale',[`${Math.max(10,t-15)} min di ${s.toLowerCase()} ${f==='Intenso'?'alternando 2 min forti e 2 facili':f==='Leggero'?'a ritmo comodo':'a ritmo medio, con qualche tratto più intenso'}`]],['Defaticamento',['5 min leggeri e stretching']]],nota:'Per questo sport la sessione migliore te la prepara Claude: usa il pulsante qui sotto.'})}
+function genSess(o){const p=sProf(o),f=gScopo();const g={Corsa:genCorsa,Nuoto:genNuoto,Palestra:genPalestra,Stretching:genStretch,Bici:genBici,Camminata:genCamminata,Yoga:genYoga,Pilates:genPilates,Padel:genSquadra('Padel'),Tennis:genSquadra('Tennis'),Calcio:genSquadra('Calcio')}[gSel.s]||genAltro(gSel.s);return g(p,gT(),gSel.e,f)}
 function claudeLink(o){const p=sProf(o),nm=o.name||'';
-  const q=`Ciao! Sono ${nm}. Mi alleno così: nuoto 1 volta a settimana (1,5 km in circa ${p.nuoto} minuti), corsa almeno 1 volta a settimana con l'obiettivo di arrivare a 10 km (ora la corsa più lunga che riesco a fare è di circa ${p.km} km), palestra 2 volte a settimana (45 minuti + 10 di stretching). Oggi voglio fare: ${gSel.s.toLowerCase()}, obiettivo "${gScopo().toLowerCase()}", ho ${gT()} minuti e mi sento ${gSel.e.toLowerCase()}. Dammi una sessione dettagliata con riscaldamento, parte centrale e defaticamento, con ritmi, ripetizioni e pause. Rispondi in italiano, in modo semplice.`;
+  const L=sList(o),rout=cur==='io'&&['Corsa','Nuoto','Palestra'].every(x=>L.includes(x))?`Mi alleno così: nuoto 1 volta a settimana (1,5 km in circa ${p.nuoto} minuti), corsa almeno 1 volta a settimana con l'obiettivo di arrivare a 10 km (ora la corsa più lunga che riesco a fare è di circa ${p.km} km), palestra 2 volte a settimana (45 minuti + 10 di stretching).`:`Gli sport che faccio: ${L.join(', ').toLowerCase()}.${L.includes('Corsa')?` Ora riesco a correre circa ${p.km} km.`:''}${L.includes('Nuoto')?` Nuoto 1,5 km in circa ${p.nuoto} minuti.`:''}`;
+  const q=`Ciao! Sono ${nm}. ${rout} Oggi voglio fare: ${gSel.s.toLowerCase()}, obiettivo "${gScopo().toLowerCase()}", ho ${gT()} minuti e mi sento ${gSel.e.toLowerCase()}. Dammi una sessione dettagliata con riscaldamento, parte centrale e defaticamento, con ritmi, ripetizioni e pause. Rispondi in italiano, in modo semplice.`;
   return 'https://claude.ai/new?q='+encodeURIComponent(q)}
-function sportTab(o){const p=sProf(o),f=gScopo();
+function sportTab(o){const L=sList(o);if(!L.includes(gSel.s)){gSel.s=L[0]||'Corsa';gSel.f='';gOut=null}const p=sProf(o),f=gScopo();
   const chip=(k,v,lab)=>`<button class="chip" data-act="gsel" data-k="${k}" data-v="${esc(String(v))}" aria-pressed="${String(gSel[k]===v||(k==='f'&&f===v))}">${lab}</button>`;
-  let h=`<h3>Cosa vuoi fare oggi?</h3><div class="chips">${G_SPORT.map(([s,i])=>chip('s',s,i+' '+s)).join('')}</div>
-    <p class="gl">Obiettivo</p><div class="chips">${G_SCOPO[gSel.s].map(s=>chip('f',s,s)).join('')}</div>
+  let h=`<h3>Cosa vuoi fare oggi?</h3><div class="chips">${L.map(s=>chip('s',s,gIco(s)+' '+esc(s))).join('')}</div>
+    <p class="gl">Obiettivo</p><div class="chips">${gScopi(gSel.s).map(s=>chip('f',s,s)).join('')}</div>
     <p class="gl">Quanto tempo hai</p><div class="chips">${gTempi().map(x=>`<button class="chip" data-act="gsel" data-k="t" data-v="${x}" aria-pressed="${gT()===x}">${x} min</button>`).join('')}</div>
     <p class="gl">Come ti senti</p><div class="chips">${G_ENERGIA.map(x=>chip('e',x,x)).join('')}</div>
     <div class="sbtns" style="margin-top:14px"><button class="btn" data-act="ggen">${gOut?'Dammene un\'altra':'Dammi una sessione'}</button></div>`;
   if(gOut)h+=`<div class="gsess"><h4>${esc(gOut.tit)}</h4>${gOut.blocchi.map(([t,l])=>`<p class="gl">${esc(t)}</p>${sUl(l)}`).join('')}${gOut.nota?`<p class="meta">${gOut.nota}</p>`:''}</div>`;
   h+=`<a class="btn sec gclaude" href="${claudeLink(o)}" target="_blank" rel="noopener">✨ Chiedi a Claude una sessione su misura</a>
     <p class="meta">Apre Claude con la richiesta già scritta: tocchi invio e ti risponde.</p>`;
+  h+=`<details class="scons"${gSpOpen?' open':''} data-k="sps"><summary>🏅 I miei sport</summary><div class="scbody">
+    <p class="meta" style="margin-top:0">Tocca per mettere o togliere uno sport da "Cosa vuoi fare oggi?".</p>
+    <div class="chips">${[...new Set([...G_ALL.map(x=>x[0]),...L])].map(s=>`<button class="chip" data-act="sptog" data-v="${esc(s)}" aria-pressed="${L.includes(s)}">${gIco(s)} ${esc(s)}</button>`).join('')}</div>
+    <form class="add" data-kind="spadd" style="margin-top:10px"><input class="fld" name="t" placeholder="Aggiungi un altro sport…" maxlength="30" autocomplete="off"><button class="btn">Aggiungi</button></form></div></details>`;
   h+=`<details class="scons"${gOpen?' open':''} data-k="prof"><summary>⚙️ Il mio livello</summary><div class="scbody">
     <label class="sob">Quanto corro adesso (km) <input class="fld" type="number" data-f="sprof" data-s="km" min="1" max="50" step="0.5" value="${p.km}" inputmode="decimal"></label>
     <label class="sob" style="margin-top:8px">Minuti per nuotare 1,5 km <input class="fld" type="number" data-f="sprof" data-s="nuoto" min="20" max="120" value="${p.nuoto}" inputmode="numeric"></label>
     <p class="meta">Servono per calcolare distanze e ritmi. Aggiornali quando migliori.</p></div></details>`;
-  h+=`<details class="scons" data-k="sett"><summary>📅 Come organizzare la settimana</summary><div class="scbody">${sUl(['Lunedì · Palestra','Mercoledì · Nuoto','Venerdì · Palestra','Domenica · Corsa lunga','Gli altri giorni riposo o una camminata'])}${sUl(['Niente gambe pesanti in palestra il giorno prima della corsa lunga','Il nuoto va bene anche il giorno dopo la corsa: scioglie le gambe','Almeno un giorno di riposo completo a settimana','Dormi bene e bevi acqua: anche il recupero è allenamento'])}</div></details>`;
+  if(['Corsa','Nuoto','Palestra'].every(x=>L.includes(x)))h+=`<details class="scons" data-k="sett"><summary>📅 Come organizzare la settimana</summary><div class="scbody">${sUl(['Lunedì · Palestra','Mercoledì · Nuoto','Venerdì · Palestra','Domenica · Corsa lunga','Gli altri giorni riposo o una camminata'])}${sUl(['Niente gambe pesanti in palestra il giorno prima della corsa lunga','Il nuoto va bene anche il giorno dopo la corsa: scioglie le gambe','Almeno un giorno di riposo completo a settimana','Dormi bene e bevi acqua: anche il recupero è allenamento'])}</div></details>`;
   return h}
 
 function body(){
@@ -1548,6 +1588,7 @@ const pb=$('pbody');
 pb.addEventListener('click',e=>{
   if(e.target.closest('[data-act=pfretry]')){PFERR='carico';panel();loadPF();return}
   {const rb=e.target.closest('[data-act]');if(rb&&isCar(cur)){const res=carAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}if(rb&&cur==='casa'){const res=shopAct(rb.dataset.act,rb)||recAct(rb.dataset.act,rb)||mntAct(rb.dataset.act,rb)||pulAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}}
+  {const g=e.target.closest('[data-act=sptog]');if(g){if(!canEdit())return;const o=obj(),v=g.dataset.v;let l=sList(o).slice();l=l.includes(v)?l.filter(x=>x!==v):[...l,v];if(!l.length)return;o.sportList=l;gOut=null;commit();return}}
   {const g=e.target.closest('[data-act=gsel],[data-act=ggen]');if(g&&(cur==='io'||cur==='jessica')){if(g.dataset.act==='gsel'){const k=g.dataset.k;gSel[k]=k==='t'?+g.dataset.v:g.dataset.v;if(k==='s')gSel.f='';lsSet('sport_gen',JSON.stringify(gSel));gOut=null}else gOut=genSess(obj());panel();return}}
   if(!canEdit())return;const b=e.target.closest('[data-act]');if(!b)return;const o=obj(),a=b.dataset.act;
   if(a==='sedit'||a==='sundo'){sEdit=a==='sedit'?b.dataset.id:null;sMsg='';panel();return}
@@ -1580,7 +1621,7 @@ pb.addEventListener('change',e=>{if(e.target.name==='tipo'&&e.target.closest('fo
   else{const r=o[e.target.dataset.l][+e.target.dataset.i];if(r)r[f]=e.target.value}
   commit(false);
 });
-pb.addEventListener('toggle',e=>{if(e.target.dataset&&e.target.dataset.k==='prof')gOpen=e.target.open},true);
+pb.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='prof')gOpen=e.target.open;if(k==='sps')gSpOpen=e.target.open},true);
 pb.addEventListener('submit',async e=>{
   e.preventDefault();
   if(e.target.dataset.kind==='shedit'){const x=(S.shared.shopping||[]).find(y=>y.id===e.target.dataset.id);if(x){x.q=e.target.q.value.trim();x.c=e.target.c.value}shEdit='__';commit();return}
@@ -1593,6 +1634,7 @@ pb.addEventListener('submit',async e=>{
     (S.shared.app=S.shared.app||[]).push({id,tipo,n:f.t.value.trim()||tipo,stanza:f.st.value,mm:f.mm.value.trim(),acq,gar:acq&&g?addP(acq,g,'a'):'',doc:'',tec:'',note:''});
     let k=0;if(f.sug.checked){const c=MCAT.find(x=>x.tipo===tipo);if(c)for(const x of c.t){mAddTask(x[0],x[1],x[2],id,x[3]);k++}}
     aAdd=false;appOpen=id;mMsg=k?`Aggiunto, con ${k===1?'1 manutenzione consigliata':k+' manutenzioni consigliate'} in agenda.`:'Aggiunto.';commit();return}
+  if(e.target.dataset.kind==='spadd'){if(!canEdit())return;const o=obj();let v=e.target.t.value.trim();if(!v)return;v=v[0].toUpperCase()+v.slice(1);const l=sList(o).slice();if(!l.some(x=>x.toLowerCase()===v.toLowerCase()))l.push(v);o.sportList=l;gSel.s=v;gSel.f='';gOut=null;commit();return}
   if(e.target.dataset.kind==='recimp'){const r=decRec(e.target.t.value);if(r){addRec(r);recMsg='Ricetta aggiunta: '+r.t;commit()}else{recMsg='Non riesco a leggerla: incolla il link intero o il testo che inizia con { che ti ha dato Claude.';panel()}return}
   if(e.target.dataset.kind==='pfpw'){const pw=e.target.t.value;if(!pw||!PFRAW)return;
     try{PF=await decifraJ(PFRAW,pw);lsSet('pw_portafoglio',pw);PFERR=null}catch(x){PFERR='pwerr'}panel();return}
