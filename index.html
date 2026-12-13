@@ -1047,13 +1047,13 @@ const recMatch=(r,keys)=>{const s=(r.t+' '+r.ingr.map(x=>x.n).join(' ')).toLower
 let rSub=lsGet('ric_sub')||'gen',rFil=lsGet('ric_fil')||'',iGen={k:[],p:''},iOut=null,iRound=0;
 try{const v=JSON.parse(lsGet('ric_gen')||'null');if(v&&Array.isArray(v.k))iGen={k:v.k.filter(k=>ING.some(x=>x[1]===k)),p:PORTATE.some(x=>x[0]===v.p)?v.p:''}}catch(e){}
 function genRic(){const pool=recAll().filter(r=>!iGen.p||portata(r)===iGen.p).map(r=>({r,m:recMatch(r,iGen.k),z:Math.random()}));
-  const l=(iGen.k.length?pool.filter(x=>x.m.length):pool).sort((a,b)=>b.m.length-a.m.length||a.z-b.z);
+  const l=(iGen.k.length?pool.filter(x=>x.m.length===iGen.k.length):pool).sort((a,b)=>b.m.length-a.m.length||a.z-b.z);
   /* a ogni tocco ne mostra altre: prima le più adatte, poi si ricomincia */
   const n=4,start=l.length>n?(iRound*n)%l.length:0;iRound++;
   const out=l.slice(start,start+n);if(out.length<n&&l.length>n)out.push(...l.slice(0,n-out.length));
   return {l:out,tot:l.length}}
 function ricClaude(){const ks=iGen.k.map(k=>k.toLowerCase()),p=iGen.p?{Antipasto:'un antipasto',Primo:'un primo',Secondo:'un secondo',Dolce:'un dolce'}[iGen.p]:'un piatto (antipasto, primo, secondo o dolce)';
-  const q=`Ciao! Siamo Peppe e Jessica e cuciniamo per 2. ${ks.length?`In casa abbiamo: ${ks.join(', ')}.`:'Non abbiamo ingredienti precisi da usare.'} Vorremmo preparare ${p}. Suggeriscici 3 ricette semplici, con tempo di preparazione e ingredienti principali. Poi, per quella che scegliamo, dacci la ricetta completa con il link per salvarla in La Casita (skill ricette-la-casita), indicando la portata: antipasto, primo, secondo o dolce. Rispondi in italiano, in modo semplice.`;
+  const q=`Ciao! Siamo Peppe e Jessica e cuciniamo per 2. ${ks.length?`Vogliamo usare tutti questi ingredienti insieme: ${ks.join(', ')}.`:'Non abbiamo ingredienti precisi da usare.'} Vorremmo preparare ${p}. Suggeriscici 3 ricette semplici, con tempo di preparazione e ingredienti principali. Poi, per quella che scegliamo, dacci la ricetta completa con il link per salvarla in La Casita (skill ricette-la-casita), indicando la portata: antipasto, primo, secondo o dolce. Rispondi in italiano, in modo semplice.`;
   return 'https://claude.ai/new?q='+encodeURIComponent(q)}
 for(const r of SUG)r.cat=r.id==='s-ceci-tonno'?'Secondo':r.cat||portata(r);
 let spView=lsGet('casa_spv')||'lista',recOpen=null,recPorz=null,recHave={},recImp=false,recDel=false,cook=null,cookT=null,wake=null;
@@ -1093,7 +1093,7 @@ function ricGen(){
     <p class="gl">Che portata?</p><div class="chips">${chip('ipor','','Qualsiasi',!iGen.p)}${PORTATE.map(([p,,e])=>chip('ipor',p,e+' '+p,iGen.p===p)).join('')}</div>
     <div class="sbtns" style="margin-top:14px"><button class="btn" data-act="igen">${iOut?'Dammene altre':'Suggeriscimi delle ricette'}</button></div>`;
   if(iOut)h+=iOut.l.length?`<p class="gl" style="margin-top:16px">${iOut.tot===1?'1 ricetta adatta':iOut.tot+' ricette adatte'}${iOut.tot>4?', tocca "Dammene altre" per vederne altre':''}</p><div class="rgrid">${iOut.l.map(x=>recCard(x.r,x.m)).join('')}</div>`
-    :`<p class="empty">Nessuna ricetta con questi ingredienti${iGen.p?' tra i '+PORTATE.find(x=>x[0]===iGen.p)[1].toLowerCase():''}. Prova a toglierne qualcuno, oppure chiedi a Claude qui sotto.</p>`;
+    :`<p class="empty">Nessuna ricetta con tutti questi ingredienti insieme${iGen.p?' tra i '+PORTATE.find(x=>x[0]===iGen.p)[1].toLowerCase():''}. Prova a toglierne uno, oppure chiedi a Claude qui sotto: vi propone ricette con tutti gli ingredienti scelti.</p>`;
   h+=`<a class="btn sec gclaude" href="${ricClaude()}" target="_blank" rel="noopener">✨ Chiedi a Claude una ricetta con questi ingredienti</a>
     <p class="meta">Apre Claude con la richiesta già scritta: tocchi invio e vi propone delle ricette. Quando ne scegliete una, toccate il link che vi dà e finisce nel ricettario.</p>`;
   return h}
