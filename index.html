@@ -256,6 +256,12 @@ select.fld{appearance:auto}
 .slist li.sedit{display:block;border:2px solid var(--c);border-radius:14px;padding:12px;margin:8px 0}
 .slist .ico{font-size:22px;width:42px;height:42px;border-radius:12px;background:var(--line);display:flex;align-items:center;justify-content:center;flex:none}
 .slist .tx{flex:1;min-width:0}.slist .tx b{display:block}.slist .tx small{color:var(--mute);font-size:14px}.slist .tx p{margin:4px 0 0;font-size:14px;white-space:pre-wrap}
+.splist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:8px 0}
+.splist div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between;gap:6px;font-size:14px}.splist div.ok{background:var(--line)}.splist b{white-space:nowrap}
+.scons{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;margin:8px 0;padding:0 12px}
+.scons summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}.scons summary small{color:var(--mute);font-weight:600}
+.scbody{padding:0 0 10px;font-size:15px}.scbody p{margin:6px 0}.scbody ul{margin:4px 0 8px;padding-left:20px}.scbody li{margin:3px 0}
+.splan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.splan label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:700}.splan .fld{width:52px;flex:none;text-align:center;padding-left:4px;padding-right:4px}.splan label{white-space:nowrap}
 .okmsg{background:var(--line);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;margin:0 0 12px}
 .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 4px}
 .meter i{display:block;height:100%;background:var(--c);border-radius:6px}
@@ -1265,7 +1271,7 @@ function sForm(x,kind){const v=x||{d:today(),s:lsGet('sport_ult')||'',min:'',km:
     <div class="full sbtns"><button class="btn">${x?'Salva modifica':'Aggiungi allenamento'}</button>${x?'<button type="button" class="btn sec" data-act="sundo">Annulla</button>':''}</div>
   </form>`}
 function sportTab(o){
-  const L=o.sport||[],t=today(),w0=sLun(t),ob=Math.max(1,Math.min(14,+o.sportTarget||3));
+  const L=o.sport||[],t=today(),w0=sLun(t),pTot=Object.values(sPlan(o)).reduce((a,n)=>a+(+n||0),0),ob=pTot?Math.min(14,pTot):Math.max(1,Math.min(14,+o.sportTarget||3));
   const sett=L.filter(x=>x.d>=w0&&x.d<=sAdd(w0,6)),mese=L.filter(x=>x.d.slice(0,7)===t.slice(0,7)),anno=L.filter(x=>x.d.slice(0,4)===t.slice(0,4));
   const ws=sTot(sett),ms=sTot(mese),ys=sTot(anno);
   const perW={};for(const x of L){const k=sLun(x.d);perW[k]=(perW[k]||0)+1}
@@ -1278,7 +1284,8 @@ function sportTab(o){
     <div class="meter"><i style="width:${pc.toFixed(1)}%"></i></div>
     <p class="meta">${ws.n} di ${ob} allenamenti${manca>0?` · ne ${manca===1?'manca':'mancano'} ${manca}`:' · obiettivo raggiunto 🎉'}${ws.min?' · '+durS(ws.min):''}${ws.km?' · '+kmS(ws.km)+' km':''}</p>
     <div class="sgrid">${box('Di fila',serie,serie===1?'settimana a obiettivo':'settimane a obiettivo')}${box('Questo mese',ms.n,(ms.min?durS(ms.min):'—')+(ms.km?' · '+kmS(ms.km)+' km':''))}${box('Nel '+t.slice(0,4),ys.n,(ys.min?durS(ys.min):'—')+(ys.km?' · '+kmS(ys.km)+' km':''))}</div>
-    <label class="sob">Obiettivo: allenamenti a settimana <input class="fld" type="number" data-f="sportTarget" min="1" max="14" value="${ob}" inputmode="numeric" aria-label="Allenamenti a settimana"></label>
+    ${pTot?'':`<label class="sob">Obiettivo: allenamenti a settimana <input class="fld" type="number" data-f="sportTarget" min="1" max="14" value="${ob}" inputmode="numeric" aria-label="Allenamenti a settimana"></label>`}
+    ${planTab(o)}
     <h3>Nuovo allenamento</h3>${sEdit?'':sForm(null,'sport')}${sEdit?'<p class="meta">Stai modificando un allenamento qui sotto.</p>':''}`;
   if(anno.length){const per={};for(const x of anno){const p=per[x.s]=per[x.s]||[];p.push(x)}
     h+=`<h3>Per sport nel ${t.slice(0,4)}</h3>`+Object.entries(per).sort((a,b)=>b[1].length-a[1].length).map(([sp,a])=>{const z=sTot(a);
@@ -1296,6 +1303,71 @@ function sportTab(o){
   return h}
 function sportRead(f){const sp=f.sp.value.trim(),km=parseFloat(String(f.km.value).replace(',','.'));
   return {s:sp?sp[0].toUpperCase()+sp.slice(1):'Altro',d:f.d.value||today(),min:Math.max(0,Math.round(+f.du.value||0))||'',km:isFinite(km)&&km>0?Math.round(km*100)/100:'',fa:f.fa.value,no:f.no.value.trim()}}
+
+/* ---------- sport: piano della settimana e sessioni consigliate ---------- */
+const PLAN_DEF={io:{Nuoto:1,Corsa:1,Palestra:2}};
+const PLAN_SP=['Corsa','Nuoto','Palestra','Bici','Camminata','Padel','Tennis','Calcio','Yoga','Pilates'];
+const sOpen=new Set();
+const sPlan=o=>{const p=o.sportPlan||PLAN_DEF[cur]||{};return Object.fromEntries(Object.entries(p).filter(([,n])=>+n>0))};
+const sMs=s=>{s=Math.round(s);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+const sHalf=x=>Math.round(x*2)/2;
+const sDet=(k,tit,inner)=>`<details class="scons" data-k="${k}"${sOpen.has(k)?' open':''}><summary>${tit}</summary><div class="scbody">${inner}</div></details>`;
+const sUl=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+function cCorsa(L,t,fatte,n){
+  const rec=L.filter(x=>String(x.s).toLowerCase()==='corsa'&&x.d>=sAdd(t,-42)&&+x.km>0);
+  const lr=rec.reduce((a,x)=>Math.max(a,+x.km),0);
+  const pas=rec.filter(x=>+x.min>0).map(x=>x.min*60/x.km),best=pas.length?Math.min(...pas):0;
+  const facile=best?`circa ${sMs(best+40)} min/km, un ritmo a cui riesci a parlare`:'un ritmo a cui riesci a parlare';
+  const sett=Math.floor((new Date(t+'T12:00')-new Date('2026-01-05T12:00'))/6048e5);
+  if(!lr)return {tit:'Corsa · primo passo verso i 10 km',txt:`<p>Non vedo corse nelle ultime 6 settimane, quindi si riparte tranquilli.</p>${sUl(['5 min di camminata veloce per scaldarti','4–5 km a '+facile+'; se serve alterna 4 min di corsa e 1 di camminata','5 min di camminata e un po\' di stretching per polpacci e cosce'])}<p class="meta">Quando lo registri qui, il prossimo consiglio parte dai tuoi km.</p>`};
+  if(lr>=10){const tgt=best?sMs(Math.round((best-10)*10/60)*60):'';
+    const v=sett%2?{tit:'Corsa · 10 km più veloce',l:['10 min di corsa lenta per scaldarti','5 × 1 km un po\' più veloce del tuo solito ritmo'+(best?` (circa ${sMs(best-15)} min/km)`:'')+', con 2 min di corsa lenta tra uno e l\'altro','10 min di corsa lenta per finire']}
+      :{tit:'Corsa · 10 km costanti',l:['10 km a '+facile,'Gli ultimi 2 km, se ti senti bene, un po\' più svelto']};
+    return {tit:v.tit,txt:`<p>Hai già corso 10 km nelle ultime settimane: ottimo! Ora si lavora sul tempo${tgt?`, per esempio per scendere a ${tgt} sui 10 km`:''}.</p>${sUl(v.l)}`}}
+  const scarico=sett%4===3,prox=scarico?Math.max(3,sHalf(lr*0.8)):Math.min(10,Math.max(sHalf(lr+0.5),sHalf(lr*1.1)));
+  const passi=Math.max(0,Math.ceil(Math.log(10/prox)/Math.log(1.1)));
+  let h=`<p>La corsa più lunga delle ultime 6 settimane è di <b>${kmS(lr)} km</b>.${scarico?' Questa settimana è di scarico: un po\' meno km, così il corpo recupera e poi riparti più forte.':''}</p>`;
+  h+=sUl([`Corsa lunga: <b>${kmS(prox)} km</b> a ${facile}`,'Se a metà sei stanco, va benissimo camminare un minuto e ripartire','Finisci con 5 min di camminata e stretching']);
+  if(!scarico&&prox<10)h+=`<p class="meta">Allungando di circa il 10% a settimana arrivi ai 10 km in ${passi<=1?'circa 1 settimana':'circa '+passi+' settimane'}.</p>`;
+  if(n>=2)h+=`<p><b>Seconda corsa della settimana</b> (breve): 10 min lenti, poi 6 × 1 min più veloce con 2 min lenti tra uno e l'altro, 5 min lenti.</p>`;
+  return {tit:`Corsa · lunga da ${kmS(prox)} km`,txt:h}}
+function cNuoto(L,t){
+  const rec=L.filter(x=>String(x.s).toLowerCase()==='nuoto'&&+x.km>0&&+x.min>0).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,4);
+  const p=rec.length?rec.reduce((a,x)=>a+x.min*60/(x.km*10),0)/rec.length:180;
+  const sett=Math.floor((new Date(t+'T12:00')-new Date('2026-01-05T12:00'))/6048e5);
+  const V=[
+    ['Resistenza',['200 m di riscaldamento sciolto, stili misti','4 × 50 m di tecnica (gambe con la tavoletta o bracciata lunga), 15" di pausa',`3 × 300 m a passo costante (circa ${sMs(p*3)} ogni 300 m), 30" di pausa`,'200 m sciolti per finire']],
+    ['Ritmo',['300 m di riscaldamento',`10 × 100 m un po' più svelti del tuo solito (circa ${sMs(p-5)} ogni 100 m), 20" di pausa`,'200 m sciolti per finire']],
+    ['Tecnica e velocità',['200 m di riscaldamento','6 × 50 m di tecnica, 15" di pausa','8 × 50 m veloci, 30" di pausa','200 m con il pull buoy (solo braccia)','400 m sciolti a passo tranquillo']],
+    ['1,5 km continui',[`1.500 m senza fermarti, provando a stare sotto i ${Math.round(p*15/60)-1} minuti`,'Respira ogni 3 bracciate se ci riesci: aiuta a nuotare più dritto']]];
+  const [n,l]=V[sett%V.length];
+  return {tit:`Nuoto · ${n}`,txt:`<p>Il tuo passo medio è di circa <b>${sMs(p)} ogni 100 m</b> (${rec.length?'dagli ultimi allenamenti':'1,5 km in 45 min'}). Sessione di circa 1,5 km:</p>${sUl(l)}<p class="meta">Ogni settimana la sessione cambia, così alleni sia la resistenza sia la velocità.</p>`}}
+const STRETCH=['Polpacci al muro, 45" per gamba','Quadricipite in piedi (tallone al gluteo), 45" per gamba','Flessori dell\'anca in affondo con il ginocchio a terra, 45" per lato','Femorali: gamba tesa su un rialzo, busto in avanti, 45" per gamba','Glutei sdraiato con la gamba a "4", 45" per lato','Petto e spalle con il braccio appoggiato alla porta, 30" per lato','Gatto-mucca a quattro zampe, 10 volte lente'];
+function cPalestra(L,t,fatte){
+  const A=['Squat 3 × 10','Affondi indietro 3 × 8 per gamba','Panca piana o piegamenti 3 × 10','Spinte sopra la testa con manubri 3 × 10','Ponte glutei 3 × 12','Plank 3 × 40"'];
+  const B=['Stacco rumeno con manubri 3 × 10','Lat machine 3 × 10','Rematore con manubrio 3 × 10 per braccio','Step-up sulla panca 3 × 8 per gamba','Polpacci in piedi 3 × 15','Plank laterale 2 × 30" per lato'];
+  const b=fatte%2===1,l=b?B:A;
+  return {tit:`Palestra · scheda ${b?'B (schiena e core)':'A (gambe e spinta)'}`,txt:`<p>45 minuti pensati per aiutare corsa e nuoto: gambe forti, schiena e spalle stabili. ${fatte>=2?'Questa settimana le hai già fatte tutte e due: questa è la prossima.':b?'La A l\'hai fatta, ora tocca alla B.':'Alterna A e B nelle due sedute.'}</p>${sUl(['5 min di riscaldamento (cyclette, vogatore o tapis roulant)',...l])}<p class="meta">1 minuto di pausa tra le serie. Quando l'ultima ripetizione diventa facile, aumenta un po' il peso.</p><p><b>Stretching (10 min)</b></p>${sUl(STRETCH)}`}}
+const C_ALTRI={Bici:'Alterna un giro tranquillo lungo a uno più breve con qualche salita.',Camminata:'Passo svelto, 45–60 min: è un ottimo recupero attivo il giorno dopo la corsa.',Padel:'Scalda spalle e polsi 5 min prima di giocare e fai stretching dopo.',Tennis:'Scalda spalle e polsi 5 min prima di giocare e fai stretching dopo.',Calcio:'Prima della partita 10 min di corsa leggera e allunghi; dopo, stretching per cosce e polpacci.',Yoga:'Ottimo dopo corsa e palestra: punta su anche, schiena e respirazione.',Pilates:'Lavora sul core: aiuta molto la postura nella corsa e nel nuoto.'};
+function planTab(o){
+  const L=o.sport||[],t=today(),w0=sLun(t),P=sPlan(o),ks=Object.keys(P);
+  const cnt=s=>L.filter(x=>x.d>=w0&&x.d<=sAdd(w0,6)&&String(x.s).toLowerCase()===s.toLowerCase()).length;
+  const ed=`<div class="splan">${PLAN_SP.map(s=>`<label>${sIco(s)} ${s}<input class="fld" type="number" data-f="splan" data-s="${s}" min="0" max="7" value="${+P[s]||0}" inputmode="numeric" aria-label="${s}: volte a settimana"></label>`).join('')}</div><p class="meta">Quante volte a settimana. Metti 0 per togliere uno sport. L'obiettivo della settimana diventa il totale del piano.</p>`;
+  let h='<h3>Piano della settimana</h3>';
+  if(!ks.length)return h+`<p class="empty">Scegli quante volte a settimana fai ogni sport: qui ti preparo le sessioni consigliate.</p>`+ed;
+  h+='<div class="splist">'+ks.map(s=>{const f=cnt(s),n=+P[s],ok=f>=n;return `<div class="${ok?'ok':''}"><span>${sIco(s)} ${esc(s)}</span><b>${Math.min(f,n)} di ${n}${ok?' ✓':''}</b></div>`}).join('')+'</div>';
+  const manc=ks.filter(s=>cnt(s)<+P[s]);
+  h+=`<p class="meta">${manc.length?'Ti mancano: '+manc.map(s=>`${s.toLowerCase()}${+P[s]-cnt(s)>1?' ×'+(+P[s]-cnt(s)):''}`).join(', ')+'.':'Piano della settimana completato 🎉 Riposo meritato.'}</p>`;
+  h+='<h3>Sessioni consigliate</h3>';
+  const ord=[...manc,...ks.filter(s=>!manc.includes(s))];
+  h+=ord.map((s,i)=>{const k='c-'+s,lw=s.toLowerCase();let c;
+    if(lw==='corsa')c=cCorsa(L,t,cnt(s),+P[s]);else if(lw==='nuoto')c=cNuoto(L,t);else if(lw==='palestra')c=cPalestra(L,t,cnt(s));
+    else c={tit:s,txt:`<p>${C_ALTRI[s]||'Ascolta il corpo e alterna giorni intensi a giorni leggeri.'}</p>`};
+    return sDet(k,`${sIco(s)} ${esc(c.tit)}${!manc.includes(s)?' <small>· fatta</small>':i===0?' <small>· la prossima</small>':''}`,c.txt)}).join('');
+  const has=s=>P[s]>0;
+  if(has('Corsa')&&has('Palestra'))h+=sDet('c-sett','📅 Come organizzare la settimana',`${has('Nuoto')&&P.Palestra>=2?`<p>Un esempio che funziona con il tuo piano:</p>${sUl(['Lunedì · Palestra A','Mercoledì · Nuoto','Venerdì · Palestra B','Domenica · Corsa lunga','Gli altri giorni riposo o una camminata'])}`:''}${sUl(['Non fare gambe in palestra il giorno prima della corsa lunga','Il nuoto va bene anche il giorno dopo la corsa: scioglie le gambe','Almeno un giorno di riposo completo a settimana','Dormi bene e bevi acqua: anche il recupero è allenamento'])}`);
+  h+=sDet('c-mod','✎ Cambia il piano',ed);
+  return h}
 
 function body(){
   const o=obj(),n=cur==='casa'?'':esc(o.name);
@@ -1390,10 +1462,12 @@ pb.addEventListener('change',e=>{if(e.target.name==='tipo'&&e.target.closest('fo
     commit(k==='stanza')}return}
   if(!canEdit())return;const f=e.target.dataset.f;if(!f)return;const o=obj();
   if(f==='status'){o.status=e.target.value;$('psub').textContent=o.status||o.mood}
+  else if(f==='splan'){const P=Object.assign({},sPlan(o));P[e.target.dataset.s]=Math.max(0,Math.min(7,Math.round(+e.target.value||0)));o.sportPlan=P;const tot=Object.values(P).reduce((a,n)=>a+(+n||0),0);if(tot)o.sportTarget=Math.min(14,tot);commit();return}
   else if(f==='sportTarget'){o.sportTarget=Math.max(1,Math.min(14,Math.round(+e.target.value||3)));commit();return}
   else{const r=o[e.target.dataset.l][+e.target.dataset.i];if(r)r[f]=e.target.value}
   commit(false);
 });
+pb.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k||!e.target.classList.contains('scons'))return;if(e.target.open)sOpen.add(k);else sOpen.delete(k)},true);
 pb.addEventListener('submit',async e=>{
   e.preventDefault();
   if(e.target.dataset.kind==='shedit'){const x=(S.shared.shopping||[]).find(y=>y.id===e.target.dataset.id);if(x){x.q=e.target.q.value.trim();x.c=e.target.c.value}shEdit='__';commit();return}
