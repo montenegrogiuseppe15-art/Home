@@ -242,6 +242,21 @@ select.fld{appearance:auto}
 .tile small{display:block;font-size:13px;color:var(--mute)}
 .tile b{font:600 18px Outfit,sans-serif;white-space:nowrap}
 .tile span{display:block;font-size:13px;color:var(--mute)}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.sbox{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.sbox small{color:var(--mute);font-size:13px;font-weight:700}.sbox b{font:600 24px Outfit,Manrope,sans-serif;font-variant-numeric:tabular-nums}.sbox span{font-size:13px;color:var(--mute)}
+.sob{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;font-weight:700}.sob .fld{width:90px;flex:none;text-align:center}
+.sform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sform .full{grid-column:1/-1}
+.sform label{font-size:13px;color:var(--mute);font-weight:700;display:flex;flex-direction:column;gap:4px}
+.sbtns{display:flex;gap:8px;flex-wrap:wrap}.sbtns .btn{flex:1 1 160px}
+.ssp{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.ssp span{color:var(--mute);text-align:right;font-size:14px}
+.smese{margin:16px 0 2px;font-size:13px;font-weight:700;color:var(--mute);text-transform:capitalize}
+.slist{list-style:none;margin:0;padding:0}
+.slist li{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0}
+.slist li.sedit{display:block;border:2px solid var(--c);border-radius:14px;padding:12px;margin:8px 0}
+.slist .ico{font-size:22px;width:42px;height:42px;border-radius:12px;background:var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+.slist .tx{flex:1;min-width:0}.slist .tx b{display:block}.slist .tx small{color:var(--mute);font-size:14px}.slist .tx p{margin:4px 0 0;font-size:14px;white-space:pre-wrap}
+.okmsg{background:var(--line);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;margin:0 0 12px}
 .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 4px}
 .meter i{display:block;height:100%;background:var(--c);border-radius:6px}
 .brow{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:14px;padding:5px 0;text-decoration:none}
@@ -309,7 +324,7 @@ async function scriviCasa(w,sha){await DATI.scrivi('casa.json',w,sha,DOVE,'La Ca
 const MOODS=[['Felice','#c9a24a'],['Con energia','#b8643c'],['In relax','#6f8f6a'],['Con sonno','#7c86a8'],['Con fame','#c08a5a'],['Sotto pressione','#a8453a'],['Tra mille pensieri','#5f8fa0']];
 const moodC=m=>(MOODS.find(x=>x[0]===m)||MOODS[0])[1];
 const person=(name,shirt,hair,style)=>({name,shirt,pants:'#2f3445',hair,skin:'#f1c7a5',style,mood:'Felice',status:'',
-  profile:['Compleanno','Colore preferito','Piatto preferito','Film o serie del cuore','Canzone del momento','Sogno nel cassetto'].map(k=>({k,v:''})),goals:[],wishes:[],diary:[],notes:[]});
+  profile:['Compleanno','Colore preferito','Piatto preferito','Film o serie del cuore','Canzone del momento','Sogno nel cassetto'].map(k=>({k,v:''})),goals:[],wishes:[],diary:[],notes:[],sport:[],sportTarget:3});
 const DEF={people:{io:person('Peppe','#4a6b8a','#3a2618','short'),jessica:person('Jessica','#a85d6c','#6b3a1f','long')},
   shared:{sicurezza:{pw:''},shopping:[],recipes:[],app:[],mnt:[],pul:[],notes:[],plans:[],memories:[],board:[],dates:[{k:'Anniversario',v:''},{k:'Primo appuntamento',v:''},{k:'Prossimo viaggio',v:''}]}};
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -765,9 +780,9 @@ function avvisoPw(){const d=(S.shared.sicurezza||{}).pw,rinvio=lsGet('pw_rinvio'
 function draw(){scene();doors();avvisoPw();if(cur)panel()}
 
 /* ---------- pannello ---------- */
-const PTABS=[['profilo','Profilo'],['note','Note e promemoria'],['portafoglio','Portafoglio'],['obiettivi','Obiettivi'],['desideri','Desideri'],['diario','Diario'],['stile','Stile']];
+const PTABS=[['profilo','Profilo'],['sport','Sport'],['note','Note e promemoria'],['portafoglio','Portafoglio']];
 const CTABS=[['spesa','Spesa e ricette'],['manut','Casa e manutenzione'],['pulizie','Pulizie'],['progetto','Progetto Casita'],['note','Note e promemoria'],['piani','Piani insieme'],['ricordi','Ricordi'],['date','Date importanti']];
-function tabsFor(w){if(w==='casa')return CTABS;if(isCar(w))return CTABS_AUTO2;return PTABS.filter(([k])=>k==='portafoglio'?(w==='io'&&ME==='io'):k==='stile'?w===ME:true)}
+function tabsFor(w){if(w==='casa')return CTABS;if(isCar(w))return CTABS_AUTO2;return PTABS.filter(([k])=>k==='portafoglio'?(w==='io'&&ME==='io'):true)}
 let cur=null,tab=null;
 const obj=()=>cur==='casa'?S.shared:isCar(cur)?S.shared.cars[cur]:S.people[cur];
 const color=()=>cur==='casa'?'#c2185b':isCar(cur)?(cur==='jeep'?'#2a2e33':'#7d8286'):S.people[cur].shirt;
@@ -1224,6 +1239,64 @@ function mntAct(a,b){
     mAddTask(x[0],x[1],x[2],app,x[3]);mMsg='Aggiunta: la data la trovi in "Quando farla".';return 'save'}
   return null}
 
+/* ---------- sport: allenamenti, obiettivo della settimana, totali per sport ---------- */
+const SPORTS=[['Corsa','🏃'],['Camminata','🚶'],['Bici','🚴'],['Palestra','🏋️'],['Nuoto','🏊'],['Calcio','⚽'],['Padel','🎾'],['Tennis','🎾'],['Yoga','🧘'],['Pilates','🤸'],['Escursione','🥾'],['Sci','⛷️'],['Ballo','💃'],['Altro','💪']];
+const sIco=s=>(SPORTS.find(x=>x[0].toLowerCase()===String(s||'').trim().toLowerCase())||['','💪'])[1];
+const FATICA=['Leggero','Medio','Intenso'];
+let sEdit=null,sMsg='';
+const dIso=t=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+const sLun=d=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()-((t.getDay()+6)%7));return dIso(t)};
+const sAdd=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return dIso(t)};
+const durS=m=>{m=Math.round(+m||0);const h=Math.floor(m/60),r=m%60;return h?`${h} h${r?' '+r+' min':''}`:`${r} min`};
+const kmS=k=>new Intl.NumberFormat('it-IT',{maximumFractionDigits:1}).format(k);
+function passo(x){const k=+x.km,m=+x.min;if(!(k>0&&m>0))return '';const s=String(x.s||'').toLowerCase();
+  if(s==='bici')return kmS(k/(m/60))+' km/h';
+  if(['corsa','camminata','escursione'].includes(s)){const sec=Math.round(m*60/k);return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} min/km`}
+  return ''}
+const sTot=L=>({n:L.length,min:L.reduce((a,x)=>a+(+x.min||0),0),km:L.reduce((a,x)=>a+(+x.km||0),0)});
+function sForm(x,kind){const v=x||{d:today(),s:lsGet('sport_ult')||'',min:'',km:'',fa:'Medio',no:''};
+  return `<form class="sform" data-kind="${kind}"${x?` data-id="${x.id}"`:''}>
+    <label>Sport<input class="fld" name="sp" list="sportlist" value="${esc(v.s)}" placeholder="es. Corsa" required autocomplete="off"></label>
+    <label>Data<input class="fld" type="date" name="d" value="${esc(v.d)}" required></label>
+    <label>Durata (minuti)<input class="fld" type="number" name="du" inputmode="numeric" min="1" max="1440" value="${esc(v.min)}" placeholder="45"></label>
+    <label>Distanza (km)<input class="fld" name="km" inputmode="decimal" autocomplete="off" value="${esc(v.km)}" placeholder="facoltativa"></label>
+    <label class="full">Fatica<select class="fld" name="fa">${FATICA.map(f=>`<option ${v.fa===f?'selected':''}>${f}</option>`).join('')}</select></label>
+    <label class="full">Note<textarea class="fld" name="no" placeholder="Com'è andata? Percorso, esercizi, sensazioni…" style="min-height:64px">${esc(v.no)}</textarea></label>
+    <div class="full sbtns"><button class="btn">${x?'Salva modifica':'Aggiungi allenamento'}</button>${x?'<button type="button" class="btn sec" data-act="sundo">Annulla</button>':''}</div>
+  </form>`}
+function sportTab(o){
+  const L=o.sport||[],t=today(),w0=sLun(t),ob=Math.max(1,Math.min(14,+o.sportTarget||3));
+  const sett=L.filter(x=>x.d>=w0&&x.d<=sAdd(w0,6)),mese=L.filter(x=>x.d.slice(0,7)===t.slice(0,7)),anno=L.filter(x=>x.d.slice(0,4)===t.slice(0,4));
+  const ws=sTot(sett),ms=sTot(mese),ys=sTot(anno);
+  const perW={};for(const x of L){const k=sLun(x.d);perW[k]=(perW[k]||0)+1}
+  let serie=0,k=(perW[w0]||0)>=ob?w0:sAdd(w0,-7);while((perW[k]||0)>=ob){serie++;k=sAdd(k,-7)}
+  const pc=Math.min(100,ws.n/ob*100),manca=ob-ws.n;
+  const usati=[...new Set(L.map(x=>x.s))],lista=[...new Set([...usati,...SPORTS.map(x=>x[0])])];
+  const box=(tit,big,sub)=>`<div class="sbox"><small>${tit}</small><b>${big}</b><span>${sub}</span></div>`;
+  let h=(sMsg?`<p class="okmsg">${esc(sMsg)}</p>`:'')+`<datalist id="sportlist">${lista.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <h3>Questa settimana</h3>
+    <div class="meter"><i style="width:${pc.toFixed(1)}%"></i></div>
+    <p class="meta">${ws.n} di ${ob} allenamenti${manca>0?` · ne ${manca===1?'manca':'mancano'} ${manca}`:' · obiettivo raggiunto 🎉'}${ws.min?' · '+durS(ws.min):''}${ws.km?' · '+kmS(ws.km)+' km':''}</p>
+    <div class="sgrid">${box('Di fila',serie,serie===1?'settimana a obiettivo':'settimane a obiettivo')}${box('Questo mese',ms.n,(ms.min?durS(ms.min):'—')+(ms.km?' · '+kmS(ms.km)+' km':''))}${box('Nel '+t.slice(0,4),ys.n,(ys.min?durS(ys.min):'—')+(ys.km?' · '+kmS(ys.km)+' km':''))}</div>
+    <label class="sob">Obiettivo: allenamenti a settimana <input class="fld" type="number" data-f="sportTarget" min="1" max="14" value="${ob}" inputmode="numeric" aria-label="Allenamenti a settimana"></label>
+    <h3>Nuovo allenamento</h3>${sEdit?'':sForm(null,'sport')}${sEdit?'<p class="meta">Stai modificando un allenamento qui sotto.</p>':''}`;
+  if(anno.length){const per={};for(const x of anno){const p=per[x.s]=per[x.s]||[];p.push(x)}
+    h+=`<h3>Per sport nel ${t.slice(0,4)}</h3>`+Object.entries(per).sort((a,b)=>b[1].length-a[1].length).map(([sp,a])=>{const z=sTot(a);
+      return `<div class="ssp"><b>${sIco(sp)} ${esc(sp)}</b><span>${z.n} ${z.n===1?'volta':'volte'}${z.min?' · '+durS(z.min):''}${z.km?' · '+kmS(z.km)+' km':''}</span></div>`}).join('')}
+  const ord=L.map((x,i)=>[x,i]).sort((a,b)=>(b[0].d+b[0].id).localeCompare(a[0].d+a[0].id));
+  h+='<h3>Storico</h3>';
+  if(!ord.length)return h+`<p class="empty">Ancora nessun allenamento. Aggiungi il primo qui sopra.</p>`;
+  let mm='';
+  h+=ord.map(([x,i])=>{const m=x.d.slice(0,7);let head='';
+    if(m!==mm){head=(mm?'</ul>':'')+`<p class="smese">${esc(new Date(x.d+'T12:00').toLocaleDateString('it-IT',{month:'long',year:'numeric'}))}</p><ul class="slist">`;mm=m}
+    if(sEdit===x.id)return head+`<li class="sedit">${sForm(x,'sportedit')}</li>`;
+    const pa=passo(x),det=[new Date(x.d+'T12:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric'}),x.min?durS(x.min):'',x.km?kmS(+x.km)+' km':'',pa,x.fa||''].filter(Boolean).join(' · ');
+    return head+`<li><span class="ico" aria-hidden="true">${sIco(x.s)}</span><div class="tx"><b>${esc(x.s)}</b><small>${esc(det)}</small>${x.no?`<p>${esc(x.no)}</p>`:''}</div>
+      <button class="del" data-act="sedit" data-id="${x.id}" aria-label="Modifica" style="font-size:16px">✎</button><button class="del" data-act="del" data-l="sport" data-i="${i}" aria-label="Elimina">×</button></li>`}).join('')+'</ul>';
+  return h}
+function sportRead(f){const sp=f.sp.value.trim(),km=parseFloat(String(f.km.value).replace(',','.'));
+  return {s:sp?sp[0].toUpperCase()+sp.slice(1):'Altro',d:f.d.value||today(),min:Math.max(0,Math.round(+f.du.value||0))||'',km:isFinite(km)&&km>0?Math.round(km*100)/100:'',fa:f.fa.value,no:f.no.value.trim()}}
+
 function body(){
   const o=obj(),n=cur==='casa'?'':esc(o.name);
   if(isCar(cur))return carBody(o);
@@ -1233,14 +1306,7 @@ function body(){
       <h3>Tutto su ${n}</h3>${kv(o.profile,'profile','Scrivi qui…')}`;
     case 'portafoglio':return pf();
     case 'progetto':return pg();
-    case 'obiettivi':return `<h3>Obiettivi</h3>${check(o.goals,'goals','Nuovo obiettivo, es. Correre 10 km','Ancora nessun obiettivo.','raggiunti')}`;
-    case 'desideri':return `<h3>Lista dei desideri</h3><p class="meta">Spunta quando un desiderio si avvera o arriva come regalo.</p>${check(o.wishes,'wishes','Cosa ti piacerebbe?','La lista dei desideri è vuota.','avverati')}`;
-    case 'diario':return `<h3>Diario</h3>${diary(o.diary,'diary','Com\'è andata oggi?','Il diario è ancora bianco.')}`;
-    case 'stile':return `<div class="sw-wrap"><h3>Maglietta</h3>${swatch('shirt',['#4a6b8a','#a85d6c','#6f8f6a','#a8784e','#c9a24a','#7c86a8','#1e2823','#eeece6'],o.shirt)}
-      <h3>Capelli</h3>${swatch('hair',['#1f1612','#3a2618','#6b3a1f','#a0612e','#d9a84e','#9a9a9a'],o.hair)}
-      <h3>Pelle</h3>${swatch('skin',['#f6d3b8','#f1c7a5','#d9a07a','#a86f4c','#6e4630'],o.skin)}
-      <h3>Pantaloni</h3>${swatch('pants',['#2f3445','#4a5d7e','#6b4e3d','#e8e1d6','#2e5d4b'],o.pants)}
-      <h3>Taglio</h3><div class="chips">${[['short','Corti'],['long','Lunghi']].map(([v,l])=>`<button class="chip" data-act="sty" data-k="style" data-v="${v}" aria-pressed="${o.style===v}">${l}</button>`).join('')}</div></div>`;
+    case 'sport':return sportTab(o);
     case 'piani':return `<h3>Piani insieme</h3>${check(o.plans,'plans','Viaggi, cene, progetti…','Nessun piano ancora. Cosa volete fare insieme?','fatti')}`;
     case 'ricordi':return `<h3>Ricordi</h3>${diary(o.memories,'memories','Un momento da non dimenticare…','Qui finiranno i vostri ricordi più belli.')}`;
     case 'note':return reminders(o.notes);
@@ -1267,7 +1333,7 @@ function panel(){
   b.scrollTop=sc;
 }
 function open(who,t){
-  cur=who;const ts=tabsFor(who);tab=ts.some(x=>x[0]===t)?t:ts[0][0];
+  sEdit=null;sMsg='';cur=who;const ts=tabsFor(who);tab=ts.some(x=>x[0]===t)?t:ts[0][0];
   $('panel').hidden=false;$('veil').hidden=false;panel();
   const h=who+'-'+tab;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);
 }
@@ -1292,13 +1358,15 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&cur)close();
   if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('sim')){e.preventDefault();open(e.target.dataset.who)}});
 $('veil').onclick=close;$('pclose').onclick=close;
-$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;history.replaceState(null,'','#'+cur+'-'+tab);$('pbody').scrollTop=0;panel()}};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){sEdit=null;sMsg='';tab=b.dataset.tab;history.replaceState(null,'','#'+cur+'-'+tab);$('pbody').scrollTop=0;panel()}};
 $('pname').onchange=e=>{if(cur&&cur!=='casa'&&canEdit()){obj().name=e.target.value.trim()||obj().name;commit()}};
 const pb=$('pbody');
 pb.addEventListener('click',e=>{
   if(e.target.closest('[data-act=pfretry]')){PFERR='carico';panel();loadPF();return}
   {const rb=e.target.closest('[data-act]');if(rb&&isCar(cur)){const res=carAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}if(rb&&cur==='casa'){const res=shopAct(rb.dataset.act,rb)||recAct(rb.dataset.act,rb)||mntAct(rb.dataset.act,rb)||pulAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}}
   if(!canEdit())return;const b=e.target.closest('[data-act]');if(!b)return;const o=obj(),a=b.dataset.act;
+  if(a==='sedit'||a==='sundo'){sEdit=a==='sedit'?b.dataset.id:null;sMsg='';panel();return}
+  sMsg='';
   if(a==='del')o[b.dataset.l].splice(+b.dataset.i,1);
   else if(a==='tog')o[b.dataset.l][+b.dataset.i].done=b.checked;
   else if(a==='mood')o.mood=b.dataset.v;
@@ -1322,6 +1390,7 @@ pb.addEventListener('change',e=>{if(e.target.name==='tipo'&&e.target.closest('fo
     commit(k==='stanza')}return}
   if(!canEdit())return;const f=e.target.dataset.f;if(!f)return;const o=obj();
   if(f==='status'){o.status=e.target.value;$('psub').textContent=o.status||o.mood}
+  else if(f==='sportTarget'){o.sportTarget=Math.max(1,Math.min(14,Math.round(+e.target.value||3)));commit();return}
   else{const r=o[e.target.dataset.l][+e.target.dataset.i];if(r)r[f]=e.target.value}
   commit(false);
 });
@@ -1340,6 +1409,10 @@ pb.addEventListener('submit',async e=>{
   if(e.target.dataset.kind==='recimp'){const r=decRec(e.target.t.value);if(r){addRec(r);recMsg='Ricetta aggiunta: '+r.t;commit()}else{recMsg='Non riesco a leggerla: incolla il link intero o il testo che inizia con { che ti ha dato Claude.';panel()}return}
   if(e.target.dataset.kind==='pfpw'){const pw=e.target.t.value;if(!pw||!PFRAW)return;
     try{PF=await decifraJ(PFRAW,pw);lsSet('pw_portafoglio',pw);PFERR=null}catch(x){PFERR='pwerr'}panel();return}
+  if(['sport','sportedit'].includes(e.target.dataset.kind)){if(!canEdit())return;const f=e.target,o=obj(),v=sportRead(f);o.sport=o.sport||[];lsSet('sport_ult',v.s);
+    if(f.dataset.kind==='sport'){o.sport.push(Object.assign({id:uid()},v));sMsg=`Allenamento aggiunto: ${v.s}, ${fmtD(v.d)}.`}
+    else{const x=o.sport.find(y=>y.id===f.dataset.id);if(x)Object.assign(x,v);sEdit=null;sMsg='Modifica salvata.'}
+    commit();return}
   if(!canEdit())return;const f=e.target,o=obj(),l=o[f.dataset.l],t=(f.t.value||'').trim();if(!t)return;
   if(f.dataset.kind==='rem')l.push({id:uid(),t,d:f.d.value||'',h:f.h.value||'',done:false});
   else if(f.dataset.kind==='shop'){l.push({id:uid(),t,q:(f.q.value||'').trim(),c:f.c.value,done:false});lsSet('casa_cat',f.c.value)}
