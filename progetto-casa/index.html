@@ -588,8 +588,8 @@ function disegnaMappa(B) {
   const zona = z => { const e = z.etichetta, b = B.per[z.id], soldi = vistaMappa === 'budget', evid = soldi ? b.tot > 0 : z.render.length > 0;
     const righe = e.righe.map((r, i) => `<text x="${e.x}" y="${(e.y + (i - (e.righe.length - 1) / 2) * e.corpo * 1.05 + e.corpo * .35 - (soldi && b.tot ? e.corpo * .5 : 0)).toFixed(2)}" font-size="${e.corpo}">${esc(r)}</text>`).join('');
     const sotto = soldi && b.tot ? `<text class="sotto" x="${e.x}" y="${(e.y + (e.righe.length / 2) * e.corpo * 1.05 + e.corpo * .45).toFixed(2)}" font-size="${(e.corpo * .88).toFixed(2)}">${kE(b.tot)}</text>` : '';
-    const by = e.y - e.righe.length / 2 * e.corpo - .62;
-    const bollo = !soldi && z.render.length ? `<g class="bollo"><circle cx="${e.x}" cy="${by}" r=".5"/><text x="${e.x}" y="${(by + .23).toFixed(2)}" font-size=".64">${z.render.length}</text></g>` : '';
+    const [bx, by] = e.bollo || [e.x, e.y - e.righe.length / 2 * e.corpo - .62];
+    const bollo = !soldi && z.render.length ? `<g class="bollo"><circle cx="${bx}" cy="${by}" r=".5"/><text x="${bx}" y="${(by + .23).toFixed(2)}" font-size=".64">${z.render.length}</text></g>` : '';
     return `<a class="zo ${z.tipo}${evid ? ' con' : ''}" href="#/z/${z.id}" aria-label="${esc(z.nome)}: ${z.render.length ? nRender(z) : 'nessun render'}, budget ${eur0(b.tot)}"><path d="${z.poligoni.map(path).join('')}"/>${righe}${sotto}${bollo}</a>` };
   return `<svg id="mappa" viewBox="${M.box.join(' ')}" role="group" aria-label="Mappa della casa"><path class="muri" d="${M.muri.map(path).join('')}"/>${M.zone.map(zona).join('')}</svg>`;
 }
