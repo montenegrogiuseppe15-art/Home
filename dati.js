@@ -12,8 +12,8 @@ window.DATI = (() => {
     return { owner: '', repo: '' };
   }
   const tok = () => ls('gh_token');
-  const api = (repo, path, opt) => fetch(`https://api.github.com/repos/${pub().owner}/${repo}${path}`, Object.assign({ cache: 'no-store' }, opt, {
-    headers: { Authorization: 'Bearer ' + tok(), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } }));
+  const api = (repo, path, opt) => fetch(`https://api.github.com/repos/${pub().owner}/${repo}${path}`, Object.assign({ cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + tok(), Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } }, opt));
   const b64u = s => btoa(unescape(encodeURIComponent(s)));
   const deb64u = s => decodeURIComponent(escape(atob(s.replace(/\s/g, ''))));
   const errore = (m, x) => { const e = new Error(m); Object.assign(e, x || {}); return e };
@@ -47,7 +47,23 @@ window.DATI = (() => {
     if (!r.ok) throw errore(r.status === 401 || r.status === 403 || r.status === 404 ? 'token' : 'errore ' + r.status);
     return (await r.json()).content.sha;
   }
-  return { leggi, scrivi, PRIV, pub, tok };
+  /* immagini del repository privato (render): il nome cambia quando cambia il contenuto, quindi la copia sul telefono è sempre buona */
+  const IMG = 'mappa-img', chiaveImg = p => location.origin + '/__privato/' + p;
+  const copie = async () => { try { return await caches.open(IMG) } catch (e) { return null } };
+  async function immagine(percorso) {
+    const c = await copie(), salvata = c && await c.match(chiaveImg(percorso));
+    if (salvata) return URL.createObjectURL(await salvata.blob());
+    if (!tok()) throw errore('serve-token');
+    const r = await api(PRIV, '/contents/' + percorso + '?ref=main', { headers: { Authorization: 'Bearer ' + tok(), Accept: 'application/vnd.github.raw+json' } });
+    if (!r.ok) throw errore(r.status === 401 || r.status === 403 ? 'token' : 'rete');
+    const b = new Blob([await r.arrayBuffer()], { type: 'image/jpeg' });
+    if (c) try { await c.put(chiaveImg(percorso), new Response(b)) } catch (e) {}
+    return URL.createObjectURL(b);
+  }
+  /* toglie dal telefono le immagini che non si usano più */
+  async function pulisciImmagini(usate) { const c = await copie(); if (!c) return; const ok = new Set(usate.map(chiaveImg));
+    for (const k of await c.keys()) if (!ok.has(k.url)) await c.delete(k) }
+  return { leggi, scrivi, immagine, pulisciImmagini, PRIV, pub, tok };
 })();
 
 /* Cifratura comune: AES-256-GCM, chiave da PBKDF2-SHA256. Le copie nuove usano 600.000 iterazioni ("it"). */

@@ -142,10 +142,10 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .vuoto{color:var(--ink2);font-size:14px;padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
 .kv span:first-child{color:var(--ink2)}
-.kv b{text-align:right}
+.kv b{text-align:right;white-space:nowrap}
 /* barra in basso */
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:light-dark(rgba(255,255,255,.94),rgba(37,48,42,.94));backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:20}
-nav a{flex:1;max-width:170px;text-align:center;padding:10px 2px;border-radius:12px;font-size:13px;color:var(--ink2);font-weight:700}
+nav a{flex:1 1 auto;max-width:170px;text-align:center;padding:10px 4px;border-radius:12px;font-size:13px;color:var(--ink2);font-weight:700}
 nav a.on{background:var(--line);color:var(--ink)}
 /* editor */
 dialog{border:0;border-radius:22px;padding:0;width:min(520px,100% - 24px);max-height:90vh;background:var(--surf);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -164,18 +164,54 @@ label.ck input{width:22px;height:22px;accent-color:var(--wood)}
 #gate p{color:var(--ink2);margin:6px 0}
 #gate .btn{width:100%;margin-top:14px}
 #gate .err{color:var(--loss);font-weight:700}
+/* mappa della casa */
+#mappa{max-width:640px;margin:0 auto}
+#mappa .muri{fill:light-dark(#5b4a3e,#0f0c13)}
+#mappa .zo{cursor:pointer;outline:none}
+#mappa .zo path{fill:light-dark(#fff,#3a3340);stroke:transparent;stroke-width:.09;transition:fill .15s}
+#mappa .zo.fuori path{fill:light-dark(#e3ecd9,#2f4030)}
+#mappa .zo.con path{fill:light-dark(#f6cfba,#7a4530)}
+#mappa .zo:hover path,#mappa .zo:focus-visible path{stroke:var(--wood)}
+#mappa text{font-family:Outfit,sans-serif;font-weight:600;fill:var(--ink);text-anchor:middle;pointer-events:none}
+#mappa .sotto{font-family:Manrope,sans-serif;font-weight:700;fill:var(--ink2)}
+#mappa .con .sotto{fill:var(--ink)}
+#mappa .bollo circle{fill:var(--wood)}#mappa .bollo text{fill:#fff}
+.zone{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.zcard{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;min-height:64px;border:1px solid var(--line);border-radius:14px;overflow:hidden;padding-right:12px}
+.zcard:hover{border-color:var(--axis)}
+.zcard b{font:600 16px Outfit,sans-serif;display:block}.zcard small{color:var(--ink2);font-size:12px}
+.zone.pic{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.zcard.senza{grid-template-columns:minmax(0,1fr);padding:10px 12px}
+.ph{display:block;background:var(--line);position:relative;overflow:hidden}
+.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.zcard .ph{height:76px}
+.gal{display:grid;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gal button{border:0;background:none;padding:0;text-align:left;cursor:pointer;font-size:13px}
+.gal button:first-child:not(.pari){grid-column:1/-1}
+.gal .ph{border-radius:12px;margin-bottom:5px}
+.ph.err::after{content:'Immagine non disponibile';position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:12px;color:var(--ink2)}
+#foto{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:#14100e;color:#fff;overflow:hidden}
+#foto .fi{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#foto .ft{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 8px 8px 16px;font-weight:700}
+#foto .fs{overflow:auto;display:grid;place-items:center;touch-action:pan-x pan-y pinch-zoom}
+#foto .fs img{max-width:100%;max-height:100%;display:block;margin:auto}
+#foto .fs.zoom{place-items:start}#foto .fs.zoom img{max-width:none;max-height:none;width:240%}
+#foto .fb{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
+#foto button{min-width:48px;min-height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
+@media(max-width:480px){nav{gap:0;padding-left:4px;padding-right:4px}nav a{font-size:12px;padding:10px 3px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <a class="indietro" href="../#casa-progetto">← Mariposa</a>
-  <header class="top"><div><h1>Progetto Casi<span>t</span>a</h1><p id="sub">Fasi, pagamenti, documenti e arredo della villa.</p></div><span id="st"></span></header>
+  <a class="indietro" href="../">← La Casita</a>
+  <header class="top"><div><h1>Progetto Casi<span>t</span>a</h1><p id="sub">Mappa della casa, render e budget.</p></div><span id="st"></span></header>
   <div class="cinta" aria-hidden="true"></div>
   <main id="app"></main>
 </div>
 <nav id="nav">
-  <a href="#/" data-n="home">Dashboard</a>
+  <a href="#/" data-n="mappa">Mappa</a>
+  <a href="#/budget" data-n="home">Budget</a>
   <a href="#/fasi" data-n="fasi">Fasi</a>
   <a href="#/pagamenti" data-n="pag">Pagamenti</a>
   <a href="#/documenti" data-n="doc">Documenti</a>
@@ -183,6 +219,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--wood)}
 </nav>
 <div id="tip" class="tip"></div>
 <dialog id="ed"></dialog>
+<dialog id="foto" aria-label="Render a tutto schermo"></dialog>
 <div id="gate"><div class="box"><h2>Progetto Casita</h2><p>Apertura…</p></div></div>
 <datalist id="dl-forn"></datalist><datalist id="dl-stanza"></datalist><datalist id="dl-cat"></datalist>
 
@@ -244,7 +281,7 @@ async function aggiorna() {
   if (ops.length || saving || !PW || !ATTIVA) return;
   try { const { w } = await leggi(); if (!w.seed) { S = norm(await decifraJ(w, PW)); lsSet('pc_cache', JSON.stringify(S)); render() } } catch (e) {}
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('ed').open) aggiorna() });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('ed').open) { aggiorna(); caricaMappa() } });
 
 /* ---------- tooltip ---------- */
 const tip = $('tip');
@@ -440,25 +477,26 @@ function graficoZone(Z) {
     return `<div class="brow zona" data-apri="${esc(z.n)}"><span>${esc(z.n)}</span><span class="zb">${seg(z.pag, 'var(--wood)', z.n + '\nPagato ' + eur0(z.pag))}${seg(restoDef, 'light-dark(#e79a77,#a05a3c)', z.n + '\nDefinito, da pagare ' + eur0(restoDef))}${seg(z.sti, 'light-dark(#f2c4a9,#6b4a3e)', z.n + '\nDa definire (stima) ' + eur0(z.sti))}${seg(z.prop, 'repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)', z.n + '\nProposte da valutare ~' + eur0(z.prop))}</span><span>${z.l.length ? eur0(z.tot) : '<span class="tenue">~' + eur0(z.prop) + '</span>'}</span></div>` }).join('')
     + `<div class="legenda"><span><i style="background:var(--wood)"></i>Pagato</span><span><i style="background:light-dark(#e79a77,#a05a3c)"></i>Definito, da pagare</span><span><i style="background:light-dark(#f2c4a9,#6b4a3e)"></i>Da definire</span><span><i style="background:repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)"></i>Proposte</span></div>`;
 }
+/* righe dell'arredo, usate in Arredo e nelle zone della mappa */
+const rigaArr = a => `<div class="row${a.stato === 'stimato' ? ' stima' : ''}"><span></span>
+   <span class="t" data-ed="arredo" data-id="${a.id}"><b>${esc(a.voce)}</b><small>${esc([a.fornitore, a.note].filter(Boolean).join(' · '))}${a.link ? `${a.fornitore || a.note ? ' · ' : ''}<a href="${esc(a.link)}" target="_blank" rel="noopener" style="text-decoration:underline">link</a>` : ''}</small></span>
+   <span class="v">${eur(a.importo)}<small><span class="chip ${a.stato === 'definito' ? 'def' : 'sti'}">${a.stato === 'definito' ? 'Finale' : 'Stima'}</span></small></span>
+   ${a.importo > 0 && (a.pagato || a.stato === 'definito') ? `<span></span><span class="pagbox" data-ed="arredo" data-id="${a.id}">${a.pagato ? `<span class="meter sm"><i style="width:${Math.min(100, a.pagato / a.importo * 100).toFixed(1)}%"></i></span><span><b class="pagchi">Pagato ${eur(a.pagato)} ${daChi(a.chi)}</b>${a.importo - a.pagato > 0.5 ? ` · da pagare ${eur(a.importo - a.pagato)}` : ' · saldato'}</span>` : `<span class="tenue">Niente pagato finora</span>`}</span>` : ''}</div>`;
+const propArr = a => `<div class="row prop"><span></span><span class="t" data-ed="arredo" data-id="${a.id}"><b>${esc(a.voce)}</b><small>${esc(a.note || 'Stima indicativa')}</small>
+     <span class="mini"><button class="si" data-acc="${a.id}">Aggiungi</button><button data-scarta="${a.id}">Non serve</button></span></span><span class="v">~${eur0(a.importo)}</span></div>`;
 function pagArredo() {
   const att = PC.arredo(S), def = att.filter(a => a.stato === 'definito'), sti = att.filter(a => a.stato !== 'definito'), pro = S.arredo.filter(a => a.stato === 'proposta');
   const sd = PC.somma(def, a => a.importo), ss = PC.somma(sti, a => a.importo), sp = PC.somma(pro, a => a.importo), pag = PC.somma(att, a => a.pagato);
   const fa = S.fasi.find(f => f.id === PC.ARREDO) || {}, bud = PC.budgetIva(fa), tot = sd + ss, mx = Math.max(tot + sp, bud, 1);
   const { Z, sconti } = zoneArredo(), scTot = PC.somma(sconti, a => a.importo);
   const filtro = a => vistaArr === 'tutte' || (vistaArr === 'def' ? a.stato === 'definito' : a.stato !== 'definito');
-  const riga = a => `<div class="row${a.stato === 'stimato' ? ' stima' : ''}"><span></span>
-     <span class="t" data-ed="arredo" data-id="${a.id}"><b>${esc(a.voce)}</b><small>${esc([a.fornitore, a.note].filter(Boolean).join(' · '))}${a.link ? `${a.fornitore || a.note ? ' · ' : ''}<a href="${esc(a.link)}" target="_blank" rel="noopener" style="text-decoration:underline">link</a>` : ''}</small></span>
-     <span class="v">${eur(a.importo)}<small><span class="chip ${a.stato === 'definito' ? 'def' : 'sti'}">${a.stato === 'definito' ? 'Finale' : 'Stima'}</span></small></span>
-     ${a.importo > 0 && (a.pagato || a.stato === 'definito') ? `<span></span><span class="pagbox" data-ed="arredo" data-id="${a.id}">${a.pagato ? `<span class="meter sm"><i style="width:${Math.min(100, a.pagato / a.importo * 100).toFixed(1)}%"></i></span><span><b class="pagchi">Pagato ${eur(a.pagato)} ${daChi(a.chi)}</b>${a.importo - a.pagato > 0.5 ? ` · da pagare ${eur(a.importo - a.pagato)}` : ' · saldato'}</span>` : `<span class="tenue">Niente pagato finora</span>`}</span>` : ''}</div>`;
-  const proposta = a => `<div class="row prop"><span></span><span class="t" data-ed="arredo" data-id="${a.id}"><b>${esc(a.voce)}</b><small>${esc(a.note || 'Stima indicativa')}</small>
-       <span class="mini"><button class="si" data-acc="${a.id}">Aggiungi</button><button data-scarta="${a.id}">Non serve</button></span></span><span class="v">~${eur0(a.importo)}</span></div>`;
   const zona = z => { const l = z.l.filter(filtro); if (!l.length && !(z.pro.length && vistaArr !== 'def')) return '';
     return `<details class="zona-d" data-zona="${esc(z.n)}" ${aperte.has(z.n) ? 'open' : ''}><summary>
       <span class="zn"><b>${esc(z.n)}</b><small>${[z.fin ? 'finale ' + eur0(z.fin) : '', z.sti ? 'stima ' + eur0(z.sti) : '', z.sc ? `<span class="sconto">sconto ${eur0(z.sc)}</span>` : '', z.pro.length ? `<span class="chip pro">${z.pro.length} da valutare</span>` : ''].filter(Boolean).join(' · ')}</small></span>
       <span class="zt">${z.l.length ? eur0(z.tot) : '~' + eur0(z.prop)}<small>${!z.l.length ? 'da valutare' : z.pag ? 'pagato ' + eur0(z.pag) : 'niente pagato'}</small></span></summary>
-      <div class="zc">${l.map(riga).join('')}
+      <div class="zc">${l.map(rigaArr).join('')}
       ${z.sc ? `<div class="row sconto-r"><span></span><span class="t" data-ed="arredo" data-id="${z.scVoci[0].id}"><b>Sconto sui bagni${z.scVoci[0].fornitore ? ' · ' + esc(z.scVoci[0].fornitore) : ''}</b><small>Quota di questo bagno dello sconto di ${eur(-scTot)} sui tre bagni</small></span><span class="v sconto">${eur(z.sc)}</span></div>` : ''}
-      ${z.pro.length && vistaArr !== 'def' ? `<h3 style="margin-top:14px">Cosa manca, secondo noi</h3><p class="tenue" style="margin:0 0 4px">Stime indicative, non contate nei totali finché non le aggiungete.</p>${z.pro.map(proposta).join('')}` : ''}</div></details>` };
+      ${z.pro.length && vistaArr !== 'def' ? `<h3 style="margin-top:14px">Cosa manca, secondo noi</h3><p class="tenue" style="margin:0 0 4px">Stime indicative, non contate nei totali finché non le aggiungete.</p>${z.pro.map(propArr).join('')}` : ''}</div></details>` };
   return `<div class="grid">
    <section class="card c5"><h2>Arredamento <button data-new="arredo">+ Nuova voce</button></h2>
      <div class="tiles" style="grid-template-columns:repeat(2,minmax(0,1fr))">
@@ -512,6 +550,94 @@ function migra(R) {
   R.schema = 2;
 }
 
+/* ---------- mappa della casa ---------- */
+/* Pianta, zone e render stanno in mappa/ nel repository PRIVATO Casita: qui c'è solo il disegno, perché questo sito è pubblico. */
+let M = null, Mstato = 'carico', vistaMappa = 'render';
+async function caricaMappa() {
+  try {
+    const { w } = await DATI.leggi('mappa/mappa.json', '../');
+    if (!w) { if (!M) Mstato = 'vuota' }
+    else { const nuova = JSON.stringify(w) !== JSON.stringify(M); M = w; Mstato = 'ok'; lsSet('mappa_cache', JSON.stringify(w));
+      DATI.pulisciImmagini(M.zone.flatMap(z => z.render.flatMap(r => [r.img, r.mini])).map(n => 'mappa/img/' + n)).catch(() => {});
+      if (!nuova) return }
+  } catch (e) {
+    if (M) return;
+    const c = lsGet('mappa_cache'); if (c) { M = JSON.parse(c); Mstato = 'ok' } else Mstato = e.message === 'serve-token' || e.message === 'token' ? 'token' : 'rete';
+  }
+  const h = location.hash; if (!h || h === '#/' || h.startsWith('#/z/')) render();
+}
+/* le immagini arrivano dal repository privato: si chiedono solo quelle vicine allo schermo */
+const urlImg = {};
+const immagine = n => urlImg[n] = urlImg[n] || DATI.immagine('mappa/img/' + n).catch(e => { delete urlImg[n]; throw e });
+const mostra = el => immagine(el.dataset.img).then(u => { el.innerHTML = `<img src="${u}" alt="${esc(el.dataset.alt || '')}">` }).catch(() => el.classList.add('err'));
+const vicine = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { vicine.unobserve(x.target); mostra(x.target) } }), { rootMargin: '300px' });
+function caricaImmagini() { vicine.disconnect(); document.querySelectorAll('#app .ph[data-img]').forEach(el => vicine.observe(el)) }
+
+/* budget di una zona: le voci di Arredo con quella stanza */
+const norma = s => String(s || '').trim().toLowerCase();
+function budgetMappa() {
+  const { Z } = zoneArredo(), usate = new Set(), per = {};
+  for (const z of M.zone) { const n = z.stanze.map(norma), l = Z.filter(x => n.includes(norma(x.n))); l.forEach(x => usate.add(x.n));
+    per[z.id] = { l, tot: PC.somma(l, x => x.tot), pag: PC.somma(l, x => x.pag), prop: PC.somma(l, x => x.prop), voci: l.flatMap(x => x.l), pro: l.flatMap(x => x.pro) } }
+  return { per, altre: Z.filter(x => !usate.has(x.n)) };
+}
+const nRender = z => z.render.length === 1 ? '1 render' : z.render.length + ' render';
+function disegnaMappa(B) {
+  const path = p => 'M' + p.map(q => q.join(',')).join('L') + 'Z';
+  const zona = z => { const e = z.etichetta, b = B.per[z.id], soldi = vistaMappa === 'budget', evid = soldi ? b.tot > 0 : z.render.length > 0;
+    const righe = e.righe.map((r, i) => `<text x="${e.x}" y="${(e.y + (i - (e.righe.length - 1) / 2) * e.corpo * 1.05 + e.corpo * .35 - (soldi && b.tot ? e.corpo * .5 : 0)).toFixed(2)}" font-size="${e.corpo}">${esc(r)}</text>`).join('');
+    const sotto = soldi && b.tot ? `<text class="sotto" x="${e.x}" y="${(e.y + (e.righe.length / 2) * e.corpo * 1.05 + e.corpo * .45).toFixed(2)}" font-size="${(e.corpo * .88).toFixed(2)}">${kE(b.tot)}</text>` : '';
+    const by = e.y - e.righe.length / 2 * e.corpo - .62;
+    const bollo = !soldi && z.render.length ? `<g class="bollo"><circle cx="${e.x}" cy="${by}" r=".5"/><text x="${e.x}" y="${(by + .23).toFixed(2)}" font-size=".64">${z.render.length}</text></g>` : '';
+    return `<a class="zo ${z.tipo}${evid ? ' con' : ''}" href="#/z/${z.id}" aria-label="${esc(z.nome)}: ${z.render.length ? nRender(z) : 'nessun render'}, budget ${eur0(b.tot)}"><path d="${z.poligoni.map(path).join('')}"/>${righe}${sotto}${bollo}</a>` };
+  return `<svg id="mappa" viewBox="${M.box.join(' ')}" role="group" aria-label="Mappa della casa"><path class="muri" d="${M.muri.map(path).join('')}"/>${M.zone.map(zona).join('')}</svg>`;
+}
+const senzaMappa = () => `<section class="card"><p class="vuoto">${{ carico: 'Carico la mappa…', vuota: 'La mappa non è ancora stata caricata.', token: 'Per vedere la mappa serve il collegamento a GitHub: fallo dalla casa, in "Collegamento".', rete: 'Non riesco a caricare la mappa. Controlla la connessione e riprova.' }[Mstato]}</p></section>`;
+function pagMappa() {
+  const T = PC.totali(S), p = T.tot ? T.pag / T.tot * 100 : 0;
+  const riga = `<a class="card" href="#/budget" style="display:block;margin-top:12px"><div class="kv" style="padding-top:0"><span>Costo previsto della casa</span><b>${eur0(T.tot)}</b></div><div class="meter sm"><i style="width:${p.toFixed(1)}%"></i></div><small class="tenue">${eur0(T.pag)} pagati (${nf(p, 0)}%) · ${eur0(T.daPagare)} da pagare · apri il budget →</small></a>`;
+  if (!M) return senzaMappa() + riga;
+  const B = budgetMappa(), con = M.zone.filter(z => z.render.length), senza = M.zone.filter(z => !z.render.length);
+  const soldi = z => { const b = B.per[z.id]; return b.tot ? eur0(b.tot) : b.prop ? '~' + eur0(b.prop) + ' da valutare' : '' };
+  return `<section class="card"><h2>La casa, zona per zona</h2>
+     <div class="seg">${[['render', 'Render'], ['budget', 'Budget arredo']].map(([k, l]) => `<button data-vm="${k}" class="${vistaMappa === k ? 'on' : ''}" aria-pressed="${vistaMappa === k}">${l}</button>`).join('')}</div>
+     ${disegnaMappa(B)}
+     <p class="tenue" style="margin:10px 0 0;text-align:center">${vistaMappa === 'budget' ? 'In colore le zone con una spesa di arredo prevista. Tocca una zona per vedere le voci.' : 'In colore le zone con dei render. Tocca una zona per aprirla.'}</p></section>
+   ${riga}
+   <section class="card" style="margin-top:12px"><h2>Zone con render</h2><div class="zone">${con.map(z => { const r = z.render.find(x => x.attuale) || z.render[0];
+      return `<a class="zcard" href="#/z/${z.id}"><span class="ph" data-img="${esc(r.mini)}"></span><span><b>${esc(z.nome)}</b><small>${[nRender(z), soldi(z)].filter(Boolean).join(' · ')}</small></span></a>` }).join('') || '<p class="vuoto">Ancora nessun render.</p>'}</div>
+     <h3>Le altre zone</h3><div class="zone pic">${senza.map(z => `<a class="zcard senza" href="#/z/${z.id}"><span><b>${esc(z.nome)}</b><small>${[z.num && 'n. ' + z.num + ' in pianta', soldi(z)].filter(Boolean).join(' · ')}</small></span></a>`).join('')}</div></section>
+   ${B.altre.length ? `<section class="card" style="margin-top:12px"><h2>Arredo non legato a una zona</h2>${B.altre.map(z => `<a class="kv" href="#/arredo" data-apri-arr="${esc(z.n)}"><span>${esc(z.n)}</span><b>${z.l.length ? eur0(z.tot) : '~' + eur0(z.prop)}</b></a>`).join('')}</section>` : ''}`;
+}
+function pagZona(id) {
+  const torna = '<a class="indietro" href="#/">← Mappa</a>';
+  if (!M) return torna + senzaMappa();
+  const z = M.zone.find(x => x.id === id); if (!z) return torna + '<p class="vuoto">Questa zona non c\'è sulla mappa.</p>';
+  const b = budgetMappa().per[id], galleria = (l, pari) => `<div class="gal">${l.map(r => `<button class="${pari ? 'pari' : ''}" data-foto="${z.render.indexOf(r)}" data-zona-foto="${z.id}"><span class="ph" style="aspect-ratio:${pari ? '4/3' : r.w + '/' + r.h}" data-img="${esc(r.mini)}" data-alt="${esc(r.titolo)}"></span>${esc(r.titolo)}</button>`).join('')}</div>`;
+  const ora = z.render.filter(r => r.attuale), prima = z.render.filter(r => !r.attuale);
+  return `${torna}<section class="card"><h2>${esc(z.nome)}${z.num ? `<span class="tenue" style="font:400 13px Manrope,sans-serif">n. ${esc(z.num)} in pianta</span>` : ''}</h2>
+     ${ora.length ? galleria(ora) : z.render.length ? '' : '<p class="vuoto">Ancora nessun render per questa zona.</p>'}
+     ${prima.length ? `<h3>Altre versioni</h3>${galleria(prima, true)}` : ''}</section>
+   <section class="card" style="margin-top:12px"><h2>Budget arredo <button data-new="arredo" data-stanza="${esc((b.l[0] || {}).n || z.stanze[0])}">+ Nuova voce</button></h2>
+     ${b.voci.length ? `<div class="kv"><span>Previsto</span><b>${eur0(b.tot)}</b></div><div class="kv"><span>Pagato</span><b>${eur0(b.pag)}</b></div>${Math.abs(b.tot - PC.somma(b.voci, a => a.importo)) > .5 ? '<p class="tenue" style="margin:0">Il totale comprende la quota di sconto.</p>' : ''}${b.voci.map(rigaArr).join('')}` : '<p class="vuoto">Nessuna spesa prevista per questa zona.</p>'}
+     ${b.pro.length ? `<h3>Da valutare</h3>${b.pro.map(propArr).join('')}` : ''}
+     ${z.stime.length ? `<h3>Preventivi e stime</h3>${z.stime.map(s => `<div class="kv"><span>${esc(s.voce)}</span><b>${esc(s.importo)}</b></div>`).join('')}<p class="tenue" style="margin:4px 0 0">Per confronto: non sono contati nei totali.</p>` : ''}</section>`;
+}
+/* render a tutto schermo: scorri per cambiare, tocca per ingrandire */
+function apriFoto(id, i) {
+  const z = M.zone.find(x => x.id === id), d = $('foto'), n = z.render.length; let x0 = null;
+  const vai = k => { i = (k + n) % n; const r = z.render[i];
+    d.innerHTML = `<div class="fi"><div class="ft"><span>${esc(r.titolo)}</span><button data-f="x" aria-label="Chiudi">×</button></div><div class="fs">Carico…</div><div class="fb"><button data-f="-1" aria-label="Precedente">‹</button><span>${i + 1} di ${n} · ${fmtD(r.data)}</span><button data-f="1" aria-label="Successivo">›</button></div></div>`;
+    const fs = d.querySelector('.fs');
+    immagine(r.img).then(u => { fs.innerHTML = `<img src="${u}" alt="${esc(r.titolo)}">` }).catch(() => { fs.textContent = 'Immagine non disponibile: controlla la connessione.' }) };
+  d.onclick = e => { const b = e.target.closest('[data-f]'); if (b) return b.dataset.f === 'x' ? d.close() : vai(i + +b.dataset.f); if (e.target.tagName === 'IMG') { const q = e.target.parentNode; if (q.classList.toggle('zoom')) q.scrollLeft = (q.scrollWidth - q.clientWidth) / 2 } };
+  d.onkeydown = e => { if (e.key === 'ArrowRight') vai(i + 1); if (e.key === 'ArrowLeft') vai(i - 1) };
+  d.ontouchstart = e => { x0 = e.touches.length === 1 && !d.querySelector('.fs.zoom') ? e.touches[0].clientX : null };
+  d.ontouchend = e => { if (x0 == null || (window.visualViewport && visualViewport.scale > 1.05)) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) vai(i + (dx < 0 ? 1 : -1)) };
+  vai(i); d.showModal();
+}
+addEventListener('popstate', () => $('foto').open && $('foto').close());
+
 /* ---------- editor ---------- */
 const GRUPPI = ['Fase Progettuale', 'Fase Autorizzativa', 'Fase di Costruzione', 'Fase Finale'];
 const SCHEMI = {
@@ -559,25 +685,30 @@ function confirmaEl(n) { const t = Date.now(); if (t - ultimoEl < 4000) { ultimo
 function render() {
   if (!S) return;
   const h = location.hash || '#/', app = $('app'), y = scrollY;
-  let sez = 'home', html;
+  let sez = 'mappa', html;
   if (h.startsWith('#/f/')) { sez = 'fasi'; html = pagFase(h.slice(4)) }
   else if (h === '#/fasi') { sez = 'fasi'; html = pagFasi() }
   else if (h.startsWith('#/pagamenti')) { sez = 'pag'; html = pagPagamenti(h.split('/')[2]) }
   else if (h === '#/documenti') { sez = 'doc'; html = pagDocumenti() }
   else if (h === '#/arredo') { sez = 'arr'; html = pagArredo() }
-  else html = home();
-  ultimaL = largh(); app.innerHTML = html; scrollTo(0, y);
+  else if (h === '#/budget') { sez = 'home'; html = home() }
+  else if (h.startsWith('#/z/')) html = pagZona(h.slice(4));
+  else html = pagMappa();
+  ultimaL = largh(); app.innerHTML = html; caricaImmagini(); scrollTo(0, y);
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.n === sez));
-  $('sub').textContent = S.aggiornato ? 'Ultima modifica: ' + new Date(S.aggiornato).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'Fasi, pagamenti, documenti e arredo della villa.';
+  $('sub').textContent = S.aggiornato ? 'Ultima modifica: ' + new Date(S.aggiornato).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'Mappa della casa, render e budget.';
 }
 addEventListener('hashchange', () => { scrollTo(0, 0); render() });
 $('app').addEventListener('click', e => {
   const t = e.target;
   if (t.closest('a[target]')) return;
   const ed = t.closest('[data-ed]'); if (ed) return apriEditor(ed.dataset.ed, ed.dataset.id);
-  const nw = t.closest('[data-new]'); if (nw) return apriEditor(nw.dataset.new, null, nw.dataset.new === 'rata' ? { fase: nw.dataset.fase || S.fasi[0].id, iva: 0.04, sal: '', fatturato: false, pagato: false } : nw.dataset.new === 'fase' ? { stato: 'da fare', gruppo: 'Fase di Costruzione', n: Math.max(0, ...S.fasi.map(f => Number(f.n) || 0)) + 1, ivaBudget: 0.04 } : nw.dataset.new === 'arredo' ? { stato: 'stimato' } : nw.dataset.new === 'entrata' ? { data: PC.oggi(), da: 'Papà' } : nw.dataset.new === 'doc' ? { fase: GRUPPI[2], ok: false } : {});
+  const nw = t.closest('[data-new]'); if (nw) return apriEditor(nw.dataset.new, null, nw.dataset.new === 'rata' ? { fase: nw.dataset.fase || S.fasi[0].id, iva: 0.04, sal: '', fatturato: false, pagato: false } : nw.dataset.new === 'fase' ? { stato: 'da fare', gruppo: 'Fase di Costruzione', n: Math.max(0, ...S.fasi.map(f => Number(f.n) || 0)) + 1, ivaBudget: 0.04 } : nw.dataset.new === 'arredo' ? { stato: 'stimato', stanza: nw.dataset.stanza || '' } : nw.dataset.new === 'entrata' ? { data: PC.oggi(), da: 'Papà' } : nw.dataset.new === 'doc' ? { fase: GRUPPI[2], ok: false } : {});
   const az = t.closest('[data-apri]'); if (az) { aperte.add(az.dataset.apri); render(); const d = document.querySelector(`details[data-zona="${CSS.escape(az.dataset.apri)}"]`); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
   const tu = t.closest('[data-tutte]'); if (tu) { if (aperte.size) aperte.clear(); else zoneArredo().Z.forEach(z => aperte.add(z.n)); return render() }
+  const aa = t.closest('[data-apri-arr]'); if (aa) { aperte.add(aa.dataset.apriArr); return }
+  const vm = t.closest('[data-vm]'); if (vm) { vistaMappa = vm.dataset.vm; return render() }
+  const ft = t.closest('[data-foto]'); if (ft) return apriFoto(ft.dataset.zonaFoto, +ft.dataset.foto);
   const va = t.closest('[data-va]'); if (va) { vistaArr = va.dataset.va; return render() }
   const ac = t.closest('[data-acc]'); if (ac) { const id = ac.dataset.acc; return mod(R => { const a = R.arredo.find(x => x.id === id); if (a) a.stato = 'stimato' }) }
   const sc = t.closest('[data-scarta]'); if (sc) { const id = sc.dataset.scarta; return mod(R => { R.arredo = R.arredo.filter(x => x.id !== id) }) }
@@ -605,7 +736,7 @@ async function passwordCasa() {
   return new Promise(res => { const ask = err => chiedi('Progetto Casita', 'Inserisci la password della casa: è la stessa per Peppe e Jessica.', 'Password della casa', err, async p => {
     try { const { w } = await DATI.leggi('casa.json', '../'); await decifraJ(w, p); lsSet('pw_casa', p); res(p) } catch (e) { ask('Password errata.') } }); ask() });
 }
-function apri() { gate.hidden = true; render(); if ((S.schema || 1) < 2) mod(migra) }
+function apri() { gate.hidden = true; render(); caricaMappa(); if ((S.schema || 1) < 2) mod(migra) }
 async function avvia() {
   let r;
   try { r = await leggi() } catch (e) {

@@ -1,4 +1,4 @@
-/* Calcoli del Progetto Casita, usati sia dalla dashboard (progetto-casa/) sia da Mariposa. */
+/* Calcoli del Progetto Casita, usati sia dalla dashboard (progetto-casa/) sia dalla porta d'ingresso della casa. */
 window.PC = (() => {
   const oggi = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}` };
   const somma = (l, f) => l.reduce((s, x) => s + (Number(f(x)) || 0), 0);
