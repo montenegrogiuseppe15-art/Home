@@ -142,7 +142,8 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .vuoto{color:var(--ink2);font-size:14px;padding:14px;border:1px dashed var(--line);border-radius:12px;text-align:center}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px}
 .kv span:first-child{color:var(--ink2)}
-.kv b{text-align:right;white-space:nowrap}
+.kv b{text-align:right}
+.kv.stimato b{flex:none;white-space:nowrap}
 /* barra in basso */
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:light-dark(rgba(255,255,255,.94),rgba(37,48,42,.94));backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:20}
 nav a{flex:1 1 auto;max-width:170px;text-align:center;padding:10px 4px;border-radius:12px;font-size:13px;color:var(--ink2);font-weight:700}
@@ -621,7 +622,7 @@ function pagZona(id) {
    <section class="card" style="margin-top:12px"><h2>Budget arredo <button data-new="arredo" data-stanza="${esc((b.l[0] || {}).n || z.stanze[0])}">+ Nuova voce</button></h2>
      ${b.voci.length ? `<div class="kv"><span>Previsto</span><b>${eur0(b.tot)}</b></div><div class="kv"><span>Pagato</span><b>${eur0(b.pag)}</b></div>${Math.abs(b.tot - PC.somma(b.voci, a => a.importo)) > .5 ? '<p class="tenue" style="margin:0">Il totale comprende la quota di sconto.</p>' : ''}${b.voci.map(rigaArr).join('')}` : '<p class="vuoto">Nessuna spesa prevista per questa zona.</p>'}
      ${b.pro.length ? `<h3>Da valutare</h3>${b.pro.map(propArr).join('')}` : ''}
-     ${z.stime.length ? `<h3>Preventivi e stime</h3>${z.stime.map(s => `<div class="kv"><span>${esc(s.voce)}</span><b>${esc(s.importo)}</b></div>`).join('')}<p class="tenue" style="margin:4px 0 0">Per confronto: non sono contati nei totali.</p>` : ''}</section>`;
+     ${z.stime.length ? `<h3>Preventivi e stime</h3>${z.stime.map(s => `<div class="kv stimato"><span>${esc(s.voce)}</span><b>${esc(s.importo)}</b></div>`).join('')}<p class="tenue" style="margin:4px 0 0">Per confronto: non sono contati nei totali.</p>` : ''}</section>`;
 }
 /* render a tutto schermo: scorri per cambiare, tocca per ingrandire */
 function apriFoto(id, i) {
