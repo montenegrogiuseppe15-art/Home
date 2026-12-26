@@ -456,9 +456,9 @@ const aperte = new Set();
 const isSconto = a => /sconto/i.test(a.voce);
 const zonaDi = a => a.stanza || a.cat || 'Altro';
 /* per ogni zona: voci, totali e quota dello sconto (lo sconto dei bagni si ripartisce sui bagni in proporzione) */
-function zoneArredo() {
-  const att = PC.arredo(S), sc = att.filter(isSconto), voci = att.filter(a => !isSconto(a)), pro = S.arredo.filter(a => a.stato === 'proposta');
-  const nomi = [...new Set(S.arredo.filter(a => !isSconto(a)).map(zonaDi))].sort((x, y) => ((ORDINE_ST.indexOf(x) + 1) || 99) - ((ORDINE_ST.indexOf(y) + 1) || 99));
+function zoneArredo(extra = []) {
+  const att = PC.arredo(S).concat(extra), sc = att.filter(isSconto), voci = att.filter(a => !isSconto(a)), pro = S.arredo.filter(a => a.stato === 'proposta');
+  const nomi = [...new Set(S.arredo.concat(extra).filter(a => !isSconto(a)).map(zonaDi))].sort((x, y) => ((ORDINE_ST.indexOf(x) + 1) || 99) - ((ORDINE_ST.indexOf(y) + 1) || 99));
   const Z = nomi.map(n => { const l = voci.filter(a => zonaDi(a) === n);
     const def = l.filter(a => a.stato === 'definito'), sti = l.filter(a => a.stato !== 'definito');
     return { n, l, pro: pro.filter(a => zonaDi(a) === n), fin: PC.somma(def, a => a.importo), sti: PC.somma(sti, a => a.importo), pag: PC.somma(l, a => a.pagato), pagDef: PC.somma(def, a => a.pagato), sc: 0, scPag: 0 } });
@@ -560,6 +560,7 @@ async function caricaMappa() {
     if (!w) { if (!M) Mstato = 'vuota' }
     else { const nuova = JSON.stringify(w) !== JSON.stringify(M); M = w; Mstato = 'ok'; lsSet('mappa_cache', JSON.stringify(w));
       DATI.pulisciImmagini(M.zone.flatMap(z => z.render.flatMap(r => [r.img, r.mini])).map(n => 'mappa/img/' + n)).catch(() => {});
+      if (hasTok() && ATTIVA && vociNuove().length && !vociSimili().length) return importaVoci([]);
       if (!nuova) return }
   } catch (e) {
     if (M) return;
@@ -574,10 +575,39 @@ const mostra = el => immagine(el.dataset.img).then(u => { el.innerHTML = `<img s
 const vicine = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { vicine.unobserve(x.target); mostra(x.target) } }), { rootMargin: '300px' });
 function caricaImmagini() { vicine.disconnect(); document.querySelectorAll('#app .ph[data-img]').forEach(el => vicine.observe(el)) }
 
+/* preventivi da contare nel budget (oggi gli armadi): arrivano da mappa.json e si aggiungono una volta sola alle voci di Arredo.
+   Se nel budget ci sono già voci che sembrano le stesse, prima si chiede quali sostituire; i pagamenti già segnati passano alle voci nuove. */
+const vociNuove = () => M && M.voci && !(S.importati || []).includes(M.voci.id) ? M.voci.lista : [];
+const vociSimili = () => { const re = new RegExp(M.voci.simili, 'i');
+  return S.arredo.filter(a => a.stato !== 'proposta' && !/garage/i.test(zonaDi(a)) && (re.test(a.voce) || re.test(zonaDi(a)))) };
+function importaVoci(togli) {
+  const { id, lista } = M.voci;
+  mod(R => {
+    if ((R.importati || []).includes(id)) return;
+    const nuove = clone(lista);
+    R.arredo = R.arredo.filter(o => {
+      if (!togli.includes(o.id)) return true;
+      let resto = Number(o.pagato) || 0;
+      for (const n of nuove) { if (resto <= 0 || (n.pagato && n.chi !== (o.chi || ''))) continue;
+        const q = Math.min(resto, n.importo - n.pagato); if (q > 0) { n.pagato = Math.round((n.pagato + q) * 100) / 100; n.chi = o.chi || ''; resto = Math.round((resto - q) * 100) / 100 } }
+      if (resto > 0) { o.importo = o.pagato = resto; return true }
+      return false });
+    R.arredo.push(...nuove); R.importati = (R.importati || []).concat(id);
+  });
+}
+function avvisoVoci() {
+  if (!vociNuove().length) return '';
+  const l = vociSimili(); if (!l.length) return '';
+  return `<section class="card" style="margin-bottom:12px"><h2>Armadi: controllate i doppioni</h2>
+    <p class="tenue" style="margin-top:0">Sulla piantina ho messo i preventivi degli armadi, ${eur0(PC.somma(M.voci.lista, a => a.importo))} in tutto. Nel budget ci sono già queste voci: lasciate la spunta su quelle da sostituire. I pagamenti segnati non si perdono.</p>
+    ${l.map(a => `<label class="ck"><input type="checkbox" data-simile="${esc(a.id)}" ${/camera [12]/i.test(zonaDi(a)) ? '' : 'checked'}><span>${esc(a.voce)} · ${eur0(a.importo)}${a.pagato ? ` <small class="tenue">(pagato ${eur0(a.pagato)})</small>` : ''}</span></label>`).join('')}
+    <div class="azioni"><button class="btn" data-importa="1">Aggiorna il budget</button></div></section>`;
+}
+
 /* budget di una zona: le voci di Arredo con quella stanza */
 const norma = s => String(s || '').trim().toLowerCase();
 function budgetMappa() {
-  const { Z } = zoneArredo(), usate = new Set(), per = {};
+  const { Z } = zoneArredo(vociNuove()), usate = new Set(), per = {};
   for (const z of M.zone) { const n = z.stanze.map(norma), l = Z.filter(x => n.includes(norma(x.n))); l.forEach(x => usate.add(x.n));
     per[z.id] = { l, tot: PC.somma(l, x => x.tot), pag: PC.somma(l, x => x.pag), prop: PC.somma(l, x => x.prop), voci: l.flatMap(x => x.l), pro: l.flatMap(x => x.pro) } }
   return { per, altre: Z.filter(x => !usate.has(x.n)) };
@@ -586,8 +616,8 @@ const nRender = z => z.render.length === 1 ? '1 render' : z.render.length + ' re
 function disegnaMappa(B) {
   const path = p => 'M' + p.map(q => q.join(',')).join('L') + 'Z';
   const zona = z => { const e = z.etichetta, b = B.per[z.id], soldi = vistaMappa === 'budget', evid = soldi ? b.tot > 0 : z.render.length > 0;
-    const righe = e.righe.map((r, i) => `<text x="${e.x}" y="${(e.y + (i - (e.righe.length - 1) / 2) * e.corpo * 1.05 + e.corpo * .35 - (soldi && b.tot ? e.corpo * .5 : 0)).toFixed(2)}" font-size="${e.corpo}">${esc(r)}</text>`).join('');
-    const sotto = soldi && b.tot ? `<text class="sotto" x="${e.x}" y="${(e.y + (e.righe.length / 2) * e.corpo * 1.05 + e.corpo * .45).toFixed(2)}" font-size="${(e.corpo * .88).toFixed(2)}">${kE(b.tot)}</text>` : '';
+    const righe = e.righe.map((r, i) => `<text x="${e.x}" y="${(e.y + (i - (e.righe.length - 1) / 2) * e.corpo * 1.05 + e.corpo * .35 - (soldi && b.tot && !e.bollo ? e.corpo * .5 : 0)).toFixed(2)}" font-size="${e.corpo}">${esc(r)}</text>`).join('');
+    const sotto = soldi && b.tot ? e.bollo ? `<text class="sotto" x="${e.bollo[0]}" y="${(e.bollo[1] + .22).toFixed(2)}" font-size=".6">${kE(b.tot)}</text>` : `<text class="sotto" x="${e.x}" y="${(e.y + (e.righe.length / 2) * e.corpo * 1.05 + e.corpo * .45).toFixed(2)}" font-size="${(e.corpo * .88).toFixed(2)}">${kE(b.tot)}</text>` : '';
     const [bx, by] = e.bollo || [e.x, e.y - e.righe.length / 2 * e.corpo - .62];
     const bollo = !soldi && z.render.length ? `<g class="bollo"><circle cx="${bx}" cy="${by}" r=".5"/><text x="${bx}" y="${(by + .23).toFixed(2)}" font-size=".64">${z.render.length}</text></g>` : '';
     return `<a class="zo ${z.tipo}${evid ? ' con' : ''}" href="#/z/${z.id}" aria-label="${esc(z.nome)}: ${z.render.length ? nRender(z) : 'nessun render'}, budget ${eur0(b.tot)}"><path d="${z.poligoni.map(path).join('')}"/>${righe}${sotto}${bollo}</a>` };
@@ -600,7 +630,7 @@ function pagMappa() {
   if (!M) return senzaMappa() + riga;
   const B = budgetMappa(), con = M.zone.filter(z => z.render.length), senza = M.zone.filter(z => !z.render.length);
   const soldi = z => { const b = B.per[z.id]; return b.tot ? eur0(b.tot) : b.prop ? '~' + eur0(b.prop) + ' da valutare' : '' };
-  return `<section class="card"><h2>La casa, zona per zona</h2>
+  return `${avvisoVoci()}<section class="card"><h2>La casa, zona per zona</h2>
      <div class="seg">${[['render', 'Render'], ['budget', 'Budget arredo']].map(([k, l]) => `<button data-vm="${k}" class="${vistaMappa === k ? 'on' : ''}" aria-pressed="${vistaMappa === k}">${l}</button>`).join('')}</div>
      ${disegnaMappa(B)}
      <p class="tenue" style="margin:10px 0 0;text-align:center">${vistaMappa === 'budget' ? 'In colore le zone con una spesa di arredo prevista. Tocca una zona per vedere le voci.' : 'In colore le zone con dei render. Tocca una zona per aprirla.'}</p></section>
@@ -708,6 +738,7 @@ $('app').addEventListener('click', e => {
   const az = t.closest('[data-apri]'); if (az) { aperte.add(az.dataset.apri); render(); const d = document.querySelector(`details[data-zona="${CSS.escape(az.dataset.apri)}"]`); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
   const tu = t.closest('[data-tutte]'); if (tu) { if (aperte.size) aperte.clear(); else zoneArredo().Z.forEach(z => aperte.add(z.n)); return render() }
   const aa = t.closest('[data-apri-arr]'); if (aa) { aperte.add(aa.dataset.apriArr); return }
+  if (t.closest('[data-importa]')) return importaVoci([...document.querySelectorAll('[data-simile]:checked')].map(x => x.dataset.simile));
   const vm = t.closest('[data-vm]'); if (vm) { vistaMappa = vm.dataset.vm; return render() }
   const ft = t.closest('[data-foto]'); if (ft) return apriFoto(ft.dataset.zonaFoto, +ft.dataset.foto);
   const va = t.closest('[data-va]'); if (va) { vistaArr = va.dataset.va; return render() }
