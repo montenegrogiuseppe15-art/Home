@@ -144,6 +144,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .kv span:first-child{color:var(--ink2)}
 .kv b{text-align:right}
 .kv.stimato b{flex:none;white-space:nowrap}
+.stm{font:500 11px Manrope,sans-serif;color:var(--ink2);border:1px solid currentColor;border-radius:9px;padding:1px 7px;margin-right:8px}
 /* barra in basso */
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:light-dark(rgba(255,255,255,.94),rgba(37,48,42,.94));backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:20}
 nav a{flex:1 1 auto;max-width:170px;text-align:center;padding:10px 4px;border-radius:12px;font-size:13px;color:var(--ink2);font-weight:700}
@@ -649,6 +650,7 @@ function pagZona(id) {
   return `${torna}<section class="card"><h2>${esc(z.nome)}${z.num ? `<span class="tenue" style="font:400 13px Manrope,sans-serif">n. ${esc(z.num)} in pianta</span>` : ''}</h2>
      ${ora.length ? galleria(ora) : z.render.length ? '' : '<p class="vuoto">Ancora nessun render per questa zona.</p>'}
      ${prima.length ? `<h3>Altre versioni</h3>${galleria(prima, true)}` : ''}</section>
+   ${(z.misure || []).length ? `<section class="card" style="margin-top:12px" id="misure"><h2>Misure <span class="tenue" style="font:400 13px Manrope,sans-serif">in cm</span></h2>${z.misure.map(g => `<h3>${esc(g.gruppo)}</h3>${g.voci.map(v => `<div class="kv stimato"><span>${esc(v.voce)}</span><b>${v.stima ? '<i class="stm">stima</i>' : ''}${esc(v.misura)}</b></div>`).join('')}`).join('')}<p class="tenue" style="margin:8px 0 0">Da piante, preventivi e ordini. Porte e finestre: larghezza × altezza. Ricontrolla sul posto prima di ordinare, soprattutto le misure segnate come stima.</p></section>` : ''}
    <section class="card" style="margin-top:12px"><h2>Budget arredo <button data-new="arredo" data-stanza="${esc((b.l[0] || {}).n || z.stanze[0])}">+ Nuova voce</button></h2>
      ${b.voci.length ? `<div class="kv"><span>Previsto</span><b>${eur0(b.tot)}</b></div><div class="kv"><span>Pagato</span><b>${eur0(b.pag)}</b></div>${Math.abs(b.tot - PC.somma(b.voci, a => a.importo)) > .5 ? '<p class="tenue" style="margin:0">Il totale comprende la quota di sconto.</p>' : ''}${b.voci.map(rigaArr).join('')}` : '<p class="vuoto">Nessuna spesa prevista per questa zona.</p>'}
      ${b.pro.length ? `<h3>Da valutare</h3>${b.pro.map(propArr).join('')}` : ''}
