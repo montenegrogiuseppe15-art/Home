@@ -125,6 +125,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .seg{display:inline-flex;background:var(--vetro2);border-radius:99px;padding:3px;margin-bottom:12px;flex-wrap:wrap}
 .seg button{border:0;background:none;color:var(--ink2);padding:8px 15px;border-radius:99px;cursor:pointer;font-weight:600;font-size:14px;min-height:40px}
 .seg button.on{background:var(--acceso);color:var(--acceso-ink)}
+.scelte{display:grid;gap:8px}
 .filtri{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .filtri button{border:0;border-radius:99px;padding:8px 15px;min-height:40px;background:var(--vetro2);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}
 .filtri button[aria-pressed=true]{background:var(--acc);color:var(--acceso-ink)}
@@ -338,8 +339,8 @@ function costoVsBudget() {
 
 /* ---------- pagine ---------- */
 const nomeF = id => (S.fasi.find(f => f.id === id) || {}).nome || '';
-const CHI = { '': 'Fondi della casa', Peppe: 'Peppe', Jessica: 'Jessica' };
-const daChi = c => c ? 'da ' + esc(c) : 'dai fondi della casa';
+const CHI = { '': 'Fondi della casa', 'Genitori Je': 'Genitori Je', Peppe: 'Peppe', Jessica: 'Jessica' };
+const daChi = c => c === 'Genitori Je' ? 'dai genitori di Je' : c ? 'da ' + esc(c) : 'dai fondi della casa';
 const faseDi = id => S.fasi.find(f => f.id === id) || {};
 const nfB = f => f.n != null ? `<span class="nf" title="Numero ${f.n}">${f.n}</span>` : '';
 /* una rata con la sua spunta; "sola" = sotto il nome del contratto, che quindi non si ripete */
@@ -357,8 +358,8 @@ function fondi() {
   const F = new Map([[GEN_JE, []]]), metti = (k, x) => { if (!F.has(k)) F.set(k, []); F.get(k).push(x) };
   for (const e of S.entrate) metti(fonteDi(e.da), { tipo: 'entrata', id: e.id, nome: e.note || 'Versamento', data: e.data, importo: Number(e.importo) || 0 });
   for (const c of ['Peppe', 'Jessica']) { const gia = F.get(c) || []; F.delete(c); F.set(c, gia) }
-  for (const x of S.rate) if (x.chi && x.pagato) metti(x.chi, { tipo: 'rata', id: x.id, nome: [nomeF(x.fase), x.voce].filter(Boolean).join(', '), data: x.data, importo: Number(x.importo) || 0 });
-  for (const a of PC.arredo(S)) if (a.chi && a.pagato) metti(a.chi, { tipo: 'arredo', id: a.id, nome: a.voce, data: '', importo: Number(a.pagato) || 0 });
+  for (const x of S.rate) if (x.chi && x.pagato) metti(fonteDi(x.chi), { tipo: 'rata', id: x.id, nome: [nomeF(x.fase), x.voce].filter(Boolean).join(', '), data: x.data, importo: Number(x.importo) || 0 });
+  for (const a of PC.arredo(S)) if (a.chi && a.pagato) metti(fonteDi(a.chi), { tipo: 'arredo', id: a.id, nome: a.voce, data: '', importo: Number(a.pagato) || 0 });
   const L = [...F].map(([nome, l]) => ({ nome, l: l.sort((a, b) => (b.data || '').localeCompare(a.data || '')), tot: PC.somma(l, x => x.importo) }));
   return { L, tot: PC.somma(L, x => x.tot) };
 }
@@ -435,7 +436,7 @@ function pagPagamenti(sub) {
           + (noi && !x.l.length ? `<p class="tenue" style="margin:8px 0 0">Niente finora. Si riempie da sé quando in una rata o nell'arredo scegli "${esc(x.nome)}" come chi ha pagato.</p>` : '')
           + `<div class="mini"><button data-new="entrata" data-da="${esc(x.nome)}">+ Aggiungi</button></div>` }).join('')
       + `${sel ? '' : `<div class="azioni" style="margin-top:20px"><button class="btn" data-new="entrata">+ Fondi da un'altra persona</button></div>`}
-      <p class="tenue" style="margin:10px 0 0">Le spese già segnate come pagate da Peppe o Jessica sono contate: non aggiungerle una seconda volta.</p>`;
+      <p class="tenue" style="margin:10px 0 0">Le spese già segnate come pagate da qualcuno di voi o dai genitori di Je sono contate: non aggiungerle una seconda volta.</p>`;
   }
   return `<section class="card"><h2>Pagamenti ${vistaPag !== 'entrate' ? '<button data-new="rata">+ Nuova rata</button>' : ''}</h2>${seg}${o}</section>`;
 }
@@ -540,6 +541,17 @@ function migra(R) {
   for (const [id, stanza, voce, importo, note] of PROPOSTE)
     if (!R.arredo.some(a => a.id === id)) R.arredo.push({ id, cat: stanza, stanza, voce, fornitore: '', preventivo: 0, importo, pagato: 0, chi: '', note: note || 'Stima indicativa', link: '', stato: 'proposta' });
   R.schema = 2;
+}
+/* una volta sola: "papà" diventa "Genitori Je" in fondi, rate e arredo. Gli importi non si toccano.
+   I testi di prima restano in R.primaGenitoriJe, per poter tornare indietro */
+function daPapa(R) {
+  if (R.primaGenitoriJe) return;
+  const re = /(?<![\p{L}\d])pap(?:à|a['’`]|a)(?![\p{L}\d])/giu, prima = [];
+  for (const [col, campi] of [['entrate', ['da', 'note']], ['rate', ['chi', 'voce', 'descr']], ['arredo', ['chi', 'voce', 'note']]])
+    for (const x of R[col]) for (const k of campi) { if (typeof x[k] !== 'string') continue;
+      const n = x[k].normalize('NFC').replace(re, GEN_JE); if (n === x[k].normalize('NFC')) continue;
+      prima.push({ col, id: x.id, campo: k, testo: x[k] }); x[k] = k === 'da' || k === 'chi' ? fonteDi(n) : n }
+  R.primaGenitoriJe = prima;
 }
 
 /* ---------- mappa della casa ---------- */
@@ -666,9 +678,9 @@ addEventListener('popstate', () => $('foto').open && $('foto').close());
 const GRUPPI = ['Fase Progettuale', 'Fase Autorizzativa', 'Fase di Costruzione', 'Fase Finale'];
 const SCHEMI = {
   fase: { col: 'fasi', nome: 'contratto', campi: [['nome', 'Nome'], ['gruppo', 'Gruppo', 'sel', GRUPPI], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['n', 'Numero (come nell\'Excel)', 'num'], ['stato', 'Stato', 'sel', ['da fare', 'in corso', 'fatta']], ['budget', 'Budget senza IVA (€)', 'num'], ['ivaBudget', 'IVA da aggiungere al budget', 'sel', [0, 0.04, 0.1, 0.22]], ['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date'], ['note', 'Note', 'area']] },
-  rata: { col: 'rate', nome: 'rata', campi: [['fase', 'Contratto', 'fase'], ['voce', 'Descrizione, es. II acconto'], ['sal', 'N° rata (SAL)'], ['importo', 'Importo IVA inclusa (€)', 'num'], ['iva', 'IVA', 'sel', [0, 0.04, 0.1, 0.22]], ['data', 'Data di pagamento (prevista o effettiva)', 'date'], ['doc', 'N° fattura'], ['dataDoc', 'Data fattura', 'date'], ['descr', 'Dettaglio della fattura', 'area'], ['fatturato', 'Fatturata', 'chk'], ['pagato', 'Pagata', 'chk'], ['chi', 'Pagata da', 'sel', ['', 'Peppe', 'Jessica']]] },
+  rata: { col: 'rate', nome: 'rata', campi: [['fase', 'Contratto', 'fase'], ['voce', 'Descrizione, es. II acconto'], ['sal', 'N° rata (SAL)'], ['importo', 'Importo IVA inclusa (€)', 'num'], ['iva', 'IVA', 'sel', [0, 0.04, 0.1, 0.22]], ['data', 'Data di pagamento (prevista o effettiva)', 'date'], ['doc', 'N° fattura'], ['dataDoc', 'Data fattura', 'date'], ['descr', 'Dettaglio della fattura', 'area'], ['fatturato', 'Fatturata', 'chk'], ['pagato', 'Pagata', 'chk'], ['chi', 'Pagata da', 'sel', ['', 'Genitori Je', 'Peppe', 'Jessica']]] },
   entrata: { col: 'entrate', nome: 'entrata', campi: [['da', 'Da chi', 'txt', 'dl-da'], ['importo', 'Importo (€)', 'num'], ['data', 'Data', 'date'], ['note', 'Note', 'area']] },
-  arredo: { col: 'arredo', nome: 'voce di arredo', campi: [['voce', 'Voce'], ['stato', 'A che punto è', 'sel', ['definito', 'stimato', 'proposta']], ['stanza', 'Stanza', 'txt', 'dl-stanza'], ['cat', 'Categoria', 'txt', 'dl-cat'], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['preventivo', 'Preventivo (€)', 'num'], ['importo', 'Importo (finale se definito, altrimenti stima) (€)', 'num'], ['pagato', 'Già pagato (€)', 'num'], ['chi', 'Pagato da', 'sel', ['', 'Peppe', 'Jessica']], ['note', 'Note', 'area'], ['link', 'Link al prodotto', 'url']] }
+  arredo: { col: 'arredo', nome: 'voce di arredo', campi: [['voce', 'Voce'], ['stato', 'A che punto è', 'sel', ['definito', 'stimato', 'proposta']], ['stanza', 'Stanza', 'txt', 'dl-stanza'], ['cat', 'Categoria', 'txt', 'dl-cat'], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['preventivo', 'Preventivo (€)', 'num'], ['importo', 'Importo (finale se definito, altrimenti stima) (€)', 'num'], ['pagato', 'Già pagato (€)', 'num'], ['chi', 'Pagato da', 'sel', ['', 'Genitori Je', 'Peppe', 'Jessica']], ['note', 'Note', 'area'], ['link', 'Link al prodotto', 'url']] }
 };
 const PREF = { fase: 'f', rata: 'r', entrata: 'e', arredo: 'a' };
 function apriEditor(tipo, id, def) {
@@ -686,7 +698,7 @@ function apriEditor(tipo, id, def) {
     else if (t === 'area') inp = `<textarea class="campo" ${a}>${esc(v)}</textarea>`;
     else inp = `<input class="campo" ${a} type="${t === 'num' ? 'number' : t === 'date' ? 'date' : t === 'url' ? 'url' : 'text'}" ${t === 'num' ? 'step="0.01" inputmode="decimal"' : ''} ${x && t === 'txt' ? `list="${x}"` : ''} value="${esc(v)}">`;
     return `<label class="f" for="e_${k}">${l}</label>${inp}` };
-  const ed = $('ed');
+  const ed = $('ed'), primaPag = Number(o.pagato) || 0;
   ed.innerHTML = `<form method="dialog"><h2>${id ? 'Modifica' : /o$/.test(sc.nome) ? 'Nuovo' : 'Nuova'} ${sc.nome}</h2>${sc.campi.map(campo).join('')}
     <div class="azioni"><button class="btn" value="ok">Salva</button><button class="btn sec" value="no" formnovalidate>Annulla</button>${id ? '<button class="btn del" value="del" formnovalidate>Elimina</button>' : ''}</div></form>`;
   ed.onclose = () => {
@@ -697,7 +709,19 @@ function apriEditor(tipo, id, def) {
     for (const [k, , t] of sc.campi) { const el = f.elements[k]; n[k] = t === 'chk' ? el.checked : t === 'num' ? Number(String(el.value).replace(',', '.')) || 0 : t === 'sel' && (k === 'iva' || k === 'ivaBudget') ? Number(el.value) : el.value.trim() }
     if (tipo === 'fase' && !n.nome) return;
     const col = sc.col; mod(R => { const c = R[col], i = c.findIndex(x => x.id === n.id); if (i < 0) c.push(n); else c[i] = Object.assign(c[i], n) });
+    if ((tipo === 'rata' || tipo === 'arredo') && !n.chi && n.stato !== 'proposta' && Number(n.pagato) > primaPag) setTimeout(() => chiHaPagato(col, n.id), 0);
   };
+  ed.showModal();
+}
+/* quando una spesa diventa pagata si chiede con quali soldi: da qui si aggiornano fondi e totali. Chiudendo resta "Fondi della casa" */
+function chiHaPagato(col, id) {
+  const x = S[col].find(y => y.id === id), ed = $('ed'); if (!x) return;
+  const nome = col === 'rate' ? [nomeF(x.fase), x.voce].filter(Boolean).join(', ') : x.voce;
+  ed.innerHTML = `<form method="dialog"><h2>Chi ha pagato?</h2><p class="tenue" style="margin:0 0 14px">${esc(nome)} · ${eur(col === 'rate' ? x.importo : x.pagato)}</p>
+    <div class="scelte">${Object.entries(CHI).map(([k, l]) => `<button class="btn sec" value="chi:${esc(k)}">${esc(l)}</button>`).join('')}</div>
+    <p class="tenue" style="margin:14px 0 0">"Fondi della casa" sono i soldi già versati nei fondi ricevuti. Puoi cambiare dopo, aprendo la voce.</p></form>`;
+  ed.onclose = () => { const rv = ed.returnValue; ed.returnValue = ''; if (!rv.startsWith('chi:')) return;
+    const c = rv.slice(4); if (c !== (x.chi || '')) mod(R => { const y = R[col].find(z => z.id === id); if (y) y.chi = c }) };
   ed.showModal();
 }
 /* conferma senza finestre del browser: secondo tocco su Elimina entro 4 secondi */
@@ -744,7 +768,7 @@ $('app').addEventListener('click', e => {
 $('app').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.zona) { if (d.open) aperte.add(d.dataset.zona); else aperte.delete(d.dataset.zona) } }, true);
 $('app').addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.paga) { const id = t.dataset.paga, v = t.checked; mod(R => { const r = R.rate.find(x => x.id === id); if (r) { r.pagato = v; if (v) r.fatturato = true } }) }
+  if (t.dataset.paga) { const id = t.dataset.paga, v = t.checked; mod(R => { const r = R.rate.find(x => x.id === id); if (r) { r.pagato = v; if (v) r.fatturato = true } }); if (v && !(S.rate.find(x => x.id === id) || {}).chi) chiHaPagato('rate', id) }
 });
 
 /* ---------- ingresso ---------- */
@@ -761,7 +785,7 @@ async function passwordCasa() {
   return new Promise(res => { const ask = err => chiedi('Progetto Casita', 'Inserisci la password della casa: è la stessa per Peppe e Jessica.', 'Password della casa', err, async p => {
     try { const { w } = await DATI.leggi('casa.json', '../'); await decifraJ(w, p); lsSet('pw_casa', p); res(p) } catch (e) { ask('Password errata.') } }); ask() });
 }
-function apri() { gate.hidden = true; render(); caricaMappa(); if ((S.schema || 1) < 2) mod(migra) }
+function apri() { gate.hidden = true; render(); caricaMappa(); if ((S.schema || 1) < 2) mod(migra); if (!S.primaGenitoriJe) mod(daPapa) }
 async function avvia() {
   let r;
   try { r = await leggi() } catch (e) {
