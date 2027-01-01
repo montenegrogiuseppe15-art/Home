@@ -63,7 +63,35 @@ window.DATI = (() => {
   /* toglie dal telefono le immagini che non si usano più */
   async function pulisciImmagini(usate) { const c = await copie(); if (!c) return; const ok = new Set(usate.map(chiaveImg));
     for (const k of await c.keys()) if (!ok.has(k.url)) await c.delete(k) }
-  return { leggi, scrivi, immagine, pulisciImmagini, PRIV, pub, tok };
+  /* allegati della Salute: ogni file è cifrato sul telefono con una chiave casuale sua (AES-256-GCM) prima di partire.
+     Nel repository privato resta solo un codice, senza nome; la chiave sta in casa.json, che è cifrato con la password della casa. */
+  const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s) };
+  const deb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function caricaAllegato(dati) {
+    const k = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt']), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, dati));
+    const u = new Uint8Array(12 + ct.length); u.set(iv); u.set(ct, 12);
+    const p = 'salute/' + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const body = JSON.stringify({ message: 'La Casita: allegato', content: b64(u), branch: 'main' });
+    for (let t = 0; ; t++) { const r = await api(PRIV, '/contents/' + p, { method: 'PUT', body });
+      if (r.ok) return { p, k: b64(k) };
+      if (r.status === 409 && t < 3) { await new Promise(f => setTimeout(f, 700 * (t + 1))); continue } /* un altro salvataggio in corso */
+      throw errore([401, 403, 404].includes(r.status) ? 'token' : 'errore ' + r.status) }
+  }
+  async function leggiAllegato(p, k) {
+    if (!tok()) throw errore('serve-token');
+    const r = await api(PRIV, '/contents/' + p + '?ref=main', { headers: { Authorization: 'Bearer ' + tok(), Accept: 'application/vnd.github.raw+json' } });
+    if (!r.ok) throw errore(r.status === 401 || r.status === 403 ? 'token' : 'rete');
+    const u = new Uint8Array(await r.arrayBuffer()), key = await crypto.subtle.importKey('raw', deb64(k), 'AES-GCM', false, ['decrypt']);
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, key, u.subarray(12));
+  }
+  async function eliminaAllegato(p) {
+    const cart = await api(PRIV, '/contents/salute?ref=main'); if (!cart.ok) throw errore('rete');
+    const f = (await cart.json()).find(x => x.path === p); if (!f) return;
+    const r = await api(PRIV, '/contents/' + p, { method: 'DELETE', body: JSON.stringify({ message: 'La Casita: allegato tolto', sha: f.sha, branch: 'main' }) });
+    if (!r.ok) throw errore('errore ' + r.status);
+  }
+  return { leggi, scrivi, immagine, pulisciImmagini, caricaAllegato, leggiAllegato, eliminaAllegato, PRIV, pub, tok };
 })();
 
 /* Cifratura comune: AES-256-GCM, chiave da PBKDF2-SHA256. Le copie nuove usano 600.000 iterazioni ("it"). */

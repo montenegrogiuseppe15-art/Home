@@ -229,6 +229,15 @@ select.fld{appearance:auto}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--c2)}
 .ro .add,.ro .del,.ro .sw-wrap{display:none}
 .ro-note{font-size:13px;color:var(--mute);background:var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px}
+/* salute */
+.sal-v{text-align:right;flex:none;max-width:52%}.sal-v b{font-variant-numeric:tabular-nums}.sal-v i{font-style:normal;font-weight:500;font-size:13px;color:var(--mute)}
+.sal-e{font-size:13px;font-weight:700;white-space:nowrap}.sal-e.ok{color:var(--gain)}.sal-e.no{color:var(--acc)}
+.sal-b{width:100%;border-top:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer}
+.add .sal-c .fld{flex:none}.sal-c{display:flex;flex-direction:column;gap:4px;flex:1 1 140px}.sal-d{flex:1 1 100%;display:flex;gap:10px;align-items:center;min-height:44px}.sal-d input{width:20px;height:20px;accent-color:var(--acc)}
+.sal-f{margin-top:12px;position:relative}.sal-f input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.sal-f:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.sal-g{display:block;width:100%;height:auto;margin:10px 0 4px}.sal-g text{fill:var(--ink2);font:12px var(--f)}.sal-g .sal-u{fill:var(--ink);font-weight:700;font-size:14px}.sal-p:hover circle+circle{r:7px}
+.sal-vis{position:fixed;inset:0;z-index:12;background:var(--pieno);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.sal-vt{display:flex;align-items:center;gap:8px;padding:10px 14px}.sal-vt b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sal-vis iframe{flex:1;border:0;background:#fff}.sal-vi{flex:1;overflow:auto}.sal-vi img{display:block;width:100%;max-width:1100px;margin:0 auto}
 /* portafoglio */
 .hero{font:600 clamp(34px,9vw,44px) var(--f);line-height:1.05;margin:2px 0 4px;white-space:nowrap}
 .up{color:var(--gain)}.dn{color:var(--loss)}
@@ -305,6 +314,7 @@ select.fld{appearance:auto}
 
 <script src="dati.js"></script>
 <script src="villa.js"></script>
+<script src="salute.js"></script>
 <script src="progetto-casa/calcoli.js"></script>
 <script>
 {
@@ -594,16 +604,17 @@ async function save(){
   if(saving){timer=setTimeout(save,1000);return}
   const a=document.activeElement;
   if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=='checkbox'&&a.id!=='pname'){timer=setTimeout(save,1500);return}
-  saving=true;stato('Salvataggio…');
+  saving=true;stato('Salvataggio…');const mie=[...dirty];dirty.clear();const metti=(R,L)=>{for(const k of L){if(k==='shared')R.shared=S.shared;else R.people[k]=S.people[k]}};
   try{
     for(let t=0;t<3;t++){
       const {w,sha}=await leggiCasa();
       const remote=w?norm(await decifraJ(w,PWC)):norm(null);
-      for(const k of dirty){if(k==='shared')remote.shared=S.shared;else remote.people[k]=S.people[k]}
-      try{await scriviCasa(await cifraJ(remote,PWC),sha);S=remote;dirty.clear();lsSet('casa_cache',JSON.stringify(S));draw();stato('Salvato');break}
+      metti(remote,mie);
+      try{await scriviCasa(await cifraJ(remote,PWC),sha);metti(remote,dirty);S=remote; /* quello che è cambiato durante il salvataggio resta in attesa */
+        lsSet('casa_cache',JSON.stringify(S));draw();stato(dirty.size?'Modifiche in attesa…':'Salvato');break}
       catch(e){if(!e.conflitto||t===2)throw e}
     }
-  }catch(e){stato(e.message==='token'?'Non salvato: il token non è valido':'Non salvato, riprovo tra poco');timer=setTimeout(save,15000)}
+  }catch(e){mie.forEach(k=>dirty.add(k));stato(e.message==='token'?'Non salvato: il token non è valido':'Non salvato, riprovo tra poco');timer=setTimeout(save,15000)}
   saving=false;
 }
 async function refresh(){
@@ -723,7 +734,7 @@ function draw(){scene();doors();avvisoPw();if(cur)panel()}
 
 /* ---------- pannello ---------- */
 /* Nascosti per ora su richiesta di Peppe (1 gen 2027): note e promemoria, piani insieme. I dati restano salvati; per riaverli basta rimettere qui le voci ['note','Note e promemoria'] e ['piani','Piani insieme']. */
-const PTABS=[['profilo','Profilo'],['sport','Sport'],['portafoglio','Portafoglio']];
+const PTABS=[['profilo','Profilo'],['salute','Salute'],['sport','Sport'],['portafoglio','Portafoglio']];
 const CTABS=[['spesa','Spesa e ricette'],['manut','Casa e manutenzione'],['pulizie','Pulizie'],['ricordi','Ricordi'],['date','Date importanti']];
 function tabsFor(w){if(w==='casa')return CTABS;if(isCar(w))return CTABS_AUTO2;return PTABS.filter(([k])=>k==='portafoglio'?(w==='io'&&ME==='io'):true)}
 let cur=null,tab=null;
@@ -1438,6 +1449,13 @@ function sportTab(o){const L=sList(o);if(!L.includes(gSel.s)){gSel.s=L[0]||'Cors
   if(['Corsa','Nuoto','Palestra'].every(x=>L.includes(x)))h+=`<details class="scons" data-k="sett"><summary>📅 Come organizzare la settimana</summary><div class="scbody">${sUl(['Lunedì · Palestra','Mercoledì · Nuoto','Venerdì · Palestra','Domenica · Corsa lunga','Gli altri giorni riposo o una camminata'])}${sUl(['Niente gambe pesanti in palestra il giorno prima della corsa lunga','Il nuoto va bene anche il giorno dopo la corsa: scioglie le gambe','Almeno un giorno di riposo completo a settimana','Dormi bene e bevi acqua: anche il recupero è allenamento'])}</div></details>`;
   return h}
 
+/* ---------- salute (salute.js) ---------- */
+const SAL=SALUTE({esc,fmtD,today,uid,addP,giorni,ogniTxt,
+  ridisegna:su=>{if(cur&&tab==='salute'){panel();if(su)$('pbody').scrollTop=0}},
+  salva:(k,f)=>{f(S.people[k]);schedule(k)}});
+/* risposta di un tocco o di un modulo: save = salva, ui = ridisegna */
+const salRis=r=>{if(r==='save')commit();else if(r==='ui')panel();return !!r};
+
 function body(){
   const o=obj(),n=cur==='casa'?'':esc(o.name);
   if(isCar(cur))return carBody(o);
@@ -1446,6 +1464,7 @@ function body(){
       <h3>A cosa sto pensando</h3><input class="fld" data-f="status" value="${esc(o.status)}" placeholder="Una frase per oggi…" maxlength="120">
       <h3>Tutto su ${n}</h3>${kv(o.profile,'profile','Scrivi qui…')}`;
     case 'portafoglio':return pf();
+    case 'salute':return SAL.vedi(o,canEdit(),cur);
     case 'sport':return sportTab(o);
     case 'piani':return `<h3>Piani insieme</h3>${check(o.plans,'plans','Viaggi, cene, progetti…','Nessun piano ancora. Cosa volete fare insieme?','fatti')}`;
     case 'ricordi':return `<h3>Ricordi</h3>${diary(o.memories,'memories','Un momento da non dimenticare…','Qui finiranno i vostri ricordi più belli.')}`;
@@ -1469,7 +1488,10 @@ function panel(){
   {const n=$('tabs'),a=n.querySelector('[aria-selected=true]');if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2}
   const b=$('pbody'),sc=b.scrollTop;
   b.classList.toggle('ro',!ed);
+  /* Salute: un modulo aperto sopravvive ai ridisegni in secondo piano (ritorno da un'altra app, salvataggio), con quello che c'è scritto e i file scelti */
+  const mod=f=>f&&f.dataset.kind+'|'+(f.dataset.id||''),vecchi=tab==='salute'?[...b.querySelectorAll('form[data-kind^=sal]')].filter(f=>!f.dataset.fatto):[];
   b.innerHTML=(ed||tab==='portafoglio'?'':`<p class="ro-note">Stai guardando lo spazio di ${esc(o.name)}: solo ${esc(o.name)} può modificarlo.</p>`)+body();
+  for(const f of vecchi){const n=[...b.querySelectorAll('form[data-kind^=sal]')].find(x=>mod(x)===mod(f));if(n)n.replaceWith(f)}
   if(!ed)b.querySelectorAll('input,textarea,button[data-act]').forEach(x=>x.disabled=true);
   b.scrollTop=sc;
 }
@@ -1483,6 +1505,13 @@ function route(){
   /* link "Aggiungi a La Casita" generato da Claude: #ricetta=<json in base64url> */
   if(location.hash.startsWith('#ricetta=')){lsSet('rec_pend',location.hash.slice(1));history.replaceState(null,'','#casa-spesa')}
   if(location.hash.startsWith('#auto=')){lsSet('auto_pend',location.hash.slice(6));history.replaceState(null,'',location.pathname)}
+  /* link dei referti letti da Claude: #salute=<json in base64url>, solo nello spazio di chi sta usando il telefono */
+  if(location.hash.startsWith('#salute=')){lsSet('sal_pend',location.hash.slice(8));history.replaceState(null,'',location.pathname)}
+  const sp=lsGet('sal_pend');
+  if(sp&&PWC&&ME&&$('gate').hidden){lsSet('sal_pend',null);let o=null;try{o=decB64J(sp)}catch(e){}
+    if(!o||!['io','jessica'].includes(o.chi))stato('Non sono riuscito a leggere il link dei referti');
+    else if(o.chi!==ME)stato(`Questi referti sono di ${S.people[o.chi].name}: il link va aperto dal suo telefono`);
+    else{open(ME,'salute');if(SAL.importa(S.people[ME],o))commit();return}}
   const ap=lsGet('auto_pend');
   if(ap&&PWC&&$('gate').hidden){lsSet('auto_pend',null);let o=null;try{o=decB64J(ap)}catch(e){}const m=applyAuto(o);
     if(m){carMsg=m;schedule('shared');scene();doors();open(o.car,'int');return}}
@@ -1508,6 +1537,8 @@ $('pname').onchange=e=>{if(cur&&cur!=='casa'&&canEdit()){obj().name=e.target.val
 const pb=$('pbody');
 pb.addEventListener('click',e=>{
   if(e.target.closest('[data-act=pfretry]')){PFERR='carico';panel();loadPF();return}
+  if(tab==='salute'&&S.people[cur]){const n=e.target.closest('[data-sal]');if(n){SAL.naviga(n,obj());return}
+    const b=e.target.closest('[data-act]');if(b&&canEdit())salRis(SAL.agisci(b.dataset.act,b,obj()));return}
   {const rb=e.target.closest('[data-act]');if(rb&&isCar(cur)){const res=carAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}if(rb&&cur==='casa'){const res=shopAct(rb.dataset.act,rb)||recAct(rb.dataset.act,rb)||mntAct(rb.dataset.act,rb)||pulAct(rb.dataset.act,rb);if(res){res==='save'?commit():panel();return}}}
   {const g=e.target.closest('[data-act=sptog]');if(g){if(!canEdit())return;const o=obj(),v=g.dataset.v;let l=sList(o).slice();l=l.includes(v)?l.filter(x=>x!==v):[...l,v];if(!l.length)return;o.sportList=l;gOut=null;commit();return}}
   {const g=e.target.closest('[data-act=gsel],[data-act=ggen]');if(g&&(cur==='io'||cur==='jessica')){if(g.dataset.act==='gsel'){const k=g.dataset.k;gSel[k]=k==='t'?+g.dataset.v:g.dataset.v;if(k==='s')gSel.f='';lsSet('sport_gen',JSON.stringify(gSel));gOut=null}else gOut=genSess(obj());panel();return}}
@@ -1526,7 +1557,8 @@ pb.addEventListener('click',e=>{
 pb.addEventListener('input',e=>{const af=e.target.closest&&e.target.closest('form[data-kind=appadd]');if(af&&e.target.name==='t'&&!af.dataset.tipoScelto){const g=guessTipo(e.target.value);af.tipo.value=g}if(af&&e.target.name==='tipo')af.dataset.tipoScelto=1;if(e.target.id==='shq'){shQ=e.target.value;const pos=e.target.selectionStart;panel();const n=$('shq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
 pb.addEventListener('keydown',e=>{if(e.target.id==='shq'&&e.key==='Enter'){e.preventDefault();const f=pb.querySelector('.bgrid .btile[data-act=shadd]');if(f)f.click()}});
 pb.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('bcat')&&e.target.open){shOpen=e.target.dataset.c;lsSet('casa_shopen',shOpen)}},true);
-pb.addEventListener('change',e=>{if(e.target.name==='tipo'&&e.target.closest('form[data-kind=appadd]'))e.target.closest('form').dataset.tipoScelto=1;
+pb.addEventListener('change',e=>{if(e.target.matches('[data-salfile]')){if(canEdit())SAL.allega(obj(),[...e.target.files]);return}if(tab==='salute')return;
+  if(e.target.name==='tipo'&&e.target.closest('form[data-kind=appadd]'))e.target.closest('form').dataset.tipoScelto=1;
   if(isCar(cur)&&e.target.dataset.gs){const [t,k]=e.target.dataset.gs.split('.');gSet(obj(),t)[k]=e.target.value;commit();return}
   if(isCar(cur)&&e.target.dataset.cf){setCarField(e.target.dataset.cf,e.target.value);commit(e.target.tagName==='SELECT'||e.target.type==='date');return}
   if(cur==='casa'&&e.target.dataset.mf&&appOpen){const a=appById(appOpen);if(a){const k=e.target.dataset.mf,old=a[k];a[k]=e.target.value;
@@ -1545,6 +1577,8 @@ pb.addEventListener('change',e=>{if(e.target.name==='tipo'&&e.target.closest('fo
 pb.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='prof')gOpen=e.target.open;if(k==='sps')gSpOpen=e.target.open},true);
 pb.addEventListener('submit',async e=>{
   e.preventDefault();
+  if(tab==='salute'&&S.people[cur]){if(!canEdit())return;const r=SAL.invia(e.target,obj());
+    if(r==='msg')panel();else{e.target.dataset.fatto=1;salRis(r)}return}
   if(e.target.dataset.kind==='shedit'){const x=(S.shared.shopping||[]).find(y=>y.id===e.target.dataset.id);if(x){x.q=e.target.q.value.trim();x.c=e.target.c.value}shEdit='__';commit();return}
   if(isCar(cur)){if(carSubmit(e.target))commit();return}
   if(['puladd','puledit'].includes(e.target.dataset.kind)){if(pulSubmit(e.target))commit();return}
