@@ -35,8 +35,8 @@ h3{font-size:12px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;l
 .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:flex;gap:2px;margin:10px 0 6px}
 .meter i{display:block;height:100%;background:var(--wood);border-radius:6px}
 .meter.sm{height:8px;margin:6px 0 2px}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-@media(max-width:820px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+@media(max-width:820px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile:last-child:nth-child(odd){grid-column:1/-1}}
 .tile{background:var(--vetro);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:2px}
 .tile small{color:var(--ink2);font-size:12px}
 .tile b{font:600 20px var(--f);white-space:nowrap}
@@ -96,12 +96,6 @@ h3{font-size:12px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;l
 .mese{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .mese:first-child{margin-top:0}
 .mese b{font-family:var(--f);font-size:16px;text-transform:capitalize}
-/* fasi */
-.fase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
-.fase:first-child{border-top:0}
-.fase .n{font:600 16px var(--f)}
-.fase .r{text-align:right;white-space:nowrap}
-.fase .full{grid-column:1/-1}
 /* barre costo vs budget */
 .brow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 6.2em;gap:10px;align-items:center;padding:5px 0;font-size:13px;cursor:pointer}
 .brow>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -228,7 +222,6 @@ label.ck input{width:22px;height:22px;accent-color:var(--wood)}
 <nav id="nav" class="barra fitta" aria-label="Sezioni del progetto">
   <a href="#/" data-n="mappa"><i data-ico="mappa"></i>Mappa</a>
   <a href="#/budget" data-n="home"><i data-ico="euro"></i>Budget</a>
-  <a href="#/fasi" data-n="fasi"><i data-ico="fasi"></i>Fasi</a>
   <a href="#/pagamenti" data-n="pag"><i data-ico="pagamenti"></i>Pagamenti</a>
   <a href="#/documenti" data-n="doc"><i data-ico="documenti"></i>Documenti</a>
   <a href="#/arredo" data-n="arr"><i data-ico="arredo"></i>Arredo</a>
@@ -348,7 +341,7 @@ const nomeF = id => (S.fasi.find(f => f.id === id) || {}).nome || '';
 const CHI = { '': 'Fondi della casa', Peppe: 'Peppe', Jessica: 'Jessica' };
 const daChi = c => c ? 'da ' + esc(c) : 'dai fondi della casa';
 const faseDi = id => S.fasi.find(f => f.id === id) || {};
-const nfB = f => f.n != null ? `<span class="nf" title="Fase ${f.n}">${f.n}</span>` : '';
+const nfB = f => f.n != null ? `<span class="nf" title="Numero ${f.n}">${f.n}</span>` : '';
 const rataRow = r => { const f = faseDi(r.fase);
   return `<div class="row${r.pagato ? ' pag' : ''}"><input type="checkbox" data-paga="${r.id}" ${r.pagato ? 'checked' : ''} aria-label="Pagata">
     <span class="t" data-ed="rata" data-id="${r.id}"><b>${nfB(f)}${esc(f.nome || '')}</b><small>${esc(r.voce || 'rata ' + r.sal)} · ${r.pagato ? `<span class="pagchi">Pagata ${daChi(r.chi)}</span> · ` : ''}${r.data ? (r.pagato ? '' : 'Prevista ') + fmtD(r.data) : (r.pagato ? '' : 'Data da definire')}${r.doc ? ' · fattura n. ' + esc(r.doc) : r.fatturato ? ' · fatturata' : ''}</small></span>
@@ -372,33 +365,21 @@ function home() {
    <div class="c12 tiles">
      <a class="tile" href="#/pagamenti"><small>Prossimo pagamento</small><b>${pr ? fmtD(pr.data) : '—'}</b><span>${pr ? esc(T.nomeFase(pr.fase)) + ' · ' + eur0(pr.importo) : 'nessuno in calendario'}</span></a>
      <a class="tile" href="#/pagamenti"><small>Nei prossimi 90 giorni</small><b>${eur0(n90)}</b><span>${T.prossime.filter(r => dnum(r.data) - Date.now() < 90 * 864e5).length} rate</span></a>
-     <a class="tile" href="#/fasi"><small>Fasi</small><b>${T.fatte} di ${S.fasi.length} fatte</b><span>${T.inCorso} in corso</span></a>
      <a class="tile" href="#/documenti"><small>Documenti</small><b>${T.docOk} di ${S.documenti.length}</b><span>${ko.length ? ko.length + ' ancora da avere' : 'tutti a posto'}</span></a>
    </div>
    ${T.passate.length ? `<div class="c12 msg warn"><b>${T.passate.length} rate hanno la data prevista già passata</b> (${eur0(PC.somma(T.passate, r => r.importo))}): segnale pagate oppure aggiorna la data. <a href="#/pagamenti" style="text-decoration:underline">Vedi</a></div>` : ''}
    <section class="card c12"><h2>Prossime rate <a href="#/pagamenti">Tutte</a></h2>${T.prossime.slice(0, 5).map(rataRow).join('') || '<p class="vuoto">Nessuna rata in calendario.</p>'}</section>
-   <section class="card c7"><h2>Costo per fase e budget</h2>${costoVsBudget()}</section>
+   <section class="card c7"><h2>Costi e budget <button data-new="fase">+ Nuovo contratto</button></h2>${costoVsBudget()}</section>
    <section class="card c5"><h2>Documenti mancanti <a href="#/documenti">Tutti</a></h2>${ko.length ? ko.map(docRow).join('') : '<p class="vuoto">Tutti i documenti sono a posto.</p>'}</section>
   </div>`;
 }
 
-function pagFasi() {
-  const gr = [...new Set(GRUPPI.concat(S.fasi.map(f => f.gruppo)))].filter(g => S.fasi.some(f => f.gruppo === g));
-  const riga = f => { const c = PC.fase(S, f), p = c.tot ? c.pag / c.tot * 100 : 0;
-    return `<div class="fase" data-go="#/f/${f.id}"><span><span class="n">${nfB(f)}${esc(f.nome)}</span> ${chipStato(f.stato)}<br><small class="tenue">${esc(f.fornitore || '')}${f.inizio ? (f.fornitore ? ' · ' : '') + fmtD(f.inizio) + (f.fine ? ' → ' + fmtD(f.fine) : '') : ''}</small></span>
-      <span class="r"><b>${eur0(c.tot)}</b><br><small class="tenue">pagato ${nf(p, 0)}%</small></span>
-      <div class="full meter sm"><i style="width:${p.toFixed(1)}%"></i></div></div>` };
-  return `<section class="card"><h2>Fasi <button data-new="fase">+ Nuova fase</button></h2>
-   ${gr.map(g => { const l = S.fasi.filter(f => f.gruppo === g).sort((x, y) => (x.n ?? 99) - (y.n ?? 99));
-     return `<div class="gruppo"><b>${esc(g)}</b><span class="tenue">${eur0(PC.somma(l, f => PC.fase(S, f).tot))}</span></div>${l.map(riga).join('')}` }).join('')}</section>`;
-}
-
+/* un contratto con le sue rate: si apre dal Budget */
 function pagFase(id) {
-  const f = S.fasi.find(x => x.id === id); if (!f) { location.hash = '#/fasi'; return '' }
+  const f = S.fasi.find(x => x.id === id); if (!f) { location.hash = '#/budget'; return '' }
   const c = PC.fase(S, f), bi = PC.budgetIva(f), d = c.tot - bi;
-  const testa = `<a class="indietro" href="#/fasi">← Fasi</a>
+  const testa = `<a class="indietro" href="#/budget">← Budget</a>
    <section class="card"><h2><span>${nfB(f)}${esc(f.nome)} ${chipStato(f.stato)}</span><button data-ed="fase" data-id="${f.id}">Modifica</button></h2>
-   <div class="kv"><span>Fase</span><b>${f.n != null ? f.n + ' · ' : ''}${esc(f.gruppo || '')}</b></div>
    <div class="kv"><span>Fornitore</span><b>${esc(f.fornitore || '—')}</b></div>
    <div class="kv"><span>Periodo</span><b>${f.inizio ? fmtD(f.inizio) + ' → ' + (fmtD(f.fine) || '…') : 'da definire'}</b></div>
    <div class="kv"><span>Costo previsto</span><b>${eur(c.tot)}</b></div>
@@ -671,8 +652,8 @@ addEventListener('popstate', () => $('foto').open && $('foto').close());
 /* ---------- editor ---------- */
 const GRUPPI = ['Fase Progettuale', 'Fase Autorizzativa', 'Fase di Costruzione', 'Fase Finale'];
 const SCHEMI = {
-  fase: { col: 'fasi', nome: 'fase', campi: [['nome', 'Nome'], ['gruppo', 'Gruppo', 'sel', GRUPPI], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['n', 'Numero fase (come nell\'Excel)', 'num'], ['stato', 'Stato', 'sel', ['da fare', 'in corso', 'fatta']], ['budget', 'Budget senza IVA (€)', 'num'], ['ivaBudget', 'IVA da aggiungere al budget', 'sel', [0, 0.04, 0.1, 0.22]], ['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date'], ['note', 'Note', 'area']] },
-  rata: { col: 'rate', nome: 'rata', campi: [['fase', 'Fase', 'fase'], ['voce', 'Descrizione, es. II acconto'], ['sal', 'N° rata (SAL)'], ['importo', 'Importo IVA inclusa (€)', 'num'], ['iva', 'IVA', 'sel', [0, 0.04, 0.1, 0.22]], ['data', 'Data di pagamento (prevista o effettiva)', 'date'], ['doc', 'N° fattura'], ['dataDoc', 'Data fattura', 'date'], ['descr', 'Dettaglio della fattura', 'area'], ['fatturato', 'Fatturata', 'chk'], ['pagato', 'Pagata', 'chk'], ['chi', 'Pagata da', 'sel', ['', 'Peppe', 'Jessica']]] },
+  fase: { col: 'fasi', nome: 'contratto', campi: [['nome', 'Nome'], ['gruppo', 'Gruppo', 'sel', GRUPPI], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['n', 'Numero (come nell\'Excel)', 'num'], ['stato', 'Stato', 'sel', ['da fare', 'in corso', 'fatta']], ['budget', 'Budget senza IVA (€)', 'num'], ['ivaBudget', 'IVA da aggiungere al budget', 'sel', [0, 0.04, 0.1, 0.22]], ['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date'], ['note', 'Note', 'area']] },
+  rata: { col: 'rate', nome: 'rata', campi: [['fase', 'Contratto', 'fase'], ['voce', 'Descrizione, es. II acconto'], ['sal', 'N° rata (SAL)'], ['importo', 'Importo IVA inclusa (€)', 'num'], ['iva', 'IVA', 'sel', [0, 0.04, 0.1, 0.22]], ['data', 'Data di pagamento (prevista o effettiva)', 'date'], ['doc', 'N° fattura'], ['dataDoc', 'Data fattura', 'date'], ['descr', 'Dettaglio della fattura', 'area'], ['fatturato', 'Fatturata', 'chk'], ['pagato', 'Pagata', 'chk'], ['chi', 'Pagata da', 'sel', ['', 'Peppe', 'Jessica']]] },
   entrata: { col: 'entrate', nome: 'entrata', campi: [['da', 'Da chi'], ['importo', 'Importo (€)', 'num'], ['data', 'Data', 'date'], ['note', 'Note', 'area']] },
   doc: { col: 'documenti', nome: 'documento', campi: [['nome', 'Documento'], ['fase', 'Fase', 'sel', GRUPPI], ['descr', 'Descrizione', 'area'], ['owner', 'Chi se ne occupa'], ['file', 'File'], ['dove', 'Dove si trova'], ['ok', 'Disponibile / fatto', 'chk']] },
   arredo: { col: 'arredo', nome: 'voce di arredo', campi: [['voce', 'Voce'], ['stato', 'A che punto è', 'sel', ['definito', 'stimato', 'proposta']], ['stanza', 'Stanza', 'txt', 'dl-stanza'], ['cat', 'Categoria', 'txt', 'dl-cat'], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['preventivo', 'Preventivo (€)', 'num'], ['importo', 'Importo (finale se definito, altrimenti stima) (€)', 'num'], ['pagato', 'Già pagato (€)', 'num'], ['chi', 'Pagato da', 'sel', ['', 'Peppe', 'Jessica']], ['note', 'Note', 'area'], ['link', 'Link al prodotto', 'url']] }
@@ -693,11 +674,11 @@ function apriEditor(tipo, id, def) {
     else inp = `<input class="campo" ${a} type="${t === 'num' ? 'number' : t === 'date' ? 'date' : t === 'url' ? 'url' : 'text'}" ${t === 'num' ? 'step="0.01" inputmode="decimal"' : ''} ${x && t === 'txt' ? `list="${x}"` : ''} value="${esc(v)}">`;
     return `<label class="f" for="e_${k}">${l}</label>${inp}` };
   const ed = $('ed');
-  ed.innerHTML = `<form method="dialog"><h2>${id ? 'Modifica' : 'Nuova'} ${sc.nome}</h2>${sc.campi.map(campo).join('')}
+  ed.innerHTML = `<form method="dialog"><h2>${id ? 'Modifica' : /o$/.test(sc.nome) ? 'Nuovo' : 'Nuova'} ${sc.nome}</h2>${sc.campi.map(campo).join('')}
     <div class="azioni"><button class="btn" value="ok">Salva</button><button class="btn sec" value="no" formnovalidate>Annulla</button>${id ? '<button class="btn del" value="del" formnovalidate>Elimina</button>' : ''}</div></form>`;
   ed.onclose = () => {
     const rv = ed.returnValue, f = ed.querySelector('form'); ed.returnValue = '';
-    if (rv === 'del') { if (!confirmaEl(sc.nome)) return; const col = sc.col; mod(R => { R[col] = R[col].filter(x => x.id !== id) }); if (tipo === 'fase') location.hash = '#/fasi'; return }
+    if (rv === 'del') { if (!confirmaEl(sc.nome)) return; const col = sc.col; mod(R => { R[col] = R[col].filter(x => x.id !== id) }); if (tipo === 'fase') location.hash = '#/budget'; return }
     if (rv !== 'ok') return;
     const n = { id: o.id };
     for (const [k, , t] of sc.campi) { const el = f.elements[k]; n[k] = t === 'chk' ? el.checked : t === 'num' ? Number(String(el.value).replace(',', '.')) || 0 : t === 'sel' && (k === 'iva' || k === 'ivaBudget') ? Number(el.value) : el.value.trim() }
@@ -708,7 +689,7 @@ function apriEditor(tipo, id, def) {
 }
 /* conferma senza finestre del browser: secondo tocco su Elimina entro 4 secondi */
 let ultimoEl = 0;
-function confirmaEl(n) { const t = Date.now(); if (t - ultimoEl < 4000) { ultimoEl = 0; return true } ultimoEl = t; stato(`Tocca di nuovo Elimina per cancellare la ${n}`);
+function confirmaEl(n) { const t = Date.now(); if (t - ultimoEl < 4000) { ultimoEl = 0; return true } ultimoEl = t; stato(`Tocca di nuovo Elimina per cancellare ${/o$/.test(n) ? 'il' : 'la'} ${n}`);
   setTimeout(() => $('ed').showModal(), 0); return false }
 
 /* ---------- navigazione ---------- */
@@ -716,19 +697,18 @@ function render() {
   if (!S) return;
   const h = location.hash || '#/', app = $('app'), y = scrollY;
   let sez = 'mappa', html;
-  if (h.startsWith('#/f/')) { sez = 'fasi'; html = pagFase(h.slice(4)) }
-  else if (h === '#/fasi') { sez = 'fasi'; html = pagFasi() }
+  if (h.startsWith('#/f/')) { sez = 'home'; html = pagFase(h.slice(4)) }
   else if (h.startsWith('#/pagamenti')) { sez = 'pag'; html = pagPagamenti(h.split('/')[2]) }
   else if (h === '#/documenti') { sez = 'doc'; html = pagDocumenti() }
   else if (h === '#/arredo') { sez = 'arr'; html = pagArredo() }
-  else if (h === '#/budget') { sez = 'home'; html = home() }
+  else if (h === '#/budget' || h === '#/fasi') { sez = 'home'; html = home() }
   else if (h.startsWith('#/z/')) html = pagZona(h.slice(4));
   else html = pagMappa();
   ultimaL = largh(); app.innerHTML = html; caricaImmagini(); scrollTo(0, y);
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.n === sez));
   $('sub').textContent = S.aggiornato ? 'Ultima modifica: ' + new Date(S.aggiornato).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'Mappa della casa, render e budget.';
 }
-addEventListener('hashchange', () => { scrollTo(0, 0); render() });
+addEventListener('hashchange', () => { tip.style.display = 'none'; scrollTo(0, 0); render() });
 $('app').addEventListener('click', e => {
   const t = e.target;
   if (t.closest('a[target]')) return;
