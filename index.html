@@ -318,6 +318,7 @@ select.fld{appearance:auto}
 <script src="dati.js"></script>
 <script src="villa.js"></script>
 <script src="salute.js"></script>
+<script src="allenamenti.js"></script>
 <script src="progetto-casa/calcoli.js"></script>
 <script>
 {
@@ -1320,12 +1321,12 @@ function sForm(x,kind){const v=x||{d:today(),s:lsGet('sport_ult')||'',min:'',km:
     <label>Distanza (km)<input class="fld" name="km" inputmode="decimal" autocomplete="off" value="${esc(v.km)}" placeholder="facoltativa"></label>
     <label class="full">Fatica<select class="fld" name="fa">${FATICA.map(f=>`<option ${v.fa===f?'selected':''}>${f}</option>`).join('')}</select></label>
     <label class="full">Note<textarea class="fld" name="no" placeholder="Com'è andata? Percorso, esercizi, sensazioni…" style="min-height:64px">${esc(v.no)}</textarea></label>
-    <div class="full sbtns"><button class="btn">${x?'Salva modifica':'Aggiungi allenamento'}</button>${x?'<button type="button" class="btn sec" data-act="sundo">Annulla</button>':''}</div>
+    <div class="full sbtns"><button class="btn">${x?'Salva modifica':'Aggiungi allenamento'}</button>${x?`<button type="button" class="btn sec" data-act="sundo">Annulla</button><button type="button" class="btn sec" data-act="sdel" data-id="${x.id}">Elimina</button>`:''}</div>
   </form>`}
 function sportRead(f){const sp=f.sp.value.trim(),km=parseFloat(String(f.km.value).replace(',','.'));
   return {s:sp?sp[0].toUpperCase()+sp.slice(1):'Altro',d:f.d.value||today(),min:Math.max(0,Math.round(+f.du.value||0))||'',km:isFinite(km)&&km>0?Math.round(km*100)/100:'',fa:f.fa.value,no:f.no.value.trim()}}
 
-/* ---------- sport: sessione consigliata su richiesta (niente monitoraggio) ---------- */
+/* ---------- sport: sessione consigliata su richiesta; lo storico (allenamenti.js) arriva dall'Apple Watch o a mano ---------- */
 const sMs=s=>{s=Math.round(s);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 const sHalf=x=>Math.round(x*2)/2;
 const sUl=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
@@ -1337,7 +1338,36 @@ const gTempi=()=>gSel.s==='Stretching'?G_TEMPO_S:G_TEMPO,gT=()=>gTempi().include
 const G_ENERGIA=['Carico','Normale','Stanco'];
 const G_SCOPO={Corsa:['Verso i 10 km','Più veloce','Corsa tranquilla'],Nuoto:['Resistenza','Velocità','Tecnica'],Palestra:['Tutto il corpo','Gambe','Parte alta','Core'],Stretching:['Dopo la corsa','Schiena e spalle','Tutto il corpo']};
 const PROF_DEF={io:{km:5,nuoto:45},jessica:{km:3,nuoto:50}};
-const sProf=o=>Object.assign({},PROF_DEF[cur]||PROF_DEF.io,o.sportProf||{});
+/* se ci sono allenamenti recenti il livello viene da lì, altrimenti da quello scritto a mano */
+const sDaStorico=o=>ALLENAMENTI.livello(o.sport,today());
+const sProf=o=>Object.assign({},PROF_DEF[cur]||PROF_DEF.io,o.sportProf||{},sDaStorico(o));
+const sMeta=o=>{const L=sList(o);return cur==='io'?Object.fromEntries(Object.entries({Nuoto:1,Corsa:1,Palestra:2}).filter(([s])=>L.includes(s))):{}};
+let sTutti=false,sImpOpen=false,sManOpen=false;
+/* testo esportato dall'iPhone → storico */
+function sImporta(testo){const o=obj(),L=ALLENAMENTI.leggi(testo);
+  if(!L){sMsg=String(testo||'').trim()?'Questi non sono allenamenti: ripeti il comando sull\'iPhone e poi torna qui.':'Non c\'è niente da incollare: prima avvia il comando sull\'iPhone.';panel();return}
+  const r=ALLENAMENTI.unisci(o,L,uid),c=r.corti?` ${r.corti===1?'Saltato 1 allenamento':`Saltati ${r.corti} allenamenti`} sotto i 5 minuti.`:'';
+  sMsg=(r.nuovi?(r.nuovi===1?'Aggiunto 1 allenamento.':`Aggiunti ${r.nuovi} allenamenti.`):r.aggiornati?'Allenamenti completati con i dati dell\'orologio.':'Sei già in pari: nessun allenamento nuovo.')+c;
+  gOut=null;if(r.nuovi||r.aggiornati)commit();else panel();$('pbody').scrollTop=0}
+function sSettimana(o){const d=today(),W=(o.sport||[]).filter(x=>x.d>=sLun(d)&&x.d<=d),t=sTot(W),c=ALLENAMENTI.consiglio(o.sport,d,sMeta(o));
+  let h=sMsg?`<p class="okmsg" role="status">${esc(sMsg)}</p>`:'';if(!(o.sport||[]).length)return h;
+  h+=`<h3>Questa settimana</h3><div class="sgrid"><div class="sbox"><small>Allenamenti</small><b>${t.n}</b></div><div class="sbox"><small>Tempo</small><b style="font-size:19px">${durS(t.min)}</b></div><div class="sbox"><small>Distanza</small><b style="font-size:19px">${kmS(t.km)} km</b></div></div>`;
+  if(c)h+=`<div class="gsess"><p>${esc(c.t)}</p>${sList(o).includes(c.s)&&gSel.s!==c.s?`<div class="sbtns" style="margin-bottom:6px"><button class="btn sec" data-act="gsel" data-k="s" data-v="${esc(c.s)}">Prepara ${esc(c.s.toLowerCase())}</button></div>`:''}</div>`;
+  return h}
+function sStorico(o){const L=ALLENAMENTI.ordina(o.sport),ed=canEdit();let h='';
+  if(L.length){h+='<h3>I miei allenamenti</h3><ul class="slist">';
+    for(const x of sTutti?L:L.slice(0,6)){if(sEdit===x.id&&ed){h+=`<li class="sedit">${sForm(x,'sportedit')}</li>`;continue}
+      const det=[durS(x.min),x.km?kmS(x.km)+' km':'',passo(x),x.kcal?x.kcal+' kcal':''].filter(Boolean).join(' · ');
+      h+=`<li><span class="ico">${sIco(x.s)}</span><div class="tx"><b>${esc(x.s)}</b><small>${fmtD(x.d)}${x.h?', '+esc(x.h):''}<br>${det}</small>${x.no?`<p>${esc(x.no)}</p>`:''}</div>${ed?`<button class="btn sec" data-act="sedit" data-id="${x.id}">Modifica</button>`:''}</li>`}
+    h+='</ul>';if(L.length>6)h+=`<button class="btn sec" data-act="stutti">${sTutti?'Mostra meno':`Mostra tutti (${L.length})`}</button>`}
+  if(!ed)return h;
+  h+=`<details class="scons"${sImpOpen?' open':''} data-k="simp"><summary>⌚ Prendi gli allenamenti dall'Apple Watch</summary><div class="scbody">
+    <p>Serve il comando "Casita" sull'iPhone, da creare una volta sola.</p>
+    <div class="sbtns"><a class="btn sec" style="text-align:center;text-decoration:none" href="shortcuts://run-shortcut?name=Casita">1 · Avvia il comando</a><button class="btn" data-act="sincolla">2 · Incolla qui</button></div>
+    <p class="meta">Dopo il primo tocco torna nella Casita e fai il secondo. Gli allenamenti già presenti non si ripetono.</p>
+    <label class="sob" style="display:block">Oppure scegli il file esportato<input class="fld" style="width:100%;margin-top:6px" type="file" data-spfile accept=".json,application/json"></label></div></details>
+    <details class="scons"${sManOpen?' open':''} data-k="sman"><summary>✍️ Aggiungi un allenamento a mano</summary><div class="scbody">${sForm(null,'sport')}</div></details>`;
+  return h}
 let gSel=JSON.parse(lsGet('sport_gen')||'null')||{s:'Corsa',t:45,e:'Normale',f:''},gOut=null,gOpen=false,gSpOpen=false;
 const gScopo=()=>gScopi(gSel.s).includes(gSel.f)?gSel.f:gScopi(gSel.s)[0];
 const RISC_CORSA=['10 min di corsa molto lenta, poi 4 allunghi di 20" (accelera piano piano e torna lento)','5 min di camminata veloce, 5 min di corsa lenta, poi skip e calciata dietro per 20 m ciascuno','10 min di corsa lenta e qualche slancio di gambe avanti e di lato'];
@@ -1350,7 +1380,7 @@ function genCorsa(p,t,e,f){const pas=p.km>=8?6*60:6.5*60,fac=`${sMs(pas+20)}–$
     main=v==='prog'?[`${kmS(km)} km: i primi ${kmS(sHalf(km-2))} a ${fac}`,'gli ultimi 2 km un po\' più svelti, senza arrivare al fiatone']
       :v==='cam'?[`${kmS(km)} km a ${fac}`,'ogni 2 km cammina 1 minuto: arrivi in fondo meglio e allunghi senza fatica']
       :[`${kmS(km)} km tutti allo stesso ritmo: ${fac}`,'Se ti senti bene, l\'ultimo km un filo più svelto'];
-    if(p.km<10)nota=(nota?nota+' ':'')+`Aggiungendo circa il 10% a settimana arrivi ai 10 km. Dopo questa corsa aggiorna "Quanto corro adesso" qui sotto.`}
+    if(p.km<10)nota=(nota?nota+' ':'')+`Aggiungendo circa il 10% a settimana arrivi ai 10 km. ${(obj().sport||[]).some(x=>x.w)?'':'Dopo questa corsa aggiorna "Quanto corro adesso" qui sotto.'}`.trim()}
   else if(f==='Più veloce'){const r=e==='Carico'?1.2:e==='Stanco'?0.7:1,n=x=>Math.max(3,Math.round(x*r*t/45));
     const V=[['Ripetute da 400 m',[`${n(7)} × 400 m svelti (circa ${sMs(pas-60)} min/km), 1:30 di corsa lenta tra uno e l'altro`]],
       ['Ripetute da 1 km',[`${Math.max(2,Math.round(n(4)*0.8))} × 1 km a ritmo sostenuto (circa ${sMs(pas-35)} min/km), 2 min di corsa lenta tra uno e l'altro`]],
@@ -1431,11 +1461,12 @@ function genAltro(s){return (p,t,e,f)=>({tit:`${s} · ${f.toLowerCase()}`,blocch
 function genSess(o){const p=sProf(o),f=gScopo();const g={Corsa:genCorsa,Nuoto:genNuoto,Palestra:genPalestra,Stretching:genStretch,Bici:genBici,Camminata:genCamminata,Yoga:genYoga,Pilates:genPilates,Padel:genSquadra('Padel'),Tennis:genSquadra('Tennis'),Calcio:genSquadra('Calcio')}[gSel.s]||genAltro(gSel.s);return g(p,gT(),gSel.e,f)}
 function claudeLink(o){const p=sProf(o),nm=o.name||'';
   const L=sList(o),rout=cur==='io'&&['Corsa','Nuoto','Palestra'].every(x=>L.includes(x))?`Mi alleno così: nuoto 1 volta a settimana (1,5 km in circa ${p.nuoto} minuti), corsa almeno 1 volta a settimana con l'obiettivo di arrivare a 10 km (ora la corsa più lunga che riesco a fare è di circa ${p.km} km), palestra 2 volte a settimana (45 minuti + 10 di stretching).`:`Gli sport che faccio: ${L.join(', ').toLowerCase()}.${L.includes('Corsa')?` Ora riesco a correre circa ${p.km} km.`:''}${L.includes('Nuoto')?` Nuoto 1,5 km in circa ${p.nuoto} minuti.`:''}`;
-  const q=`Ciao! Sono ${nm}. ${rout} Oggi voglio fare: ${gSel.s.toLowerCase()}, obiettivo "${gScopo().toLowerCase()}", ho ${gT()} minuti e mi sento ${gSel.e.toLowerCase()}. Dammi una sessione dettagliata con riscaldamento, parte centrale e defaticamento, con ritmi, ripetizioni e pause. Rispondi in italiano, in modo semplice.`;
+  const da=ALLENAMENTI.piu(today(),-14),ult=ALLENAMENTI.ordina(o.sport).filter(x=>x.d>=da).slice(0,8).map(x=>`${x.d.slice(8)}/${x.d.slice(5,7)} ${x.s.toLowerCase()} ${x.min} min${x.km?' '+kmS(x.km)+' km':''}`).join('; ');
+  const q=`Ciao! Sono ${nm}. ${rout}${ult?` Ultimi allenamenti: ${ult}.`:''} Oggi voglio fare: ${gSel.s.toLowerCase()}, obiettivo "${gScopo().toLowerCase()}", ho ${gT()} minuti e mi sento ${gSel.e.toLowerCase()}. Dammi una sessione dettagliata con riscaldamento, parte centrale e defaticamento, con ritmi, ripetizioni e pause. Rispondi in italiano, in modo semplice.`;
   return 'https://claude.ai/new?q='+encodeURIComponent(q)}
 function sportTab(o){const L=sList(o);if(!L.includes(gSel.s)){gSel.s=L[0]||'Corsa';gSel.f='';gOut=null}const p=sProf(o),f=gScopo();
   const chip=(k,v,lab)=>`<button class="chip" data-act="gsel" data-k="${k}" data-v="${esc(String(v))}" aria-pressed="${String(gSel[k]===v||(k==='f'&&f===v))}">${lab}</button>`;
-  let h=`<h3>Cosa vuoi fare oggi?</h3><div class="chips">${L.map(s=>chip('s',s,gIco(s)+' '+esc(s))).join('')}</div>
+  let h=sSettimana(o)+`<h3>Cosa vuoi fare oggi?</h3><div class="chips">${L.map(s=>chip('s',s,gIco(s)+' '+esc(s))).join('')}</div>
     <p class="gl">Obiettivo</p><div class="chips">${gScopi(gSel.s).map(s=>chip('f',s,s)).join('')}</div>
     <p class="gl">Quanto tempo hai</p><div class="chips">${gTempi().map(x=>`<button class="chip" data-act="gsel" data-k="t" data-v="${x}" aria-pressed="${gT()===x}">${x} min</button>`).join('')}</div>
     <p class="gl">Come ti senti</p><div class="chips">${G_ENERGIA.map(x=>chip('e',x,x)).join('')}</div>
@@ -1443,14 +1474,15 @@ function sportTab(o){const L=sList(o);if(!L.includes(gSel.s)){gSel.s=L[0]||'Cors
   if(gOut)h+=`<div class="gsess"><h4>${esc(gOut.tit)}</h4>${gOut.blocchi.map(([t,l])=>`<p class="gl">${esc(t)}</p>${sUl(l)}`).join('')}${gOut.nota?`<p class="meta">${gOut.nota}</p>`:''}</div>`;
   h+=`<a class="btn sec gclaude" href="${claudeLink(o)}" target="_blank" rel="noopener">✨ Chiedi a Claude una sessione su misura</a>
     <p class="meta">Apre Claude con la richiesta già scritta: tocchi invio e ti risponde.</p>`;
+  h+=sStorico(o);
   h+=`<details class="scons"${gSpOpen?' open':''} data-k="sps"><summary>🏅 I miei sport</summary><div class="scbody">
     <p class="meta" style="margin-top:0">Tocca per mettere o togliere uno sport da "Cosa vuoi fare oggi?".</p>
     <div class="chips">${[...new Set([...G_ALL.map(x=>x[0]),...L])].map(s=>`<button class="chip" data-act="sptog" data-v="${esc(s)}" aria-pressed="${L.includes(s)}">${gIco(s)} ${esc(s)}</button>`).join('')}</div>
     <form class="add" data-kind="spadd" style="margin-top:10px"><input class="fld" name="t" placeholder="Aggiungi un altro sport…" maxlength="30" autocomplete="off"><button class="btn">Aggiungi</button></form></div></details>`;
   h+=`<details class="scons"${gOpen?' open':''} data-k="prof"><summary>⚙️ Il mio livello</summary><div class="scbody">
-    <label class="sob">Quanto corro adesso (km) <input class="fld" type="number" data-f="sprof" data-s="km" min="1" max="50" step="0.5" value="${p.km}" inputmode="decimal"></label>
-    <label class="sob" style="margin-top:8px">Minuti per nuotare 1,5 km <input class="fld" type="number" data-f="sprof" data-s="nuoto" min="20" max="120" value="${p.nuoto}" inputmode="numeric"></label>
-    <p class="meta">Servono per calcolare distanze e ritmi. Aggiornali quando migliori.</p></div></details>`;
+    <label class="sob">Quanto corro adesso (km) <input class="fld" type="number" data-f="sprof" data-s="km" min="1" max="50" step="0.5" value="${p.km}" inputmode="decimal"${sDaStorico(o).km?' disabled':''}></label>
+    <label class="sob" style="margin-top:8px">Minuti per nuotare 1,5 km <input class="fld" type="number" data-f="sprof" data-s="nuoto" min="20" max="120" value="${p.nuoto}" inputmode="numeric"${sDaStorico(o).nuoto?' disabled':''}></label>
+    <p class="meta">${Object.keys(sDaStorico(o)).length?'Questi valori vengono dai tuoi allenamenti delle ultime sei settimane e si aggiornano da soli.':'Servono per calcolare distanze e ritmi. Aggiornali quando migliori.'}</p></div></details>`;
   if(['Corsa','Nuoto','Palestra'].every(x=>L.includes(x)))h+=`<details class="scons" data-k="sett"><summary>📅 Come organizzare la settimana</summary><div class="scbody">${sUl(['Lunedì · Palestra','Mercoledì · Nuoto','Venerdì · Palestra','Domenica · Corsa lunga','Gli altri giorni riposo o una camminata'])}${sUl(['Niente gambe pesanti in palestra il giorno prima della corsa lunga','Il nuoto va bene anche il giorno dopo la corsa: scioglie le gambe','Almeno un giorno di riposo completo a settimana','Dormi bene e bevi acqua: anche il recupero è allenamento'])}</div></details>`;
   return h}
 
@@ -1548,6 +1580,10 @@ pb.addEventListener('click',e=>{
   {const g=e.target.closest('[data-act=sptog]');if(g){if(!canEdit())return;const o=obj(),v=g.dataset.v;let l=sList(o).slice();l=l.includes(v)?l.filter(x=>x!==v):[...l,v];if(!l.length)return;o.sportList=l;gOut=null;commit();return}}
   {const g=e.target.closest('[data-act=gsel],[data-act=ggen]');if(g&&(cur==='io'||cur==='jessica')){if(g.dataset.act==='gsel'){const k=g.dataset.k;gSel[k]=k==='t'?+g.dataset.v:g.dataset.v;if(k==='s')gSel.f='';lsSet('sport_gen',JSON.stringify(gSel));gOut=null}else gOut=genSess(obj());panel();return}}
   if(!canEdit())return;const b=e.target.closest('[data-act]');if(!b)return;const o=obj(),a=b.dataset.act;
+  if(a==='stutti'){sTutti=!sTutti;panel();return}
+  if(a==='sincolla'){const io=cur;if(!navigator.clipboard||!navigator.clipboard.readText){sMsg='Qui non si può incollare: usa il file.';panel();return}
+    navigator.clipboard.readText().then(t=>{if(cur===io&&tab==='sport')sImporta(t)}).catch(()=>{sMsg='L\'iPhone non mi ha lasciato incollare: tocca di nuovo e poi "Incolla".';if(cur===io&&tab==='sport')panel()});return}
+  if(a==='sdel'){const x=(o.sport||[]).find(y=>y.id===b.dataset.id);if(!x)return;if(x.w)(o.sportVia=o.sportVia||[]).push(x.w);o.sport=o.sport.filter(y=>y!==x);sEdit=null;sMsg='Allenamento eliminato.';commit();return}
   if(a==='sedit'||a==='sundo'){sEdit=a==='sedit'?b.dataset.id:null;sMsg='';panel();return}
   sMsg='';
   if(a==='del')o[b.dataset.l].splice(+b.dataset.i,1);
@@ -1563,6 +1599,7 @@ pb.addEventListener('input',e=>{const af=e.target.closest&&e.target.closest('for
 pb.addEventListener('keydown',e=>{if(e.target.id==='shq'&&e.key==='Enter'){e.preventDefault();const f=pb.querySelector('.bgrid .btile[data-act=shadd]');if(f)f.click()}});
 pb.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('bcat')&&e.target.open){shOpen=e.target.dataset.c;lsSet('casa_shopen',shOpen)}},true);
 pb.addEventListener('change',e=>{if(e.target.matches('[data-salfile]')){if(canEdit())SAL.allega(obj(),[...e.target.files]);return}if(tab==='salute')return;
+  if(e.target.matches('[data-spfile]')){const io=cur,f=e.target.files[0];e.target.blur();if(f&&canEdit())f.text().then(t=>{if(cur===io&&tab==='sport')sImporta(t)});return}
   if(e.target.name==='tipo'&&e.target.closest('form[data-kind=appadd]'))e.target.closest('form').dataset.tipoScelto=1;
   if(isCar(cur)&&e.target.dataset.gs){const [t,k]=e.target.dataset.gs.split('.');gSet(obj(),t)[k]=e.target.value;commit();return}
   if(isCar(cur)&&e.target.dataset.cf){setCarField(e.target.dataset.cf,e.target.value);commit(e.target.tagName==='SELECT'||e.target.type==='date');return}
@@ -1579,7 +1616,7 @@ pb.addEventListener('change',e=>{if(e.target.matches('[data-salfile]')){if(canEd
   else{const r=o[e.target.dataset.l][+e.target.dataset.i];if(r)r[f]=e.target.value}
   commit(false);
 });
-pb.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='prof')gOpen=e.target.open;if(k==='sps')gSpOpen=e.target.open;if(k==='salidee')SAL.apriIdee(e.target.open)},true);
+pb.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='prof')gOpen=e.target.open;if(k==='sps')gSpOpen=e.target.open;if(k==='simp')sImpOpen=e.target.open;if(k==='sman')sManOpen=e.target.open;if(k==='salidee')SAL.apriIdee(e.target.open)},true);
 pb.addEventListener('submit',async e=>{
   e.preventDefault();
   if(tab==='salute'&&S.people[cur]){if(!canEdit())return;const r=SAL.invia(e.target,obj());

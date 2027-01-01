@@ -16,4 +16,6 @@ Lo stile è uno solo per tutte le pagine: colori, tessere, barra in basso e sfon
 
 La parte Salute (referti, valori, controlli) è in `salute.js`. Gli allegati stanno in `salute/` nel repository **privato** `Casita`, ognuno cifrato con una chiave sua: qui non vanno mai messi, nemmeno come esempio.
 
+Lo storico degli allenamenti della scheda Sport è in `allenamenti.js`: legge il JSON esportato dall'app Health Auto Export sull'iPhone. Gli allenamenti stanno in `casa.json`, cifrati, nel repository **privato** `Casita`.
+
 Ogni nuovo progetto (per esempio il budget di casa) va in una cartella sua.
