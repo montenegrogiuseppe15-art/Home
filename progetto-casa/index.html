@@ -155,16 +155,40 @@ label.ck input{width:22px;height:22px;accent-color:var(--wood)}
 #gate .err{color:var(--loss);font-weight:700}
 /* mappa della casa */
 #mappa{max-width:640px;margin:0 auto}
-#mappa .muri{fill:light-dark(#5b4a3e,#0f0c13)}
+/* disegno della piantina: le classi d-… arrivano da mappa.json */
+#mappa text{font-family:var(--f);font-weight:600;text-anchor:middle;fill:#2b241d;paint-order:stroke;stroke:#fffdf8c0;stroke-width:.13;stroke-linejoin:round}
+#mappa .sopra{pointer-events:none}
+#mappa .zo path{fill:#e4ddd3}#mappa .zo.con path{fill:#fbf6ec}#mappa .zo.fuori path{fill:#d9cfbf}
+#mappa [class^=d-]{fill:none;stroke-linejoin:round;stroke-linecap:round}
+#mappa .d-prato{fill:#839f69}#mappa .d-lastre,#mappa .d-vialetto{fill:#ddd4c6}#mappa .d-ghiaia{fill:#e9dfcd}
+#mappa .d-onda{stroke:#d3c6ae;stroke-width:.04}
+#mappa .d-muri{fill:#4a4340}
+#mappa .d-auto{fill:#c3c8cc;stroke:#8f979d;stroke-width:.04}#mappa .d-scuro{fill:#4f5458}
+#mappa .d-lamelle{fill:#a5764f}
+#mappa .d-bianco{fill:#fff;stroke:#b9b0a5;stroke-width:.035}#mappa .d-tratto{stroke:#00000038;stroke-width:.035}
+#mappa .d-legno{fill:#c69c6d;stroke:#a67c50;stroke-width:.03}
+#mappa .d-letto{fill:#dfe5ea;stroke:#aeb7bf;stroke-width:.035}#mappa .d-cuscino{fill:#fff;stroke:#c4cbd1;stroke-width:.03}
+#mappa .d-doccia{fill:#bcdcec;stroke:#7fb2cc;stroke-width:.035}
+#mappa .d-pietra{fill:#cfc4b4;stroke:#a69a88;stroke-width:.035}
+#mappa .d-sedia{fill:#ece2d3;stroke:#b5a893;stroke-width:.035}#mappa .d-tappeto{fill:#00000012}
+#mappa .d-divano{fill:#7f8d57;stroke:#616d40;stroke-width:.04}
+#mappa .d-vaso{fill:#e0cfae}#mappa .d-pianta{fill:#6f9a58}#mappa .d-muschio{fill:#8aa85a}
+#mappa .d-olivo{fill:#7d9868}#mappa .d-olivo2{fill:#90aa7a}#mappa .d-ombra{fill:#0000001f}
+#mappa .d-acero{fill:#b5483c}#mappa .d-fiori{fill:#d98fa0}#mappa .d-fiori2,#mappa .d-lavanda{fill:#9a8fd0}
+#mappa .d-spira{stroke:#cfc4b4;stroke-width:.12}
+#mappa .d-vetro{stroke:#5fb4e0;stroke-width:.14;stroke-linecap:butt}
+#mappa .d-porta{stroke:#8b7f74;stroke-width:.05}#mappa .d-basculante{stroke:#9aa1a6;stroke-width:.12;stroke-linecap:butt}
+#mappa .d-soglia{fill:#fbf6ec}#mappa .d-tettoia{stroke:#7d7263;stroke-width:.05;stroke-dasharray:.25 .2}
 #mappa .zo{cursor:pointer;outline:none}
-#mappa .zo path{fill:light-dark(#fff,#3a3340);stroke:transparent;stroke-width:.09;transition:fill .15s}
-#mappa .zo.fuori path{fill:light-dark(#e3ecd9,#2f4030)}
-#mappa .zo.con path{fill:light-dark(#f6cfba,#7a4530)}
-#mappa .zo:hover path,#mappa .zo:focus-visible path{stroke:var(--wood)}
-#mappa text{font-family:Outfit,sans-serif;font-weight:600;fill:var(--ink);text-anchor:middle;pointer-events:none}
-#mappa .sotto{font-family:Manrope,sans-serif;font-weight:700;fill:var(--ink2)}
-#mappa .con .sotto{fill:var(--ink)}
-#mappa .bollo circle{fill:var(--wood)}#mappa .bollo text{fill:#fff}
+#mappa .zo path{transition:fill .15s}
+#mappa .zo:hover path{fill:#ffe9bd}#mappa .zo:focus-visible path{fill:#ffdf9e}
+#mappa text{pointer-events:none}
+#mappa .sotto{fill:#9a4a12}
+.mwrap{position:relative}
+.mscroll{overflow:auto;border-radius:18px;-webkit-overflow-scrolling:touch}
+.mscroll.zoom{max-height:75vh}
+.mscroll.zoom #mappa{width:230%;max-width:none}
+.mzoom{position:absolute;right:10px;bottom:10px;border:0;border-radius:999px;padding:9px 14px;font:600 13px var(--f);background:#2b241dcc;color:#fff;cursor:pointer}
 .zone{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .zcard{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center;min-height:64px;background:var(--vetro2);border-radius:var(--r-s);overflow:hidden;padding-right:12px}
 .zcard b{font:600 16px var(--f);display:block}.zcard small{color:var(--ink2);font-size:12px}
@@ -598,15 +622,16 @@ function budgetMappa() {
   return { per, altre: Z.filter(x => !usate.has(x.n)) };
 }
 const nRender = z => z.render.length === 1 ? '1 render' : z.render.length + ' render';
+let mappaGrande = false;
 function disegnaMappa(B) {
-  const path = p => 'M' + p.map(q => q.join(',')).join('L') + 'Z';
-  const zona = z => { const e = z.etichetta, b = B.per[z.id], soldi = vistaMappa === 'budget', evid = soldi ? b.tot > 0 : z.render.length > 0;
-    const righe = e.righe.map((r, i) => `<text x="${e.x}" y="${(e.y + (i - (e.righe.length - 1) / 2) * e.corpo * 1.05 + e.corpo * .35 - (soldi && b.tot && !e.bollo ? e.corpo * .5 : 0)).toFixed(2)}" font-size="${e.corpo}">${esc(r)}</text>`).join('');
-    const sotto = soldi && b.tot ? e.bollo ? `<text class="sotto" x="${e.bollo[0]}" y="${(e.bollo[1] + .22).toFixed(2)}" font-size=".6">${kE(b.tot)}</text>` : `<text class="sotto" x="${e.x}" y="${(e.y + (e.righe.length / 2) * e.corpo * 1.05 + e.corpo * .45).toFixed(2)}" font-size="${(e.corpo * .88).toFixed(2)}">${kE(b.tot)}</text>` : '';
-    const [bx, by] = e.bollo || [e.x, e.y - e.righe.length / 2 * e.corpo - .62];
-    const bollo = !soldi && z.render.length ? `<g class="bollo"><circle cx="${bx}" cy="${by}" r=".5"/><text x="${bx}" y="${(by + .23).toFixed(2)}" font-size=".64">${z.render.length}</text></g>` : '';
-    return `<a class="zo ${z.tipo}${evid ? ' con' : ''}" href="#/z/${z.id}" aria-label="${esc(z.nome)}: ${z.render.length ? nRender(z) : 'nessun render'}, budget ${eur0(b.tot)}"><path d="${z.poligoni.map(path).join('')}"/>${righe}${sotto}${bollo}</a>` };
-  return `<svg id="mappa" viewBox="${M.box.join(' ')}" role="group" aria-label="Mappa della casa"><path class="muri" d="${M.muri.map(path).join('')}"/>${M.zone.map(zona).join('')}</svg>`;
+  const D = M.disegno; if (!D) return '<p class="vuoto">La piantina si sta aggiornando: riapri la pagina tra poco.</p>';
+  const soldi = vistaMappa === 'budget', evid = z => soldi ? B.per[z.id].tot > 0 : z.render.length > 0;
+  const strati = l => l.map(([c, d]) => `<path class="d-${esc(c)}" d="${esc(d)}"/>`).join('');
+  const zona = z => `<a class="zo ${z.tipo}${evid(z) ? ' con' : ''}" href="#/z/${z.id}" aria-label="${esc(z.nome)}: ${z.render.length ? nRender(z) : 'nessun render'}, budget ${eur0(B.per[z.id].tot)}"><path d="${esc(D.zone[z.id].d)}"/></a>`;
+  const nome = z => { const e = D.zone[z.id], tot = soldi ? B.per[z.id].tot : 0, righe = e.righe.map(esc).concat(tot ? [kE(tot)] : []), n = righe.length;
+    return righe.map((r, i) => `<text${tot && i === n - 1 ? ' class="sotto"' : ''} x="${e.x}" y="${(e.y + (i - (n - 1) / 2) * e.corpo * 1.05 + e.corpo * .35).toFixed(2)}" font-size="${e.corpo}">${r}</text>`).join('') };
+  const zone = M.zone.filter(z => D.zone[z.id]);
+  return `<div class="mwrap"><div class="mscroll${mappaGrande ? ' zoom' : ''}"><svg id="mappa" viewBox="${D.box.join(' ')}" role="group" aria-label="Mappa della casa">${strati(D.sotto)}${zone.map(zona).join('')}<g class="sopra" aria-hidden="true">${strati(D.sopra)}${zone.map(nome).join('')}</g></svg></div><button class="mzoom" data-mzoom="1" aria-pressed="${mappaGrande}">${mappaGrande ? 'Riduci' : 'Ingrandisci'}</button></div>`;
 }
 const senzaMappa = () => `<section class="card"><p class="vuoto">${{ carico: 'Carico la mappa…', vuota: 'La mappa non è ancora stata caricata.', token: 'Per vedere la mappa serve il collegamento a GitHub: fallo dalla casa, in "Collegamento".', rete: 'Non riesco a caricare la mappa. Controlla la connessione e riprova.' }[Mstato]}</p></section>`;
 function pagMappa() {
@@ -618,7 +643,7 @@ function pagMappa() {
   return `${avvisoVoci()}<section class="card"><h2>La casa, zona per zona</h2>
      <div class="seg">${[['render', 'Render'], ['budget', 'Budget arredo']].map(([k, l]) => `<button data-vm="${k}" class="${vistaMappa === k ? 'on' : ''}" aria-pressed="${vistaMappa === k}">${l}</button>`).join('')}</div>
      ${disegnaMappa(B)}
-     <p class="tenue" style="margin:10px 0 0;text-align:center">${vistaMappa === 'budget' ? 'In colore le zone con una spesa di arredo prevista. Tocca una zona per vedere le voci.' : 'In colore le zone con dei render. Tocca una zona per aprirla.'}</p></section>
+     <p class="tenue" style="margin:10px 0 0;text-align:center">${vistaMappa === 'budget' ? 'Più chiare le zone con una spesa di arredo prevista. Tocca una zona per vedere le voci.' : 'Più chiare le zone con dei render. Tocca una zona per aprirla.'}</p></section>
    ${riga}
    <section class="card" style="margin-top:12px"><h2>Zone con render</h2><div class="zone">${con.map(z => { const r = z.render.find(x => x.attuale) || z.render[0];
       return `<a class="zcard" href="#/z/${z.id}"><span class="ph" data-img="${esc(r.mini)}"></span><span><b>${esc(z.nome)}</b><small>${[nRender(z), soldi(z)].filter(Boolean).join(' · ')}</small></span></a>` }).join('') || '<p class="vuoto">Ancora nessun render.</p>'}</div>
@@ -726,6 +751,8 @@ $('app').addEventListener('click', e => {
   const aa = t.closest('[data-apri-arr]'); if (aa) { aperte.add(aa.dataset.apriArr); return }
   if (t.closest('[data-importa]')) return importaVoci([...document.querySelectorAll('[data-simile]:checked')].map(x => x.dataset.simile));
   const vm = t.closest('[data-vm]'); if (vm) { vistaMappa = vm.dataset.vm; return render() }
+  const mz = t.closest('[data-mzoom]'); if (mz) { mappaGrande = !mappaGrande; const w = mz.previousElementSibling; w.classList.toggle('zoom', mappaGrande); mz.textContent = mappaGrande ? 'Riduci' : 'Ingrandisci'; mz.setAttribute('aria-pressed', mappaGrande);
+    if (mappaGrande) { w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2; w.scrollTop = (w.scrollHeight - w.clientHeight) / 2 } return }
   const ft = t.closest('[data-foto]'); if (ft) return apriFoto(ft.dataset.zonaFoto, +ft.dataset.foto);
   const va = t.closest('[data-va]'); if (va) { vistaArr = va.dataset.va; return render() }
   const ac = t.closest('[data-acc]'); if (ac) { const id = ac.dataset.acc; return mod(R => { const a = R.arredo.find(x => x.id === id); if (a) a.stato = 'stimato' }) }
