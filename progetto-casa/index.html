@@ -47,8 +47,6 @@ h3{font-size:12px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;l
 .chip.fatta{background:var(--vetro2);border-color:transparent}
 .chip.incorso{background:var(--acc);border-color:var(--acc);color:var(--acceso-ink)}
 .chip.dafare{background:none}
-.chip.ok{background:light-dark(#e4ebe0,#2f4430);border-color:transparent}
-.chip.ko{background:light-dark(#f3dcd6,#4a2c28);border-color:transparent}
 /* righe di elenco */
 .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
@@ -223,7 +221,6 @@ label.ck input{width:22px;height:22px;accent-color:var(--wood)}
   <a href="#/" data-n="mappa"><i data-ico="mappa"></i>Mappa</a>
   <a href="#/budget" data-n="home"><i data-ico="euro"></i>Budget</a>
   <a href="#/pagamenti" data-n="pag"><i data-ico="pagamenti"></i>Pagamenti</a>
-  <a href="#/documenti" data-n="doc"><i data-ico="documenti"></i>Documenti</a>
   <a href="#/arredo" data-n="arr"><i data-ico="arredo"></i>Arredo</a>
 </nav>
 <div id="tip" class="tip"></div>
@@ -350,7 +347,6 @@ const rataRow = r => { const f = faseDi(r.fase);
 function home() {
   const T = PC.totali(S), p = T.pag / T.tot * 100, pr = T.prossime[0];
   const n90 = PC.somma(T.prossime.filter(r => dnum(r.data) - Date.now() < 90 * 864e5), r => r.importo);
-  const ko = S.documenti.filter(d => !d.ok);
   return `<div class="grid">
    ${cardContratti()}
    <section class="card c7"><p class="tenue" style="margin:0">Costo previsto della casa, arredo compreso</p><div class="hero">${eur0(T.tot)}</div>
@@ -365,12 +361,10 @@ function home() {
    <div class="c12 tiles">
      <a class="tile" href="#/pagamenti"><small>Prossimo pagamento</small><b>${pr ? fmtD(pr.data) : '—'}</b><span>${pr ? esc(T.nomeFase(pr.fase)) + ' · ' + eur0(pr.importo) : 'nessuno in calendario'}</span></a>
      <a class="tile" href="#/pagamenti"><small>Nei prossimi 90 giorni</small><b>${eur0(n90)}</b><span>${T.prossime.filter(r => dnum(r.data) - Date.now() < 90 * 864e5).length} rate</span></a>
-     <a class="tile" href="#/documenti"><small>Documenti</small><b>${T.docOk} di ${S.documenti.length}</b><span>${ko.length ? ko.length + ' ancora da avere' : 'tutti a posto'}</span></a>
    </div>
    ${T.passate.length ? `<div class="c12 msg warn"><b>${T.passate.length} rate hanno la data prevista già passata</b> (${eur0(PC.somma(T.passate, r => r.importo))}): segnale pagate oppure aggiorna la data. <a href="#/pagamenti" style="text-decoration:underline">Vedi</a></div>` : ''}
    <section class="card c12"><h2>Prossime rate <a href="#/pagamenti">Tutte</a></h2>${T.prossime.slice(0, 5).map(rataRow).join('') || '<p class="vuoto">Nessuna rata in calendario.</p>'}</section>
-   <section class="card c7"><h2>Costi e budget <button data-new="fase">+ Nuovo contratto</button></h2>${costoVsBudget()}</section>
-   <section class="card c5"><h2>Documenti mancanti <a href="#/documenti">Tutti</a></h2>${ko.length ? ko.map(docRow).join('') : '<p class="vuoto">Tutti i documenti sono a posto.</p>'}</section>
+   <section class="card c12"><h2>Costi e budget <button data-new="fase">+ Nuovo contratto</button></h2>${costoVsBudget()}</section>
   </div>`;
 }
 
@@ -416,15 +410,6 @@ function pagPagamenti(sub) {
       + l.map(e => `<div class="row"><span></span><span class="t" data-ed="entrata" data-id="${e.id}"><b>${esc(e.da || 'Entrata')}</b><small>${fmtD(e.data)}${e.note ? ' · ' + esc(e.note) : ''}</small></span><span class="v">${eur(e.importo)}</span></div>`).join('');
   }
   return `<section class="card"><h2>Pagamenti ${vistaPag !== 'entrate' ? '<button data-new="rata">+ Nuova rata</button>' : ''}</h2>${seg}${o}</section>`;
-}
-
-const docRow = d => `<div class="row"><input type="checkbox" data-dok="${d.id}" ${d.ok ? 'checked' : ''} aria-label="Disponibile">
-  <span class="t" data-ed="doc" data-id="${d.id}"><b>${esc(d.nome)}</b><small>${esc([d.owner, d.file].filter(Boolean).join(' · ') || d.descr)}</small></span><span class="chip ${d.ok ? 'ok' : 'ko'}">${d.ok ? 'Ok' : 'Manca'}</span></div>`;
-function pagDocumenti() {
-  const gr = [...new Set(S.documenti.map(d => d.fase))];
-  return `<section class="card"><h2>Documenti <button data-new="doc">+ Nuovo documento</button></h2>
-   <p class="tenue" style="margin-top:0">${S.documenti.filter(d => d.ok).length} di ${S.documenti.length} a posto. Spunta quando un documento è disponibile.</p>
-   ${gr.map(g => `<h3>${esc(g)}</h3>${S.documenti.filter(d => d.fase === g).map(docRow).join('')}`).join('')}</section>`;
 }
 
 const ARR_ST = { definito: 'Definito', stimato: 'Da definire', proposta: 'Proposta' };
@@ -655,10 +640,9 @@ const SCHEMI = {
   fase: { col: 'fasi', nome: 'contratto', campi: [['nome', 'Nome'], ['gruppo', 'Gruppo', 'sel', GRUPPI], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['n', 'Numero (come nell\'Excel)', 'num'], ['stato', 'Stato', 'sel', ['da fare', 'in corso', 'fatta']], ['budget', 'Budget senza IVA (€)', 'num'], ['ivaBudget', 'IVA da aggiungere al budget', 'sel', [0, 0.04, 0.1, 0.22]], ['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date'], ['note', 'Note', 'area']] },
   rata: { col: 'rate', nome: 'rata', campi: [['fase', 'Contratto', 'fase'], ['voce', 'Descrizione, es. II acconto'], ['sal', 'N° rata (SAL)'], ['importo', 'Importo IVA inclusa (€)', 'num'], ['iva', 'IVA', 'sel', [0, 0.04, 0.1, 0.22]], ['data', 'Data di pagamento (prevista o effettiva)', 'date'], ['doc', 'N° fattura'], ['dataDoc', 'Data fattura', 'date'], ['descr', 'Dettaglio della fattura', 'area'], ['fatturato', 'Fatturata', 'chk'], ['pagato', 'Pagata', 'chk'], ['chi', 'Pagata da', 'sel', ['', 'Peppe', 'Jessica']]] },
   entrata: { col: 'entrate', nome: 'entrata', campi: [['da', 'Da chi'], ['importo', 'Importo (€)', 'num'], ['data', 'Data', 'date'], ['note', 'Note', 'area']] },
-  doc: { col: 'documenti', nome: 'documento', campi: [['nome', 'Documento'], ['fase', 'Fase', 'sel', GRUPPI], ['descr', 'Descrizione', 'area'], ['owner', 'Chi se ne occupa'], ['file', 'File'], ['dove', 'Dove si trova'], ['ok', 'Disponibile / fatto', 'chk']] },
   arredo: { col: 'arredo', nome: 'voce di arredo', campi: [['voce', 'Voce'], ['stato', 'A che punto è', 'sel', ['definito', 'stimato', 'proposta']], ['stanza', 'Stanza', 'txt', 'dl-stanza'], ['cat', 'Categoria', 'txt', 'dl-cat'], ['fornitore', 'Fornitore', 'txt', 'dl-forn'], ['preventivo', 'Preventivo (€)', 'num'], ['importo', 'Importo (finale se definito, altrimenti stima) (€)', 'num'], ['pagato', 'Già pagato (€)', 'num'], ['chi', 'Pagato da', 'sel', ['', 'Peppe', 'Jessica']], ['note', 'Note', 'area'], ['link', 'Link al prodotto', 'url']] }
 };
-const PREF = { fase: 'f', rata: 'r', entrata: 'e', doc: 'd', arredo: 'a' };
+const PREF = { fase: 'f', rata: 'r', entrata: 'e', arredo: 'a' };
 function apriEditor(tipo, id, def) {
   const sc = SCHEMI[tipo], o = id ? S[sc.col].find(x => x.id === id) : Object.assign({ id: uid(PREF[tipo]) }, def || {});
   if (!o) return;
@@ -699,7 +683,6 @@ function render() {
   let sez = 'mappa', html;
   if (h.startsWith('#/f/')) { sez = 'home'; html = pagFase(h.slice(4)) }
   else if (h.startsWith('#/pagamenti')) { sez = 'pag'; html = pagPagamenti(h.split('/')[2]) }
-  else if (h === '#/documenti') { sez = 'doc'; html = pagDocumenti() }
   else if (h === '#/arredo') { sez = 'arr'; html = pagArredo() }
   else if (h === '#/budget' || h === '#/fasi') { sez = 'home'; html = home() }
   else if (h.startsWith('#/z/')) html = pagZona(h.slice(4));
@@ -713,7 +696,7 @@ $('app').addEventListener('click', e => {
   const t = e.target;
   if (t.closest('a[target]')) return;
   const ed = t.closest('[data-ed]'); if (ed) return apriEditor(ed.dataset.ed, ed.dataset.id);
-  const nw = t.closest('[data-new]'); if (nw) return apriEditor(nw.dataset.new, null, nw.dataset.new === 'rata' ? { fase: nw.dataset.fase || S.fasi[0].id, iva: 0.04, sal: '', fatturato: false, pagato: false } : nw.dataset.new === 'fase' ? { stato: 'da fare', gruppo: 'Fase di Costruzione', n: Math.max(0, ...S.fasi.map(f => Number(f.n) || 0)) + 1, ivaBudget: 0.04 } : nw.dataset.new === 'arredo' ? { stato: 'stimato', stanza: nw.dataset.stanza || '' } : nw.dataset.new === 'entrata' ? { data: PC.oggi(), da: 'Papà' } : nw.dataset.new === 'doc' ? { fase: GRUPPI[2], ok: false } : {});
+  const nw = t.closest('[data-new]'); if (nw) return apriEditor(nw.dataset.new, null, nw.dataset.new === 'rata' ? { fase: nw.dataset.fase || S.fasi[0].id, iva: 0.04, sal: '', fatturato: false, pagato: false } : nw.dataset.new === 'fase' ? { stato: 'da fare', gruppo: 'Fase di Costruzione', n: Math.max(0, ...S.fasi.map(f => Number(f.n) || 0)) + 1, ivaBudget: 0.04 } : nw.dataset.new === 'arredo' ? { stato: 'stimato', stanza: nw.dataset.stanza || '' } : nw.dataset.new === 'entrata' ? { data: PC.oggi(), da: 'Papà' } : {});
   const az = t.closest('[data-apri]'); if (az) { aperte.add(az.dataset.apri); render(); const d = document.querySelector(`details[data-zona="${CSS.escape(az.dataset.apri)}"]`); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
   const tu = t.closest('[data-tutte]'); if (tu) { if (aperte.size) aperte.clear(); else zoneArredo().Z.forEach(z => aperte.add(z.n)); return render() }
   const aa = t.closest('[data-apri-arr]'); if (aa) { aperte.add(aa.dataset.apriArr); return }
@@ -732,7 +715,6 @@ $('app').addEventListener('toggle', e => { const d = e.target; if (d.dataset && 
 $('app').addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.paga) { const id = t.dataset.paga, v = t.checked; mod(R => { const r = R.rate.find(x => x.id === id); if (r) { r.pagato = v; if (v) r.fatturato = true } }) }
-  if (t.dataset.dok) { const id = t.dataset.dok, v = t.checked; mod(R => { const d = R.documenti.find(x => x.id === id); if (d) d.ok = v }) }
 });
 
 /* ---------- ingresso ---------- */
