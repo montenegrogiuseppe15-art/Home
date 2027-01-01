@@ -624,7 +624,9 @@ async function refresh(){
   if(dirty.size||saving||!PWC)return;
   try{const {w}=await leggiCasa();if(w){const n=norm(await decifraJ(w,PWC));
     /* se nel frattempo è stato modificato qualcosa qui, non sovrascriverlo con la copia remota */
-    if(dirty.size||saving)return;S=n;lsSet('casa_cache',JSON.stringify(S));draw()}}catch(e){}
+    if(dirty.size||saving)return;S=n;lsSet('casa_cache',JSON.stringify(S));
+    /* con un campo scritto a metà la sezione aperta non si ridisegna: si perderebbe il testo */
+    if(window.SCRIVE&&SCRIVE()){scene();doors();avvisoPw()}else draw()}}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();loadPF()}});
 setInterval(()=>{if(!document.hidden&&!cur){refresh();doors()}},60000);
@@ -1657,10 +1659,10 @@ async function loadPF(){
   const pw=lsGet('pw_portafoglio');
   try{let d=(await DATI.leggi('portafoglio/dati.json')).w;
     if(!d)throw new Error('rete');
-    if(d.ct){PFRAW=d;if(!pw){PF=null;PFERR='pw';if(cur)panel();return}
-      try{d=await decifraJ(d,pw)}catch(e){lsSet('pw_portafoglio',null);PF=null;PFERR='pwerr';if(cur)panel();return}}
-    PF=d;PFERR=null;if(cur)panel()}
-  catch(e){if(!PF){PFERR=(e.message==='token'||e.message==='serve-token')?'token':'rete'};if(cur)panel()}
+    if(d.ct){PFRAW=d;if(!pw){PF=null;PFERR='pw';if(cur&&tab==='portafoglio')panel();return}
+      try{d=await decifraJ(d,pw)}catch(e){lsSet('pw_portafoglio',null);PF=null;PFERR='pwerr';if(cur&&tab==='portafoglio')panel();return}}
+    PF=d;PFERR=null;if(cur&&tab==='portafoglio')panel()}
+  catch(e){if(!PF){PFERR=(e.message==='token'||e.message==='serve-token')?'token':'rete'};if(cur&&tab==='portafoglio')panel()}
 }
 async function start(){
   gate.hidden=false;
@@ -1716,8 +1718,11 @@ $('aPwOk').onclick=()=>cambiaPwScreen();
 $('aPwNo').onclick=()=>{const d=new Date();d.setDate(d.getDate()+7);lsSet('pw_rinvio',`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);avvisoPw()};
 
 scene();doors();loadPF();start();
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* aggiorna.js ricarica l'app quando esce una versione nuova: qui si dice quando non può farlo.
+   Con una sezione aperta aspetta che l'app sia rimasta chiusa almeno 10 minuti; la sezione poi si riapre da sola (è nell'indirizzo) */
+window.OCCUPATO=pausa=>!!(dirty.size||saving||!gate.hidden||SAL.occupato()||($('shq')&&$('shq').value)||document.querySelector('.sal-vis')||(cur&&pausa<600000));
 }
 </script>
+<script src="aggiorna.js"></script>
 </body>
 </html>

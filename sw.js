@@ -1,7 +1,7 @@
 // Service worker della casa: si apre anche senza rete e mostra l'ultima copia salvata.
 // Il portafoglio ha il suo service worker nella cartella portafoglio/.
-const NOME = 'casa-v61';
-const BASE = ['./', './index.html', './dati.js', './stile.css', './icone.js', './villa.js', './salute.js', './manifest.json', './villa-192.png', './villa-512.png'];
+const NOME = 'casa-v62';
+const BASE = ['./', './index.html', './dati.js', './stile.css', './icone.js', './villa.js', './salute.js', './aggiorna.js', './manifest.json', './villa-192.png', './villa-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(NOME).then(c => c.addAll(BASE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('casa-') && n !== NOME).map(n => caches.delete(n)))));
