@@ -303,5 +303,6 @@ window.SALUTE = (() => {
       if (k === 'salval') { const e = s.esami.find(x => x.id === f.dataset.id); if (!e) return 'ui'; uniscivalori(e, pulVal([{ n: v('n'), v: v('v'), u: v('u'), min: v('min'), max: v('max') }])); msg = v('n') + ' salvato.'; return 'save' }
       if (k === 'salinc') { const j = dalTesto(f.t.value); if (j && importa(o, j, f.dataset.id)) return 'save'; msg = 'Non riesco a leggerlo: incolla tutta la risposta di Claude, comprese le parentesi graffe.'; return 'msg' }
       return null }
-    return { adesso, apriIdee: v => { ideeOpen = v }, vedi, naviga, agisci, invia, importa, reset, allega: (o, files) => allega(o, aperto, files), sposta: id => { chi = id } } };
+    return { occupato: () => !!lavoro, /* un allegato si sta caricando o aprendo: non ricaricare la pagina */
+      adesso, apriIdee: v => { ideeOpen = v }, vedi, naviga, agisci, invia, importa, reset, allega: (o, files) => allega(o, aperto, files), sposta: id => { chi = id } } };
 })();
