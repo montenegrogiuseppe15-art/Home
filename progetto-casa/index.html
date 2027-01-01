@@ -124,6 +124,9 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .seg{display:inline-flex;background:var(--vetro2);border-radius:99px;padding:3px;margin-bottom:12px;flex-wrap:wrap}
 .seg button{border:0;background:none;color:var(--ink2);padding:8px 15px;border-radius:99px;cursor:pointer;font-weight:600;font-size:14px;min-height:40px}
 .seg button.on{background:var(--acceso);color:var(--acceso-ink)}
+.filtri{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filtri button{border:0;border-radius:99px;padding:8px 15px;min-height:40px;background:var(--vetro2);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}
+.filtri button[aria-pressed=true]{background:var(--acc);color:var(--acceso-ink)}
 .azioni{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .msg{padding:10px 12px;border-radius:12px;background:var(--line);font-size:14px;margin-bottom:12px}
 .msg.warn{background:light-dark(#f3e8d2,#433a28)}
@@ -405,7 +408,7 @@ function pagFase(id) {
 
 /* un solo elenco: tutte le rate sotto il loro contratto, pagate e no; conta solo la spunta */
 const perData = (a, b) => (a.data || '9999').localeCompare(b.data || '9999') || String(a.sal || '').localeCompare(String(b.sal || ''), 'it', { numeric: true });
-let vistaPag = 'rate';
+let vistaPag = 'rate', vistaFondi = '';
 function pagPagamenti(sub) {
   vistaPag = sub === 'entrate' ? sub : 'rate';
   const T = PC.totali(S), seg = `<div class="seg">${[['rate', 'Rate'], ['entrate', 'Fondi ricevuti']].map(([k, l]) => `<button data-vp="${k}" class="${vistaPag === k ? 'on' : ''}" aria-pressed="${vistaPag === k}">${l}</button>`).join('')}</div>`;
@@ -421,14 +424,16 @@ function pagPagamenti(sub) {
       + (S.rate.length ? '' : '<p class="vuoto">Nessuna rata. Aggiungi la prima con "+ Nuova rata".</p>')
       + `<p class="tenue" style="margin:18px 0 0">L'arredo si segna a parte: ne mancano ${eur0(T.arredoDaPagare)}. <a href="#/arredo" style="text-decoration:underline">Apri Arredo</a></p>`;
   } else {
-    const F = fondi();
-    o = `<div class="kv"><span>Ricevuti in tutto</span><b>${eur(F.tot)}</b></div><div class="kv"><span>Già spesi</span><b>${eur(T.pag)}</b></div><div class="kv"><span>Ancora disponibili</span><b class="${T.disponibili >= 0 ? 'su' : 'giu'}">${eur(T.disponibili)}</b></div>`
-      + F.L.map(x => { const noi = x.nome === 'Peppe' || x.nome === 'Jessica';
+    const F = fondi(), sel = F.L.find(x => x.nome === vistaFondi), vedi = sel ? [sel] : F.L;
+    o = `<div class="filtri" role="group" aria-label="Di chi sono i fondi">${[['', 'Tutti'], ...F.L.map(x => [x.nome, x.nome])].map(([k, l]) => `<button data-ff="${esc(k)}" aria-pressed="${k === (sel ? sel.nome : '')}">${esc(l)}</button>`).join('')}</div>`
+      + (sel ? `<p class="tenue" style="margin:0">Messi da ${esc(sel.nome)}</p><div class="hero">${eur0(sel.tot)}</div><p class="tenue" style="margin:0">${F.tot ? perc(sel.tot, F.tot) + ' dei ' + eur0(F.tot) + ' ricevuti in tutto' : 'Ancora nessun fondo registrato'}</p>`
+        : `<div class="kv"><span>Ricevuti in tutto</span><b>${eur(F.tot)}</b></div><div class="kv"><span>Già spesi</span><b>${eur(T.pag)}</b></div><div class="kv"><span>Ancora disponibili</span><b class="${T.disponibili >= 0 ? 'su' : 'giu'}">${eur(T.disponibili)}</b></div>`)
+      + vedi.map(x => { const noi = x.nome === 'Peppe' || x.nome === 'Jessica';
         return `<div class="gruppo"><b>${esc(x.nome)}</b><span class="tenue">${eur0(x.tot)}</span></div>`
           + x.l.map(e => `<div class="row"><span></span><span class="t" data-ed="${e.tipo}" data-id="${e.id}"><b>${esc(e.nome)}</b><small>${[e.tipo === 'entrata' ? '' : e.tipo === 'rata' ? 'Rata pagata' : 'Arredo pagato', fmtD(e.data)].filter(Boolean).join(' · ')}</small></span><span class="v">${eur(e.importo)}</span></div>`).join('')
           + (noi && !x.l.length ? `<p class="tenue" style="margin:8px 0 0">Niente finora. Si riempie da sé quando in una rata o nell'arredo scegli "${esc(x.nome)}" come chi ha pagato.</p>` : '')
           + `<div class="mini"><button data-new="entrata" data-da="${esc(x.nome)}">+ Aggiungi</button></div>` }).join('')
-      + `<div class="azioni" style="margin-top:20px"><button class="btn" data-new="entrata">+ Fondi da un'altra persona</button></div>
+      + `${sel ? '' : `<div class="azioni" style="margin-top:20px"><button class="btn" data-new="entrata">+ Fondi da un'altra persona</button></div>`}
       <p class="tenue" style="margin:10px 0 0">Le spese già segnate come pagate da Peppe o Jessica sono contate: non aggiungerle una seconda volta.</p>`;
   }
   return `<section class="card"><h2>Pagamenti ${vistaPag !== 'entrate' ? '<button data-new="rata">+ Nuova rata</button>' : ''}</h2>${seg}${o}</section>`;
@@ -731,6 +736,7 @@ $('app').addEventListener('click', e => {
   const va = t.closest('[data-va]'); if (va) { vistaArr = va.dataset.va; return render() }
   const ac = t.closest('[data-acc]'); if (ac) { const id = ac.dataset.acc; return mod(R => { const a = R.arredo.find(x => x.id === id); if (a) a.stato = 'stimato' }) }
   const sc = t.closest('[data-scarta]'); if (sc) { const id = sc.dataset.scarta; return mod(R => { R.arredo = R.arredo.filter(x => x.id !== id) }) }
+  const ff = t.closest('[data-ff]'); if (ff) { vistaFondi = ff.dataset.ff; return render() }
   const vp = t.closest('[data-vp]'); if (vp) { vistaPag = vp.dataset.vp; history.replaceState(null, '', '#/pagamenti/' + vp.dataset.vp); return render() }
   const go = t.closest('[data-go]'); if (go) location.hash = go.dataset.go;
 });
