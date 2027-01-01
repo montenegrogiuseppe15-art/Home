@@ -5,7 +5,7 @@
   color-scheme:dark;
   --f:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,system-ui,sans-serif;
   /* sfondo */
-  --cielo1:#2d5c8a;--cielo2:#54718f;--cielo3:#84695c;--cielo4:#8a4d22;--cielo5:#45260f;
+  --cielo1:#2d5c8a;--cielo2:#54718f;--cielo3:#84695c;--cielo4:#8a4d22;--cielo5:#45260f;--alone:rgba(255,196,120,.34); /* ora.js li cambia secondo l'ora */
   /* testo */
   --ink:#fff;--ink2:rgba(255,255,255,.76);--mute:var(--ink2);
   /* superfici */
@@ -27,7 +27,7 @@
 html{-webkit-text-size-adjust:100%;background:var(--cielo5)}
 body{margin:0;color:var(--ink);font:16px/1.45 var(--f);-webkit-font-smoothing:antialiased}
 body::before{content:'';position:fixed;inset:-1px;z-index:-1;pointer-events:none;
-  background:radial-gradient(60% 26% at 72% 64%,rgba(255,196,120,.34),transparent 70%),radial-gradient(70% 30% at 10% 82%,rgba(36,16,6,.5),transparent 75%),
+  background:radial-gradient(60% 26% at 72% 64%,var(--alone),transparent 70%),radial-gradient(70% 30% at 10% 82%,rgba(36,16,6,.5),transparent 75%),
    linear-gradient(180deg,var(--cielo1) 0,var(--cielo2) 34%,var(--cielo3) 58%,var(--cielo4) 78%,var(--cielo5) 100%)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{-webkit-tap-highlight-color:transparent}
