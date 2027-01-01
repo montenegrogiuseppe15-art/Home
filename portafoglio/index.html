@@ -1020,7 +1020,7 @@ leggiDati().then(async d => {
 }).catch(e => { document.getElementById('app').innerHTML = e.message === 'serve-token' || e.message === 'token'
   ? '<h1>Il mio portafoglio</h1><div class="card"><h2>Serve il collegamento</h2><p class="tenue">I dati ora sono nel repository privato Casita: per aprirli da questo telefono salva il token GitHub (lo stesso della casa) da <a href="../" style="text-decoration:underline">La Casita → Collegamento</a>.</p></div>'
   : 'Dati non disponibili. Riprova tra poco.'; });
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
+<script src="../aggiorna.js"></script>
 </body>
 </html>

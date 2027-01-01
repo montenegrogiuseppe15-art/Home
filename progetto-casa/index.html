@@ -756,8 +756,10 @@ async function avvia() {
   }
   lsSet('pc_cache', JSON.stringify(S)); stato(hasTok() ? '' : 'Solo lettura: collega la casa a GitHub'); apri();
 }
+window.OCCUPATO = () => !!(ops.length || saving);
 avvia();
 }
 </script>
+<script src="../aggiorna.js" data-sw="../sw.js"></script>
 </body>
 </html>
