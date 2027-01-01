@@ -111,13 +111,19 @@ h3{font-size:12px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;l
 .bt .pg{background:var(--wood)}
 .bt .rest{background:#9a6b3c}
 .bt u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
+/* contratti: pagato e da pagare */
+.contr{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:12px 28px;align-items:center}
+.contr svg{max-width:210px;margin:0 auto}
+@media(max-width:560px){.contr{grid-template-columns:minmax(0,1fr)}}
+.pal{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:-1px}
+.ctr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+h3+.ctr{border-top:0}
+.ctr small{display:block;color:var(--ink2);font-size:12px}.ctr .r{text-align:right;white-space:nowrap}
+.ctb{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(255,255,255,.24);overflow:hidden}.ctb i{display:block;height:100%;background:var(--acc)}
 .legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink2);margin-top:8px}
 .legenda i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 svg{display:block;width:100%;height:auto;overflow:visible}
 .gt{font:11px var(--f);fill:var(--ink2)}
-.gl{font:600 12px var(--f);fill:var(--ink)}
-.hit{fill:transparent;cursor:pointer}
-.hit:hover{fill:light-dark(rgba(156,107,66,.08),rgba(201,154,108,.12))}
 .tip{position:fixed;z-index:50;display:none;pointer-events:none;background:var(--acceso);color:var(--acceso-ink);padding:7px 10px;border-radius:10px;font-size:12px;white-space:pre-line;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:260px}
 /* pulsanti, segmenti */
 .btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:600;background:var(--acceso);color:var(--acceso-ink);cursor:pointer}
@@ -305,44 +311,29 @@ document.addEventListener('pointerleave', () => tip.style.display = 'none');
 const largh = () => Math.max(300, Math.round(($('app').clientWidth || 640) - 34));
 let ultimaL = 0; addEventListener('resize', () => { if (Math.abs(largh() - ultimaL) > 40) render() });
 const dnum = d => new Date(d + 'T12:00').getTime();
-function gantt(fasi) {
-  const T = PC.oggi(), con = fasi.filter(f => f.inizio && f.fine), senza = fasi.filter(f => !(f.inizio && f.fine));
-  if (!con.length) return '<p class="vuoto">Aggiungi le date di inizio e fine alle fasi per vedere il cronoprogramma.</p>';
-  let a = Math.min(...con.map(f => dnum(f.inizio)), dnum(T)), b = Math.max(...con.map(f => dnum(f.fine)), dnum(T));
-  const da = new Date(a); da.setDate(1); a = da.getTime(); const db = new Date(b); db.setMonth(db.getMonth() + 1, 1); b = db.getTime();
-  const W = largh(), L = Math.min(170, Math.round(W * .34)), R = 10, H = 26, top = 22, h = top + fasi.length * H + 6;
-  const X = t => L + (t - a) / (b - a) * (W - L - R);
-  let o = '';
-  /* griglia ogni trimestre */
-  const m = new Date(a), passo = (W - L - R) / ((b - a) / 2.63e9) * 3 < 46 ? 6 : 3;
-  while (m.getTime() <= b) { const x = X(m.getTime());
-    if (m.getMonth() % passo === 0) o += `<line x1="${x}" x2="${x}" y1="${top - 4}" y2="${h}" stroke="var(--line)"/><text class="gt" x="${x + 3}" y="12">${MESI[m.getMonth()]} ${String(m.getFullYear()).slice(2)}</text>`;
-    m.setMonth(m.getMonth() + 1) }
-  fasi.forEach((f, i) => { const y = top + i * H, c = PC.fase(S, f);
-    o += `<a href="#/f/${f.id}"><rect class="hit" x="0" y="${y}" width="${W}" height="${H}" rx="6"/>
-      <text class="gl" x="0" y="${y + 17}">${(lb => esc(lb.length > Math.floor(L / 7.2) ? lb.slice(0, Math.floor(L / 7.2) - 1) + '…' : lb))((f.n != null ? f.n + '. ' : '') + f.nome)}</text>`;
-    if (f.inizio && f.fine) { const x1 = X(dnum(f.inizio)), x2 = Math.max(X(dnum(f.fine)), x1 + 4), st = f.stato;
-      const tt = `${f.nome}\n${fmtD(f.inizio)} → ${fmtD(f.fine)}\n${STATI[st] || st} · pagato ${eur0(c.pag)} di ${eur0(c.tot)}`;
-      o += `<rect x="${x1}" y="${y + 6}" width="${x2 - x1}" height="${H - 12}" rx="4" fill="${st === 'fatta' ? 'var(--done)' : st === 'in corso' ? 'var(--wood)' : 'none'}" stroke="${st === 'da fare' ? 'var(--wood)' : 'none'}" stroke-width="1.5" stroke-dasharray="${st === 'da fare' ? '4 3' : ''}" data-tip="${esc(tt)}"/>`;
-    } else o += `<text class="gt" x="${L}" y="${y + 17}">date da definire</text>`;
-    o += '</a>' });
-  const xt = X(dnum(T));
-  o += `<line x1="${xt}" x2="${xt}" y1="${top - 6}" y2="${h}" stroke="var(--loss)" stroke-width="1.5"/><text class="gt" x="${xt + 4}" y="${h + 12}" style="fill:var(--loss)">oggi</text>`;
-  return `<svg viewBox="0 0 ${W} ${h + 16}" role="img" aria-label="Cronoprogramma delle fasi">${o}</svg>
-   <div class="legenda"><span><i style="background:var(--done)"></i>Fatta</span><span><i style="background:var(--wood)"></i>In corso</span><span><i style="border:1.5px dashed var(--wood)"></i>Da fare</span><span><i style="background:var(--loss);width:2px"></i>Oggi</span></div>`;
+/* contratti: le rate delle fasi, IVA compresa. L'arredo è a parte perché non ha un contratto con rate */
+function contratti() {
+  const L = S.fasi.filter(f => f.id !== PC.ARREDO).map(f => ({ f, ...PC.fase(S, f) })).filter(x => x.n).map(x => ({ ...x, manca: x.tot - x.pag }));
+  const tot = PC.somma(L, x => x.tot), pag = PC.somma(L, x => x.pag);
+  return { L, tot, pag, manca: tot - pag };
 }
-function barreMesi(aperte) {
-  const t = PC.oggi(), base = new Date(t.slice(0, 7) + '-01T12:00'), mesi = [];
-  for (let i = 0; i < 8; i++) { const d = new Date(base); d.setMonth(d.getMonth() + i); mesi.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) }
-  const v = mesi.map(k => PC.somma(aperte.filter(x => x.data && x.data.slice(0, 7) === k && x.data >= t), x => x.importo));
-  const max = Math.max(...v, 1), W = window.innerWidth > 820 ? Math.round(largh() * 7 / 12 - 20) : largh(), H = 190, top = 18, bot = 26, bw = (W - 20) / 8;
-  let o = `<line x1="0" x2="${W}" y1="${H - bot}" y2="${H - bot}" stroke="var(--axis)"/>`;
-  v.forEach((x, i) => { const hgt = x / max * (H - top - bot), cx = 10 + i * bw, [y, mm] = mesi[i].split('-');
-    const vv = aperte.filter(r => r.data && r.data.slice(0, 7) === mesi[i] && r.data >= t);
-    const tt = `${MESI_L[+mm - 1]} ${y}: ${eur(x)}` + (vv.length ? '\n' + vv.map(r => `· ${nomeF(r.fase)}, ${r.voce}`).join('\n') : '');
-    if (x) o += `<path d="M${cx + 8},${H - bot} v${-(hgt - 4)} q0,-4 4,-4 h${bw - 24} q4,0 4,4 v${hgt - 4} z" fill="var(--wood)"/><text class="gt" x="${cx + bw / 2}" y="${H - bot - hgt - 5}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${kE(x)}</text>`;
-    o += `<text class="gt" x="${cx + bw / 2}" y="${H - 8}" text-anchor="middle">${MESI[+mm - 1]}${mm === '01' || i === 0 ? ' ' + y.slice(2) : ''}</text><rect class="hit" x="${cx}" y="0" width="${bw}" height="${H}" data-tip="${esc(tt)}"/>` });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pagamenti previsti nei prossimi 8 mesi">${o}</svg>`;
+const perc = (v, tot) => { const p = tot ? v / tot * 100 : 0; return (p > 0 && p < 1 ? 'meno di 1' : p > 99 && p < 100 ? 'più di 99' : nf(p, 0)) + '%' };
+function cardContratti() {
+  const C = contratti();
+  if (!C.tot) return '<section class="card c12"><h2>Contratti: quanto manca</h2><p class="vuoto">Aggiungi le rate dei contratti per vedere quanto manca da pagare.</p></section>';
+  const r = 84, giro = 2 * Math.PI * r, q = Math.min(1, Math.max(0, C.pag / C.tot)), T = PC.totali(S);
+  const aperti = C.L.filter(x => x.manca > .5).sort((a, b) => b.manca - a.manca), chiusi = C.L.filter(x => x.manca <= .5), max = Math.max(...aperti.map(x => x.tot), 1);
+  return `<section class="card c12"><h2>Contratti: quanto manca <a href="#/pagamenti">Rate</a></h2><div class="contr">
+     <svg viewBox="0 0 200 200" role="img" aria-label="Sui contratti mancano ${eur0(C.manca)} su ${eur0(C.tot)}; pagati ${eur0(C.pag)}">
+       <circle cx="100" cy="100" r="${r}" fill="none" stroke="rgba(255,255,255,.24)" stroke-width="20" data-tip="Da pagare ${eur0(C.manca)} (${perc(C.manca, C.tot)})"/>
+       ${q > 0 ? `<circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--acc)" stroke-width="20" stroke-dasharray="${(q * giro).toFixed(2)} ${giro.toFixed(2)}" transform="rotate(-90 100 100)" data-tip="Pagato ${eur0(C.pag)} (${perc(C.pag, C.tot)})"/>` : ''}
+       <text class="gt" x="100" y="80" text-anchor="middle" style="font-size:13px">Mancano</text><text x="100" y="107" text-anchor="middle" style="font:700 24px var(--f);fill:var(--ink)">${eur0(C.manca)}</text><text class="gt" x="100" y="127" text-anchor="middle" style="font-size:13px">${perc(C.manca, C.tot)} del totale</text></svg>
+     <div><div class="kv"><span>Totale da contratto</span><b>${eur0(C.tot)}</b></div>
+       <div class="kv"><span><i class="pal" style="background:var(--acc)"></i>Già pagato</span><b>${eur0(C.pag)}</b></div>
+       <div class="kv"><span><i class="pal" style="background:rgba(255,255,255,.34)"></i>Ancora da pagare</span><b>${eur0(C.manca)}</b></div>
+       <p class="tenue" style="margin:8px 0 0">IVA compresa. L'arredo è a parte: ne mancano ${eur0(T.arredoDaPagare)}.</p></div></div>
+     ${aperti.length ? `<h3>Dove manca</h3>${aperti.map(x => `<a class="ctr" href="#/f/${x.f.id}" data-tip="${esc(`${x.f.nome}\nPagato ${eur0(x.pag)} di ${eur0(x.tot)}`)}"><span>${esc(x.f.nome)}${x.f.fornitore ? `<small>${esc(x.f.fornitore)}</small>` : ''}</span><span class="r"><b>${eur0(x.manca)}</b><small>su ${eur0(x.tot)}</small></span><span class="ctb" style="width:${Math.max(2, x.tot / max * 100).toFixed(1)}%"><i style="width:${(x.pag / x.tot * 100).toFixed(1)}%"></i></span></a>`).join('')}` : ''}
+     ${chiusi.length ? `<p class="tenue" style="margin:10px 0 0">Già saldati: ${chiusi.map(x => esc(x.f.nome)).join(', ')}.</p>` : ''}</section>`;
 }
 function costoVsBudget() {
   const rows = S.fasi.map(f => ({ f, c: PC.fase(S, f), b: PC.budgetIva(f) })), max = Math.max(...rows.map(r => Math.max(r.c.tot, r.b)), 1);
@@ -368,6 +359,7 @@ function home() {
   const n90 = PC.somma(T.prossime.filter(r => dnum(r.data) - Date.now() < 90 * 864e5), r => r.importo);
   const ko = S.documenti.filter(d => !d.ok);
   return `<div class="grid">
+   ${cardContratti()}
    <section class="card c7"><p class="tenue" style="margin:0">Costo previsto della casa, arredo compreso</p><div class="hero">${eur0(T.tot)}</div>
      <div class="meter" role="img" aria-label="Pagato ${nf(p, 0)}%"><i style="width:${p.toFixed(1)}%"></i></div>
      <p class="tenue" style="margin:0"><b style="color:var(--ink)">${eur0(T.pag)}</b> pagati (${nf(p, 0)}%) · <b style="color:var(--ink)">${eur0(T.daPagare)}</b> ancora da pagare</p></section>
@@ -384,10 +376,7 @@ function home() {
      <a class="tile" href="#/documenti"><small>Documenti</small><b>${T.docOk} di ${S.documenti.length}</b><span>${ko.length ? ko.length + ' ancora da avere' : 'tutti a posto'}</span></a>
    </div>
    ${T.passate.length ? `<div class="c12 msg warn"><b>${T.passate.length} rate hanno la data prevista già passata</b> (${eur0(PC.somma(T.passate, r => r.importo))}): segnale pagate oppure aggiorna la data. <a href="#/pagamenti" style="text-decoration:underline">Vedi</a></div>` : ''}
-   <section class="card c12"><h2>Cronoprogramma <a href="#/fasi">Tutte le fasi</a></h2>${gantt(S.fasi)}</section>
-   <section class="card c7"><h2>Pagamenti previsti per mese <a href="#/pagamenti">Calendario</a></h2>${barreMesi([...T.prossime])}
-     <p class="tenue" style="margin:6px 0 0">Senza data: ${eur0(PC.somma(T.senzaData, r => r.importo))} di rate e ${eur0(T.arredoDaPagare)} di arredo.</p></section>
-   <section class="card c5"><h2>In arrivo</h2>${T.prossime.slice(0, 5).map(rataRow).join('') || '<p class="vuoto">Nessuna rata in calendario.</p>'}</section>
+   <section class="card c12"><h2>Prossime rate <a href="#/pagamenti">Tutte</a></h2>${T.prossime.slice(0, 5).map(rataRow).join('') || '<p class="vuoto">Nessuna rata in calendario.</p>'}</section>
    <section class="card c7"><h2>Costo per fase e budget</h2>${costoVsBudget()}</section>
    <section class="card c5"><h2>Documenti mancanti <a href="#/documenti">Tutti</a></h2>${ko.length ? ko.map(docRow).join('') : '<p class="vuoto">Tutti i documenti sono a posto.</p>'}</section>
   </div>`;
@@ -399,8 +388,7 @@ function pagFasi() {
     return `<div class="fase" data-go="#/f/${f.id}"><span><span class="n">${nfB(f)}${esc(f.nome)}</span> ${chipStato(f.stato)}<br><small class="tenue">${esc(f.fornitore || '')}${f.inizio ? (f.fornitore ? ' · ' : '') + fmtD(f.inizio) + (f.fine ? ' → ' + fmtD(f.fine) : '') : ''}</small></span>
       <span class="r"><b>${eur0(c.tot)}</b><br><small class="tenue">pagato ${nf(p, 0)}%</small></span>
       <div class="full meter sm"><i style="width:${p.toFixed(1)}%"></i></div></div>` };
-  return `<section class="card"><h2>Cronoprogramma</h2>${gantt(S.fasi)}</section>
-   <section class="card" style="margin-top:12px"><h2>Fasi <button data-new="fase">+ Nuova fase</button></h2>
+  return `<section class="card"><h2>Fasi <button data-new="fase">+ Nuova fase</button></h2>
    ${gr.map(g => { const l = S.fasi.filter(f => f.gruppo === g).sort((x, y) => (x.n ?? 99) - (y.n ?? 99));
      return `<div class="gruppo"><b>${esc(g)}</b><span class="tenue">${eur0(PC.somma(l, f => PC.fase(S, f).tot))}</span></div>${l.map(riga).join('')}` }).join('')}</section>`;
 }
