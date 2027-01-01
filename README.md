@@ -14,6 +14,6 @@ La mappa, i render e le stime per zona stanno in `mappa/` nel repository **priva
 
 Lo stile è uno solo per tutte le pagine: colori, tessere, barra in basso e sfondo stanno in `stile.css`, le icone in `icone.js`. Una tessera è scura a riposo e bianca quando c'è qualcosa da fare.
 
-La parte Salute (referti, valori, controlli) è in `salute.js`. Gli allegati stanno in `salute/` nel repository **privato** `Casita`, ognuno cifrato con una chiave sua: qui non vanno mai messi, nemmeno come esempio.
+La parte Salute (referti, valori per area, controlli per zona) è in `salute.js`. I referti letti da Claude arrivano nella "posta" (`salute/posta/` in `Casita`): pacchi cifrati che si aprono solo con la chiave privata della persona, salvata in casa.json. Gli allegati stanno in `salute/` nel repository **privato** `Casita`, ognuno cifrato con una chiave sua: qui non vanno mai messi, nemmeno come esempio.
 
 Ogni nuovo progetto (per esempio il budget di casa) va in una cartella sua.

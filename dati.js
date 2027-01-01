@@ -86,12 +86,28 @@ window.DATI = (() => {
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, key, u.subarray(12));
   }
   async function eliminaAllegato(p) {
-    const cart = await api(PRIV, '/contents/salute?ref=main'); if (!cart.ok) throw errore('rete');
+    const cart = await api(PRIV, `/contents/${p.replace(/\/[^/]*$/, '')}?ref=main`); if (!cart.ok) throw errore('rete');
     const f = (await cart.json()).find(x => x.path === p); if (!f) return;
     const r = await api(PRIV, '/contents/' + p, { method: 'DELETE', body: JSON.stringify({ message: 'La Casita: allegato tolto', sha: f.sha, branch: 'main' }) });
     if (!r.ok) throw errore('errore ' + r.status);
   }
-  return { leggi, scrivi, immagine, pulisciImmagini, caricaAllegato, leggiAllegato, eliminaAllegato, PRIV, pub, tok };
+  /* posta della Salute: pacchi cifrati per una sola persona (ECDH P-256, HKDF-SHA256, AES-256-GCM).
+     Un pacco è: chiave pubblica usa e getta (65 byte), iv (12 byte), testo cifrato. */
+  const EC = { name: 'ECDH', namedCurve: 'P-256' };
+  async function postaChiave() { const k = await crypto.subtle.generateKey(EC, true, ['deriveBits']), j = await crypto.subtle.exportKey('jwk', k.privateKey); return { x: j.x, y: j.y, d: j.d } }
+  async function postaLeggi(chi, k) { const u64 = s => deb64(s.replace(/-/g, '+').replace(/_/g, '/')), pub = new Uint8Array(65); pub[0] = 4; pub.set(u64(k.x), 1); pub.set(u64(k.y), 33);
+    const r = await api(PRIV, '/contents/salute/posta?ref=main'); if (!r.ok && r.status !== 404) throw errore('rete');
+    const L = r.ok ? await r.json() : [], nome = `salute/posta/${chi}.pub`, f = L.find(x => x.path === nome);
+    let uguale = false; if (f) { const q = await api(PRIV, '/contents/' + nome + '?ref=main'); if (!q.ok) throw errore('rete'); uguale = ((await q.json()).content || '').replace(/\s/g, '') === b64(pub) }
+    if (!uguale) { const body = { message: 'La Casita: posta', content: b64(pub), branch: 'main' }; if (f) body.sha = f.sha; await api(PRIV, '/contents/' + nome, { method: 'PUT', body: JSON.stringify(body) }) }
+    const priv = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: k.x, y: k.y, d: k.d }, EC, false, ['deriveBits']), out = [];
+    for (const x of L.filter(x => x.path.startsWith(`salute/posta/${chi}-`)).slice(0, 20)) try {
+      const q = await api(PRIV, '/contents/' + x.path + '?ref=main', { headers: { Authorization: 'Bearer ' + tok(), Accept: 'application/vnd.github.raw+json' } }); if (!q.ok) continue;
+      const u = new Uint8Array(await q.arrayBuffer()), e = await crypto.subtle.importKey('raw', u.slice(0, 65), EC, false, []), z = await crypto.subtle.deriveBits({ name: 'ECDH', public: e }, priv, 256);
+      const a = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: u.slice(0, 65), info: new TextEncoder().encode('casita-salute') }, await crypto.subtle.importKey('raw', z, 'HKDF', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      out.push({ p: x.path, j: JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(65, 77) }, a, u.slice(77)))) }) } catch (e) {} /* chiave vecchia o file rovinato: si salta */
+    return out }
+  return { postaChiave, postaLeggi, leggi, scrivi, immagine, pulisciImmagini, caricaAllegato, leggiAllegato, eliminaAllegato, PRIV, pub, tok };
 })();
 
 /* Cifratura comune: AES-256-GCM, chiave da PBKDF2-SHA256. Le copie nuove usano 600.000 iterazioni ("it"). */

@@ -31,14 +31,54 @@ window.SALUTE = (() => {
     { g: 'Prevenzione a casa', L: [{ k: 'testicoli', s: 'M', t: 'Autoesame dei testicoli', n: 1, u: 'm', p: 'Bastano due minuti dopo la doccia' }, { k: 'seno', s: 'F', t: 'Autoesame del seno', n: 1, u: 'm', p: 'Una settimana dopo il ciclo' }, { k: 'peso', t: 'Peso e girovita', n: 1, u: 'm', p: 'Sempre alla stessa ora' }, { k: 'armadietto', t: 'Scadenze dei farmaci in casa', n: 6, u: 'm', p: 'Controlla l\'armadietto e la cassetta di pronto soccorso' }] },
     { g: 'Sport e visite', L: [{ k: 'sportiva', t: 'Visita medico sportiva', n: 1, u: 'a', p: 'Serve per il certificato e con l\'elettrocardiogramma controlla anche il cuore', re: /medico sportiv|certificato sportiv|idoneita/ }, { k: 'medico', t: 'Visita dal medico di base', n: 1, u: 'a', p: 'Per fare il punto insieme', re: /medico di (base|famiglia)|medico curante/ }, { k: 'postura', t: 'Fisioterapista o postura', n: 1, u: 'a', p: 'Se hai dolori o ti alleni spesso', re: /fisioterap|postur/ }] }
   ];
+  /* Aree dei valori: la prima che riconosce il nome vince, quindi l'ordine conta (urine prima di tutto, emoglobina glicata prima dell'emocromo).
+     Chi non è riconosciuto usa l'area scritta nel referto importato ("g"), altrimenti finisce in Altri esami. */
+  const AREE = [
+    { k: 'urine', t: 'Urine', i: 'goccia', re: /urin(?!e?mia)|uminuria|\bdelle 24 ore/ },
+    { k: 'infezioni', t: 'Infezioni', i: 'scudo', re: /sifilid|treponema|epatit|hbsag|\bhiv\b|\bhcv\b|\bhbv\b|\bwnv\b|west nile|test nat|toxo|rosolia|citomegal|\bcmv\b|mononucle|\bebv\b|epstein|tampon|covid|sars|borrelia|helicobacter/ },
+    { k: 'zuccheri', t: 'Zuccheri', i: 'zucchero', re: /glicemi|glucosio|glicat|hba1c|insulin|\bhoma\b|peptide c/ },
+    { k: 'grassi', t: 'Grassi nel sangue', i: 'ricordi', re: /colesterol|\bhdl\b|\bldl\b|triglicerid|lipoprotein|apolipo/ },
+    { k: 'coagulazione', t: 'Coagulazione', i: 'provetta', re: /\binr\b|protrombin|tromboplastin|\ba?ptt\b|fibrinogeno|d dimero|antitrombina/ },
+    { k: 'ferro', t: 'Ferro', i: 'ferro', re: /ferritin|sideremi|transferrin|\bferro\b|\btibc\b/ },
+    { k: 'emocromo', t: 'Emocromo', i: 'goccia', re: /globul[io] (ross|bianc)|volume globulare|per globulo|emoglobin|ematocrit|eritrocit|leucocit|reticolocit|piastrin|neutrofil|linfocit|monocit|basofil|eosinofil|granulocit|\b(wbc|rbc|hgb|hct|mcv|mch|mchc|rdw|plt|mpv|pdw|pct)\b/ },
+    { k: 'fegato', t: 'Fegato e pancreas', i: 'fegato', re: /transaminas|\b(ast|alt|got|gpt|ggt)\b|gamma g|fosfatasi alcalina|bilirubin|colinesteras|amilasi|lipasi/ },
+    { k: 'reni', t: 'Reni', i: 'rene', re: /creatinin|azoto|\burea\b|uricemi|acido urico|filtrat|egfr|cistatin/ },
+    { k: 'tiroide', t: 'Tiroide', i: 'tiroide', re: /\btsh\b|\bf?t[34]\b|tiro|tireo/ },
+    { k: 'sali', t: 'Vitamine e minerali', i: 'sole', re: /vitamin|folat|acido folico|\bb12\b|omocistein|sodio|sodiemi|potassi|\bcalcio|calcemi|magnesi|fosforo|fosfat|cloro|cloruri|\bzinco|selenio/ },
+    { k: 'ormoni', t: 'Ormoni', i: 'provetta', re: /testosteron|estradiol|progesteron|prolattin|cortisol|\bfsh\b|\blh\b|dhea|paratormon|\bpth\b|beta hcg|shbg|androsten/ },
+    { k: 'proteine', t: 'Proteine e infiammazione', i: 'provetta', re: /proteina c|\bpcr\b|\bves\b|procalciton|proteine|albumin|globulin|elettrofores|immunoglob|\big[agme]\b|reumatoid|autoantic|anti nucleo|\bana\b/ },
+    { k: 'prostata', t: 'Prostata', i: 'scudo', re: /\bpsa\b|prostat/ },
+    { k: 'cuore', t: 'Pressione e cuore', i: 'battito', re: /pression|frequenza cardiac|battit|troponin|\bbnp\b|creatinchinas|\bcpk?\b|saturazione/ },
+    { k: 'gruppo', t: 'Gruppo sanguigno', i: 'goccia', re: /gruppo sangu|fattore rh|coombs/ },
+    { k: 'corpo', t: 'Misure del corpo', i: 'persona', re: /\bpeso\b|altezza|\bbmi\b|massa (corporea|grassa|magra)|girovita|circonferenza/ },
+    { k: 'altro', t: 'Altri esami', i: 'documenti', re: /$^/ }
+  ];
+  /* ordine in cui si vedono */
+  const ORDINE = ['emocromo', 'ferro', 'zuccheri', 'grassi', 'fegato', 'reni', 'tiroide', 'sali', 'proteine', 'cuore', 'ormoni', 'coagulazione', 'urine', 'prostata', 'infezioni', 'gruppo', 'corpo', 'altro'];
+  /* l'emocromo è lungo: dentro si divide ancora */
+  const SOTTO = { emocromo: [['Globuli bianchi', /globuli bianc|neutrofil|linfocit|monocit|basofil|eosinofil|granulocit|leucocit|\bwbc\b/], ['Piastrine', /piastrin|\b(plt|mpv|pdw|pct)\b/], ['Globuli rossi', /./]] };
+  /* Zone dei controlli. ks = chiavi del catalogo, re = dove mettere i controlli scritti a mano, tipo = referti collegati */
+  const ZONE = [
+    { k: 'sangue', t: 'Sangue e cuore', i: 'battito', ks: ['donatore', 'base', 'pressione'], re: /sangue|cardio|cuore|pression|analisi|holter|elettrocard/ },
+    { k: 'denti', t: 'Denti', i: 'dente', ks: ['denti', 'igiene', 'spazzolino', 'bite'], re: /dent|bite|ortodon|gengiv/, tipo: 'Dentista' },
+    { k: 'vista', t: 'Vista e udito', i: 'occhio', ks: ['occhi', 'lenti', 'udito'], re: /ocul|occhi|vista|lenti|udito|otorino|orecch/ },
+    { k: 'pelle', t: 'Pelle', i: 'pelle', ks: ['nei'], re: /pelle|derma|\bnei\b/ },
+    { k: 'prev', t: 'Prevenzione', i: 'scudo', ks: ['pap', 'hpv', 'mammo', 'colon', 'prostata', 'gine', 'testicoli', 'seno'], re: /screening|ginecol|urolog|senolog|colon|pap.?test/, tipo: 'Screening' },
+    { k: 'vaccini', t: 'Vaccini', i: 'siringa', ks: ['tetano', 'influenza'], re: /vaccin|richiamo/, tipo: 'Vaccino' },
+    { k: 'medico', t: 'Medico e sport', i: 'medico', ks: ['medico', 'sportiva', 'postura', 'peso'], re: /medico|sport|fisio|postur|ortoped|peso/ },
+    { k: 'altro', t: 'Altro', i: 'documenti', ks: ['armadietto'], re: /$^/ }
+  ];
   const TUTTE = CAT.concat(IDEE.flatMap(x => x.L.map(y => Object.assign({ ind: 1, da: 0, a: 120 }, y))));
   const GG = [['LU', 'L', 'lunedì'], ['MA', 'M', 'martedì'], ['ME', 'M', 'mercoledì'], ['GI', 'G', 'giovedì'], ['VE', 'V', 'venerdì'], ['SA', 'S', 'sabato'], ['DO', 'D', 'domenica']], ICSG = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
   const pulito = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim();
   const numero = v => { const t = String(v ?? '').trim().replace(/\s/g, ''); if (!/^-?\d+([.,]\d+)?$/.test(t)) return null; return parseFloat(t.replace(',', '.')) };
-  const DATA = /^\d{4}-\d{2}-\d{2}$/, FILE = /^salute\/[a-f0-9]{16,64}$/, MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+  const areaDi = v => { const n = pulito(v.n); return (AREE.find(a => a.re.test(n)) || AREE.find(a => a.k === v.g) || AREE[AREE.length - 1]).k };
+  const zonaDi = p => { const n = pulito(p.t); return (ZONE.find(z => z.ks.includes(p.k)) || ZONE.find(z => z.k === p.g) || ZONE.find(z => z.re.test(n)) || ZONE[ZONE.length - 1]).k };
+  const DATA = /^\d{4}-\d{2}-\d{2}$/, FILE = /^salute\/(posta\/(io|jessica)-)?[a-f0-9]{16,64}$/, MIME = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 
-  return ({ esc, fmtD, today, uid, addP, giorni, ogniTxt, stato, ridisegna, salva }) => {
-    let vista = 'sit', aperto = null, valore = null, form = null, msg = '', conferma = null, lavoro = '', pianoEd = null, chi = null, farEd = null;
+  return ({ esc, fmtD, today, uid, addP, giorni, ogniTxt, stato, ridisegna, salva, guarda }) => {
+    let vista = 'sit', aperto = null, valore = null, form = null, msg = '', conferma = null, lavoro = '', pianoEd = null, chi = null, farEd = null, lista = 'aree', area = null, zona = null, filtro = '', posta = [], postaOra = 0;
+    const aperti = new Set();
     const num = n => new Intl.NumberFormat('it-IT', { maximumFractionDigits: 3 }).format(n);
     const dati = o => { const s = o.salute = o.salute || {}; s.esami = s.esami || []; s.piano = s.piano || []; s.farmaci = s.farmaci || []; return s };
     const leggi = o => Object.assign({ esami: [], piano: [], farmaci: [] }, o.salute || {});
@@ -60,6 +100,16 @@ window.SALUTE = (() => {
     function serie(s) { const m = new Map();
       for (const e of ordinati(s)) for (const v of e.val || []) { const k = pulito(v.n) + '|' + pulito(v.u); if (!m.has(k)) m.set(k, { k, n: v.n, u: v.u, L: [] }); m.get(k).L.push(Object.assign({ d: e.d, e: e.id }, v)) }
       return [...m.values()] }
+    /* dove cade il risultato rispetto all'intervallo: il tratto verde è la norma */
+    function barra(v) { const x = numero(v.v), a = numero(v.min), b = numero(v.max); if (x == null || (a == null && b == null) || (a != null && b != null && b <= a)) return '';
+      const lo = a != null && b != null ? a - (b - a) / 2 : a != null ? a / 2 : 0, hi = a != null && b != null ? b + (b - a) / 2 : a != null ? a * 2 : b * 1.5; if (!(hi > lo)) return '';
+      const q = y => Math.max(3, Math.min(97, (y - lo) / (hi - lo) * 100)).toFixed(1), da = a != null ? q(a) : 0, al = b != null ? q(b) : 100, ok = esito(v) === 'ok';
+      return `<span class="sal-bar" role="img" aria-label="${ETI[esito(v)] || ''}"><i style="left:${da}%;width:${(al - da).toFixed(1)}%"></i><em class="${ok ? '' : 'no'}" style="left:${q(x)}%"></em></span>` }
+    const male = v => !['', 'ok'].includes(esito(v));
+    /* riga compatta di un esame: ultimo valore, posizione nell'intervallo, valore precedente */
+    const rigaSerie = x => { const v = x.L[0], pr = x.L[1]; return `<li class="mrow tap" data-sal="valore" data-v="${esc(x.k)}"><div style="flex:1"><b>${esc(x.n)}</b>${barra(v)}<small>${[rif(v) ? 'Riferimento ' + rif(v) : '', pr ? `prima ${mostra(pr)}` : ''].filter(Boolean).join(' · ') || esc(fmtD(v.d))}</small></div><div class="sal-v"><b>${mostra(v)} <i>${esc(v.u || '')}</i></b>${male(v) ? segno(v) : ''}</div></li>` };
+    const tessera = (sal, k, i, t, sotto, cls = '', x = '') => `<button type="button" class="tess ${cls}" data-sal="${sal}" data-v="${k}" ${x}><span class="tondo">${ICO(i)}</span><span class="tx"><b>${t}</b><small>${sotto}</small></span></button>`;
+    const quanti = (n, uno, tanti) => n === 1 ? '1 ' + uno : n + ' ' + tanti;
     const rigaVal = (v, k) => `<li class="mrow tap" data-sal="valore" data-v="${esc(k)}"><div><b>${esc(v.n)}</b><small>${rif(v) ? 'Riferimento ' + rif(v) + (v.u ? ' ' + esc(v.u) : '') : 'Senza intervallo di riferimento'}</small></div><div class="sal-v"><b>${mostra(v)} <i>${esc(v.u || '')}</i></b>${segno(v)}</div></li>`;
 
     function grafico(x) { const P = x.L.map(v => ({ v, y: numero(v.v), t: +new Date(v.d + 'T12:00') })).filter(p => p.y != null).reverse();
@@ -88,7 +138,7 @@ window.SALUTE = (() => {
         if (c ? T.some(x => c.re.test(x)) : tit.includes(nome)) u = e.d }
       return u }
     function statoP(s, p) { const u = ultima(s, p), t = today(); if (p.pren && p.pren >= t) return { st: 'pren', ord: p.pren, u, txt: 'Prenotato per il ' + fmtD(p.pren) + (p.ora ? ' alle ' + p.ora : '') };
-      if (!u) return { st: 'mai', ord: '0', u, txt: 'Nessuna data registrata' };
+      if (!u) return { st: 'mai', ord: '0', u, txt: 'Quando l\'hai fatto?' };
       const n = addP(u, p.ogni, p.u), g = giorni(t, n);
       return g < 0 ? { st: 'late', ord: n, u, txt: 'Era da fare entro il ' + fmtD(n) } : g <= Math.min(60, { g: 1, s: 7, m: 30, a: 365 }[p.u] * p.ogni / 6) ? { st: 'soon', ord: n, u, txt: 'Da fare entro il ' + fmtD(n) } : { st: 'ok', ord: n, u, txt: 'Prossimo: ' + fmtD(n) } }
     /* si può ridare sangue intero dopo 90 giorni dal sangue intero e 14 dal plasma; le donne in età fertile al massimo 2 volte in un anno.
@@ -104,16 +154,12 @@ window.SALUTE = (() => {
         <label class="minl sal-c">Ogni<input class="fld" type="number" name="n" min="1" max="99" value="${esc(p.ogni)}" required></label><label class="minl sal-c">Periodo${periodo(p.u)}</label>
         <input class="fld" name="nota" placeholder="Note, es. medico o indirizzo" value="${esc(p.nota || '')}" style="flex:1 1 100%"><button class="btn">Salva</button>${btn('salpedit', 'Annulla', 'sec', 'data-id=""')}${btn('salpdel', conferma === p.id ? 'Tocca di nuovo per togliere' : 'Togli', conferma === p.id ? 'danger' : 'sec', `data-id="${p.id}"`)}</form></li>`;
       return `<li class="mrow ${x.st === 'late' ? 'late' : x.st === 'soon' ? 'soon' : ''}"><div class="tap" data-act="salpedit" data-id="${p.id}" style="flex:1"><b>${esc(p.t)}</b><small><span class="mst">${esc(x.txt)}</span> · ${ogniTxt(p.ogni, p.u)}${c && c.ind ? ' (indicativo)' : ''}</small>${x.u && x.st !== 'ok' ? `<small>Ultima volta: ${esc(fmtD(x.u))}</small>` : ''}${p.nota ? `<small class="mnota">${esc(p.nota)}</small>` : ''}</div>
-        ${ed && x.st === 'pren' ? `<div class="mbtn">${btn('salcalp', 'Calendario', 'sec', `data-id="${p.id}"`)}</div>` : ''}${ed && !['ok', 'pren'].includes(x.st) ? `<div class="mbtn">${btn('salfatto', 'Fatto', '', `data-id="${p.id}"`)}</div>` : ''}</li>` }
+        ${ed && x.st === 'pren' ? `<div class="mbtn">${btn('salcalp', 'Calendario', 'sec', `data-id="${p.id}"`)}</div>` : ''}${ed && x.st === 'mai' ? `<div class="mbtn">${btn('salpedit', 'Metti la data', 'sec', `data-id="${p.id}"`)}</div>` : ''}${ed && ['late', 'soon'].includes(x.st) ? `<div class="mbtn">${btn('salfatto', 'Fatto', '', `data-id="${p.id}"`)}</div>` : ''}</li>` }
 
     /* ---------- viste ---------- */
     const formChi = s => `<form class="add madd" data-kind="salchi"><b style="flex:1 1 100%">Per consigliarti i controlli giusti</b><label class="minl sal-c">Data di nascita<input class="fld" type="date" name="nascita" max="${today()}" value="${esc(s.nascita || '')}" required></label>
       <label class="minl sal-c">Sesso<select class="fld" name="sesso" required><option value="">Scegli</option><option value="M" ${s.sesso === 'M' ? 'selected' : ''}>Uomo</option><option value="F" ${s.sesso === 'F' ? 'selected' : ''}>Donna</option></select></label>
       ${chi === 'io' ? `<label class="sal-d"><input type="checkbox" name="donatore" ${dona(s) ? 'checked' : ''}> Dono il sangue</label>` : ''}<button class="btn">Salva</button>${s.nascita ? btn('salform', 'Annulla', 'sec', 'data-v=""') : ''}</form>`;
-    function idee(s) { const G = IDEE.map(g => [g.g, g.L.filter(c => (!c.s || c.s === s.sesso) && !s.piano.some(p => p.k === c.k))]).filter(x => x[1].length); if (!G.length) return '';
-      return `<details class="scons" data-k="salidee" ${ideeOpen ? 'open' : ''}><summary>Altri accorgimenti e controlli</summary><div class="scbody">${G.map(([g, L]) => `<p class="gl">${g}</p><ul class="mlist">${L.map(c => `<li class="mrow"><div><b>${esc(c.t)}</b><small>${ogniTxt(c.n, c.u)} (indicativo) · ${esc(c.p)}</small></div><div class="mbtn">${btn('salsug', 'Aggiungi', 'sec', `data-k="${c.k}"`)}</div></li>`).join('')}</ul>`).join('')}</div></details>` }
-    let ideeOpen = false;
-
     /* ---------- farmaci ---------- */
     const oraAdesso = () => { const t = new Date(); return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') };
     const gset = d => (new Date(d + 'T12:00').getDay() + 6) % 7;
@@ -164,48 +210,73 @@ window.SALUTE = (() => {
       if (navigator.standalone && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return }
       const a = document.createElement('a'), iOS = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); a.href = URL.createObjectURL(file); if (!iOS) a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) }
 
-    function situazione(s, ed) {
-      const P = s.piano.map(p => [p, statoP(s, p)]).sort((a, b) => a[1].ord.localeCompare(b[1].ord)), di = (...k) => P.filter(x => k.includes(x[1].st));
-      const fare = di('late', 'mai', 'soon'), ok = di('ok'), pren = di('pren'), E = ordinati(s), ana = E.find(e => (e.val || []).length), fuori = ana ? ana.val.filter(v => ['alto', 'basso', 'fuori'].includes(esito(v))) : [];
-      const sug = consigliati(s).filter(c => !s.piano.some(p => p.k === c.k)), lista = L => `<ul class="mlist">${L.map(x => rigaP(s, x[0], ed)).join('')}</ul>`;
-      return `${s.piano.length ? `<div class="sgrid"><div class="sbox"><small>Da fare</small><b>${fare.length}</b><span>${pren.length ? pren.length + (pren.length === 1 ? ' prenotato' : ' prenotati') : 'controlli'}</span></div><div class="sbox"><small>In regola</small><b>${ok.length}</b><span>su ${s.piano.length}</span></div><div class="sbox"><small>Referti</small><b>${E.length}</b><span>salvati</span></div></div>` : ''}
-        ${ana ? `<button type="button" class="gbox sal-b ${fuori.length ? 'soon' : 'ok'}" data-sal="esame" data-v="${ana.id}"><small>Ultime analisi · ${esc(fmtD(ana.d))}</small><b>${fuori.length ? (fuori.length === 1 ? '1 valore' : fuori.length + ' valori') + ' fuori dal riferimento' : 'Nessun valore fuori dal riferimento'}</b><span>${fuori.length ? esc(fuori.slice(0, 4).map(v => v.n).join(', ')) + (fuori.length > 4 ? '…' : '') : ana.val.length + ' valori registrati'}</span></button>` : ''}
-        ${donazione(s)}
-        ${ed && (!s.nascita || !s.sesso || form === 'chi') ? formChi(s) : ''}
-        ${pren.length ? `<h3>Prenotati</h3>${lista(pren)}` : ''}${fare.length ? `<h3>Da fare</h3>${lista(fare)}` : s.piano.length ? '<p class="empty" style="margin-top:12px">Niente da fare adesso.</p>' : ''}
-        ${sug.length && ed ? `<h3>Consigliati per te</h3><p class="meta">Per la tua età${eta(s) != null ? `, ${eta(s)} anni` : ''}. Aggiungi quelli che vuoi seguire.</p><ul class="mlist">${sug.map(c => `<li class="mrow"><div><b>${esc(c.t)}</b><small>${ogniTxt(c.n, c.u)}${c.ind ? ' (indicativo)' : ''} · ${esc(c.p)}</small></div><div class="mbtn">${btn('salsug', 'Aggiungi', 'sec', `data-k="${c.k}"`)}</div></li>`).join('')}</ul>${sug.length > 1 ? `<p style="margin-top:10px">${btn('salsugall', `Aggiungili tutti (${sug.length})`)}</p>` : ''}` : ''}
-        ${ed ? idee(s) : ''}
-        ${ok.length ? `<h3>In regola</h3>${lista(ok)}` : ''}
-        ${ed ? form === 'piano' ? `<form class="add madd" data-kind="salpadd" style="margin-top:14px"><input class="fld" name="t" placeholder="Es. Visita cardiologica" required style="flex:1 1 100%"><label class="minl sal-c">Ogni<input class="fld" type="number" name="n" min="1" max="99" value="1" required></label><label class="minl sal-c">Periodo${periodo('a')}</label><button class="btn">Aggiungi</button>${btn('salform', 'Annulla', 'sec', 'data-v=""')}</form>` : `<p style="margin-top:14px" class="sbtns">${btn('salform', '+ Altro controllo', 'sec', 'data-v="piano"')}${s.nascita && s.sesso && form !== 'chi' ? btn('salform', 'I miei dati', 'sec', 'data-v="chi"') : ''}</p>` : ''}
-        <p class="meta" style="margin-top:14px">Indicazioni generali, basate sugli screening del Veneto, sul calendario dei vaccini e sulle regole per i donatori. Dove c'è scritto "indicativo" l'intervallo si può cambiare. Decide sempre il tuo medico.</p>` }
+    /* ---------- riepilogo ---------- */
+    const pianoOra = s => { const P = s.piano.map(p => [p, statoP(s, p)]).sort((a, b) => a[1].ord.localeCompare(b[1].ord)), di = (...k) => P.filter(x => k.includes(x[1].st)); return { ora: [...di('late', 'soon'), ...di('pren')], mai: di('mai'), ok: di('ok') } };
+    const vai = (v, t, sotto, cls = '') => `<li class="mrow tap ${cls}" data-sal="vista" data-v="${v}"><div><b>${t}</b><small><span class="mst">${sotto}</span></small></div><span class="chev" aria-hidden="true">›</span></li>`;
+    const aggiungi = '<p style="margin:0 0 14px">' + btn('salform', '+ Aggiungi un referto', 'sal-l', 'data-v="nuovo"') + '</p>';
+    function riepilogo(s, ed) { const { ora, mai } = pianoOra(s), E = ordinati(s), ana = E.find(e => (e.val || []).length), fuori = ana ? ana.val.filter(male) : [], dosi = dosiOggi(s).filter(x => x.ora && !x.fatta), poca = s.farmaci.filter(f => !f.pausa && !finita(f) && copre(f) != null && copre(f) <= 7);
+      const fare = [dosi.length ? vai('far', quanti(dosi.length, 'medicina da prendere', 'medicine da prendere'), esc(dosi.map(x => x.f.n).join(', ')), 'soon') : '', ...poca.slice(0, 2).map(f => vai('far', 'Sta finendo: ' + esc(f.n), quanti(copre(f), 'giorno rimasto', 'giorni rimasti'), 'late')), ...ora.slice(0, 4).map(x => rigaP(s, x[0], ed)),
+        ora.length > 4 ? vai('con', `Altri ${ora.length - 4} controlli`, 'Vedi tutti') : '', mai.length ? vai('con', quanti(mai.length, 'controllo senza data', 'controlli senza data'), 'Tocca per scrivere l\'ultima volta') : ''].join('');
+      const A = ana ? aree(ana.val.map(v => ({ n: v.n, L: [v] }))) : [];
+      if (ed && (form === 'nuovo' || form === 'incolla')) return form === 'nuovo' ? formEsame() : incolla('');
+      return `<h3>Da fare</h3>${fare ? `<ul class="mlist">${fare}</ul>` : `<p class="empty">${s.piano.length || s.farmaci.length ? 'Niente da fare adesso.' : 'Ancora niente. Scegli i controlli da seguire in Controlli.'}</p>`}
+        <h3>Ultime analisi</h3>${ana ? `<button type="button" class="gbox sal-b ${fuori.length ? 'soon' : 'ok'}" data-sal="esame" data-v="${ana.id}"><small>${esc(fmtD(ana.d))} · ${quanti(ana.val.length, 'valore', 'valori')}</small><b>${fuori.length ? quanti(fuori.length, 'valore', 'valori') + ' fuori dal riferimento' : 'Nessun valore fuori dal riferimento'}</b>${fuori.length ? `<span>${A.filter(a => a.no).map(a => `${a.t} ${a.no}`).join(' · ')}</span>` : ''}</button>` : '<p class="empty">Nessuna analisi salvata.</p>'}
+        ${donazione(s)}${ed ? `<div style="margin-top:14px">${aggiungi}</div>` : ''}` }
 
-    const formEsame = e => `<form class="add madd" data-kind="salesame" data-id="${e ? e.id : ''}"><b style="flex:1 1 100%">${e ? 'Modifica referto' : 'Nuovo referto'}</b><input class="fld" name="titolo" placeholder="Es. Analisi del sangue" value="${esc(e ? e.titolo : '')}" required maxlength="80" style="flex:1 1 100%">
+    /* ---------- controlli: in cima quello che serve adesso, sotto una tessera per zona ---------- */
+    const consigliDi = s => consigliati(s).filter(c => !s.piano.some(p => p.k === c.k));
+    const ideeDi = s => IDEE.flatMap(g => g.L).filter(c => (!c.s || c.s === s.sesso) && !s.piano.some(p => p.k === c.k));
+    const rigaC = c => `<li class="mrow"><div><b>${esc(c.t)}</b><small>${ogniTxt(c.n, c.u)}${c.ind || !CAT.includes(c) ? ' (indicativo)' : ''} · ${esc(c.p)}</small></div><div class="mbtn">${btn('salsug', 'Segui', 'sec', `data-k="${c.k}"`)}</div></li>`;
+    const AVVERTENZA = '<p class="meta" style="margin-top:14px">Indicazioni generali, basate sugli screening del Veneto, sul calendario dei vaccini e sulle regole per i donatori. Dove c\'è scritto "indicativo" l\'intervallo si può cambiare. Decide sempre il tuo medico.</p>';
+    function controlli(s, ed) { const { ora } = pianoOra(s), sug = consigliDi(s), idee = ideeDi(s), dati = !s.nascita || !s.sesso;
+      const T = ZONE.map(z => { const P = s.piano.filter(p => zonaDi(p) === z.k).map(p => statoP(s, p).st), n = (...k) => P.filter(x => k.includes(x)).length, c = sug.filter(x => z.ks.includes(x.k)).length, d = n('late', 'soon'), m = n('mai');
+        if (!P.length && !(ed && (c || idee.some(x => z.ks.includes(x.k))))) return '';
+        return tessera('zona', z.k, z.i, z.t, d ? quanti(d, 'da fare', 'da fare') : m ? quanti(m, 'senza data', 'senza data') : n('pren') ? quanti(n('pren'), 'prenotato', 'prenotati') : P.length ? 'In regola' : c ? quanti(c, 'consigliato', 'consigliati') : 'Da scegliere', d ? 'on' : '') }).join('');
+      return `${ed && (dati || form === 'chi') ? formChi(s) : ''}${ora.length ? `<h3>Adesso</h3><ul class="mlist">${ora.map(x => rigaP(s, x[0], ed)).join('')}</ul>` : ''}
+        ${T ? `${ora.length || dati ? '<h3>Per zona</h3>' : ''}<div class="sal-ar">${T}</div>` : '<p class="empty">Nessun controllo.</p>'}
+        ${ed ? `<p style="margin-top:14px" class="sbtns">${sug.length > 1 ? btn('salsugall', `Segui i ${sug.length} consigliati`) : ''}${!dati && form !== 'chi' ? btn('salform', 'I miei dati', 'sec', 'data-v="chi"') : ''}</p>` : ''}${AVVERTENZA}` }
+    function unaZona(s, z, ed) { const P = s.piano.filter(p => zonaDi(p) === z.k).sort((a, b) => statoP(s, a).ord.localeCompare(statoP(s, b).ord)), sug = ed ? consigliDi(s).filter(c => z.ks.includes(c.k)) : [], idee = ed ? ideeDi(s).filter(c => z.ks.includes(c.k)) : [], R = z.tipo ? ordinati(s).filter(e => e.tipo === z.tipo) : [];
+      return `<button type="button" class="rback" data-sal="vista" data-v="con">← Controlli</button><h3 class="rtit">${z.t}</h3>${P.length ? `<ul class="mlist">${P.map(p => rigaP(s, p, ed)).join('')}</ul>` : ''}
+        ${sug.length ? `<h3>Consigliati per te</h3><ul class="mlist">${sug.map(rigaC).join('')}</ul>` : ''}${idee.length ? `<h3>Puoi aggiungere</h3><ul class="mlist">${idee.map(rigaC).join('')}</ul>` : ''}${R.length ? `<h3>Referti</h3><ul class="mlist">${R.map(rigaRef).join('')}</ul>` : ''}
+        ${ed ? form === 'piano' ? `<form class="add madd" data-kind="salpadd" style="margin-top:14px"><input class="fld" name="t" placeholder="Nome del controllo" required style="flex:1 1 100%"><label class="minl sal-c">Ogni<input class="fld" type="number" name="n" min="1" max="99" value="1" required></label><label class="minl sal-c">Periodo${periodo('a')}</label><button class="btn">Aggiungi</button>${btn('salform', 'Annulla', 'sec', 'data-v=""')}</form>` : `<p style="margin-top:14px">${btn('salform', '+ Altro controllo', 'sec', 'data-v="piano"')}</p>` : ''}${AVVERTENZA}` }
+
+    /* ---------- analisi: per area oppure referto per referto ---------- */
+    /* aree presenti, con gli esami di ognuna e quanti sono fuori dal riferimento */
+    function aree(V) { return ORDINE.map(k => { const a = AREE.find(x => x.k === k), L = V.filter(x => areaDi(x.L[0]) === a.k); return { k: a.k, t: a.t, i: a.i, L, no: L.filter(x => male(x.L[0])).length } }).filter(a => a.L.length) }
+    function analisi(s, ed) { const V = serie(s), A = aree(V), no = V.filter(x => male(x.L[0])).length;
+      if (ed && (form === 'nuovo' || form === 'incolla')) return form === 'nuovo' ? formEsame() : incolla('');
+      return `${ed ? aggiungi : ''}
+        <div class="chips sal-ch">${[['aree', 'Per area'], ['ref', `Referti (${s.esami.length})`]].map(([k, l]) => `<button type="button" class="chip" data-sal="lista" data-v="${k}" aria-pressed="${lista === k}">${l}</button>`).join('')}</div>
+        ${lista === 'ref' ? referti(s) : !V.length ? '<p class="empty">I valori compaiono qui, divisi per area, quando aggiungi delle analisi.</p>' : `${no ? `<button type="button" class="gbox sal-b soon" data-sal="area" data-v="fuori"><small>Ultimo risultato di ogni esame</small><b>${quanti(no, 'valore', 'valori')} fuori dal riferimento</b><span>Tocca per vederli insieme</span></button>` : ''}
+        <div class="sal-ar">${A.map(a => tessera('area', a.k, a.i, a.t, a.no ? `<span class="sal-e no">${a.no} fuori</span> su ${a.L.length}` : quanti(a.L.length, 'valore', 'valori'))).join('')}</div>`}` }
+    function unaArea(s, k) { const V = serie(s), a = AREE.find(x => x.k === k), L = k === 'fuori' ? V.filter(x => male(x.L[0])) : V.filter(x => areaDi(x.L[0]) === k), ul = A => `<ul class="mlist">${A.map(rigaSerie).join('')}</ul>`;
+      const G = k === 'fuori' ? aree(L).map(x => [x.t, x.L]) : SOTTO[k] ? (R => SOTTO[k].map(([t, re]) => { const M = R.filter(x => re.test(pulito(x.n))); R = R.filter(x => !M.includes(x)); return [t, M] }))(L).filter(x => x[1].length) : [['', L]];
+      return `<button type="button" class="rback" data-sal="vista" data-v="ana">← Analisi</button><h3 class="rtit">${a ? a.t : 'Fuori dal riferimento'}</h3><p class="meta">${a ? 'L\'ultimo risultato di ogni esame. Il tratto verde è l\'intervallo del laboratorio; tocca una riga per lo storico.' : 'Rispetto all\'intervallo scritto dal laboratorio. Parlane con il tuo medico.'}</p>${G.map(([t, M]) => (t ? `<h3>${t}</h3>` : '') + ul(M)).join('')}` }
+
+    const formEsame = e => { const altri = `<input class="fld" name="titolo" placeholder="Titolo (facoltativo)" value="${esc(e ? e.titolo : '')}" maxlength="80" style="flex:1 1 100%"><input class="fld" name="lab" placeholder="Dove, es. ospedale o laboratorio" value="${esc(e ? e.lab || '' : '')}" style="flex:1 1 100%"><textarea class="fld" name="nota" placeholder="Note" style="flex:1 1 100%">${esc(e ? e.nota || '' : '')}</textarea>`;
+      return `<form class="add madd" data-kind="salesame" data-id="${e ? e.id : ''}"><b style="flex:1 1 100%">${e ? 'Modifica referto' : 'Nuovo referto'}</b>${e ? '' : `<p class="meta" style="flex:1 1 100%;margin:0">${chi === 'io' ? 'La via più semplice: manda il PDF a Claude nella chat della Casita. Lo trovi qui già letto, con i valori.' : 'Scegli il PDF o la foto: i valori si possono aggiungere dopo.'}</p><label class="minl" style="flex:1 1 100%">PDF o foto<input class="fld" type="file" name="file" accept="application/pdf,image/*" multiple></label>`}
       <label class="minl sal-c">Tipo<select class="fld" name="tipo" required>${e ? '' : '<option value="">Scegli</option>'}${TIPI.filter(t => !t.startsWith('Donazione') || chi === 'io').map(t => `<option ${e && e.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="minl sal-c">Data<input class="fld" type="date" name="d" max="${today()}" value="${esc(e ? e.d : today())}" required></label>
-      <input class="fld" name="lab" placeholder="Dove, es. ospedale o laboratorio" value="${esc(e ? e.lab || '' : '')}" style="flex:1 1 100%"><textarea class="fld" name="nota" placeholder="Note" style="flex:1 1 100%">${esc(e ? e.nota || '' : '')}</textarea>
-      ${e ? '' : '<label class="minl" style="flex:1 1 100%">PDF o foto<input class="fld" type="file" name="file" accept="application/pdf,image/*" multiple></label>'}<button class="btn">Salva</button>${btn('salform', 'Annulla', 'sec', 'data-v=""')}</form>`;
-    function referti(s, ed) { const E = ordinati(s); let anno = '';
-      return `${ed ? form === 'nuovo' ? formEsame() : form === 'incolla' ? incolla('') : `<p class="sbtns" style="margin:0 0 12px">${btn('salform', '+ Nuovo referto', '', 'data-v="nuovo"')}${btn('salform', 'Leggi con Claude', 'sec', 'data-v="incolla"')}</p>` : ''}
-        ${E.length ? `<ul class="mlist">${E.map(e => { const y = e.d.slice(0, 4), h = y !== anno ? `<li class="smese">${y}</li>` : ''; anno = y; const n = (e.val || []).length, f = (e.file || []).length, no = (e.val || []).filter(v => esito(v) && esito(v) !== 'ok').length;
-          return h + `<li class="mrow tap" data-sal="esame" data-v="${e.id}"><div><b>${esc(e.titolo)}</b><small>${esc(fmtD(e.d))}${e.lab ? ' · ' + esc(e.lab) : ''}</small><small>${[e.tipo !== e.titolo ? esc(e.tipo) : '', n ? n + (n === 1 ? ' valore' : ' valori') + (no ? `, ${no} fuori dal riferimento` : '') : '', f ? f + (f === 1 ? ' allegato' : ' allegati') : ''].filter(Boolean).join(' · ')}</small></div><span class="chev" aria-hidden="true">›</span></li>` }).join('')}</ul>` : '<p class="empty">Ancora nessun referto.</p>'}` }
-    const RICHIESTA = 'Ti allego un referto medico. Trascrivi i dati senza interpretarli e rispondi SOLO con un blocco JSON così: {"esami":[{"d":"AAAA-MM-GG","titolo":"Analisi del sangue","tipo":"' + TIPI.join('|') + '","lab":"","val":[{"n":"Emoglobina","v":"14.2","u":"g/dL","min":"13","max":"17"}]}]}. "d" è la data del prelievo o della visita, "n" il nome esteso dell\'esame in italiano, "min" e "max" l\'intervallo di riferimento scritto sul referto (vuoti se manca). Se l\'esame è sulle urine scrivi "(urine)" nel nome. Se il laboratorio segna un risultato non numerico come anomalo aggiungi "f":1. Non mettere nome, codice fiscale o altri dati personali. Se un valore non si legge bene, lascialo fuori e dimmelo dopo il blocco.';
-    const incolla = id => `<form class="add madd" data-kind="salinc" data-id="${id}"><b style="flex:1 1 100%">Leggi il referto con Claude</b><p class="meta" style="flex:1 1 100%;margin:0">1. Apri Claude e allega il PDF o la foto. 2. Copia la risposta. 3. Incollala qui e controlla i valori.</p>
-      <a class="btn sec" href="https://claude.ai/new?q=${encodeURIComponent(RICHIESTA)}" target="_blank" rel="noopener">Apri Claude</a><textarea class="fld" name="t" required placeholder="Incolla qui la risposta" style="flex:1 1 100%"></textarea><button class="btn">Importa</button>${btn('salform', 'Annulla', 'sec', 'data-v=""')}</form>`;
-    function esame(s, e, ed) { const S_ = new Set((e.val || []).map(v => pulito(v.n) + '|' + pulito(v.u)));
-      if (ed && form === 'modifica') return formEsame(e);
-      const no = (e.val || []).filter(v => esito(v) && esito(v) !== 'ok'), resto = (e.val || []).filter(v => !no.includes(v)), riga = v => rigaVal(v, pulito(v.n) + '|' + pulito(v.u));
-      return `<button type="button" class="rback" data-sal="vista" data-v="ref">← Referti</button><h3 class="rtit">${esc(e.titolo)}</h3><p class="meta">${[esc(e.tipo), esc(fmtD(e.d)), e.lab ? esc(e.lab) : ''].filter(Boolean).join(' · ')}</p>${e.nota ? `<p style="white-space:pre-wrap">${esc(e.nota)}</p>` : ''}
+      ${e ? altri : `<details class="sal-dt" data-k="saldett" ${aperti.has('saldett') ? 'open' : ''}><summary>Titolo, luogo e note</summary><div class="add madd">${altri}</div></details>`}<button class="btn">Salva</button>${btn('salform', 'Annulla', 'sec', 'data-v=""')}${e ? '' : btn('salform', 'Ho già la risposta di Claude', 'sec', 'data-v="incolla"')}</form>` };
+    const rigaRef = e => { const n = (e.val || []).length, f = (e.file || []).length, no = (e.val || []).filter(male).length;
+      return `<li class="mrow tap" data-sal="esame" data-v="${e.id}"><div><b>${esc(e.titolo)}</b><small>${esc(fmtD(e.d))}${e.tipo !== e.titolo ? ' · ' + esc(e.tipo) : ''}</small><small>${[n ? quanti(n, 'valore', 'valori') + (no ? `, ${no} fuori` : '') : '', f ? quanti(f, 'allegato', 'allegati') : ''].filter(Boolean).join(' · ')}</small></div><span class="chev" aria-hidden="true">›</span></li>` };
+    /* per tipo: le donazioni insieme, e solo i tipi che ci sono davvero */
+    const gruppo = e => /^Donazione/.test(e.tipo) ? 'Donazioni' : e.tipo;
+    function referti(s) { const T = [...new Set(s.esami.map(gruppo))].sort((a, b) => a.localeCompare(b, 'it')), f = T.includes(filtro) ? filtro : '', E = ordinati(s).filter(e => !f || gruppo(e) === f); let anno = '';
+      return `${T.length > 1 ? `<div class="chips sal-ch">${['', ...T].map(t => `<button type="button" class="chip" data-sal="filtro" data-v="${esc(t)}" aria-pressed="${f === t}">${esc(t || 'Tutti')}</button>`).join('')}</div>` : ''}${E.length ? `<ul class="mlist">${E.map(e => { const y = e.d.slice(0, 4), h = y !== anno ? `<li class="smese">${y}</li>` : ''; anno = y; return h + rigaRef(e) }).join('')}</ul>` : '<p class="empty">Ancora nessun referto.</p>'}` }
+    const RICHIESTA = 'Ti allego un referto medico. Trascrivi i dati senza interpretarli e rispondi SOLO con un blocco JSON così: {"esami":[{"d":"AAAA-MM-GG","titolo":"Analisi del sangue","tipo":"' + TIPI.join('|') + '","lab":"","val":[{"n":"Emoglobina","v":"14.2","u":"g/dL","min":"13","max":"17","g":"emocromo"}]}]}. "d" è la data del prelievo o della visita, "n" il nome esteso dell\'esame in italiano, "min" e "max" l\'intervallo di riferimento scritto sul referto (vuoti se manca), "g" l\'area tra ' + AREE.map(a => a.k).join(', ') + '. Se l\'esame è sulle urine scrivi "(urine)" nel nome. Se il laboratorio segna un risultato non numerico come anomalo aggiungi "f":1. Non mettere nome, codice fiscale o altri dati personali. Se un valore non si legge bene, lascialo fuori e dimmelo dopo il blocco.';
+    const incolla = id => `<form class="add madd" data-kind="salinc" data-id="${id}"><b style="flex:1 1 100%">Leggi il referto con Claude</b><p class="meta" style="flex:1 1 100%;margin:0">1. Apri Claude e allega il PDF o la foto. 2. Copia la risposta. 3. Torna qui e tocca Incolla.</p>
+      <a class="btn sec" href="https://claude.ai/new?q=${encodeURIComponent(RICHIESTA)}" target="_blank" rel="noopener">Apri Claude</a>${navigator.clipboard && navigator.clipboard.readText ? btn('salclip', 'Incolla', '', `data-id="${id}"`) : ''}<textarea class="fld" name="t" required placeholder="Oppure incolla qui a mano" style="flex:1 1 100%"></textarea><button class="btn sec">Importa il testo</button>${btn('salform', 'Annulla', 'sec', 'data-v=""')}</form>`;
+    function esame(s, e, ed) { if (ed && form === 'modifica') return formEsame(e);
+      const no = (e.val || []).filter(male), riga = v => rigaVal(v, pulito(v.n) + '|' + pulito(v.u)), A = aree((e.val || []).map(v => ({ L: [v] })));
+      return `<button type="button" class="rback" data-sal="lista" data-v="ref">← Referti</button><h3 class="rtit">${esc(e.titolo)}</h3><p class="meta">${[esc(e.tipo), esc(fmtD(e.d)), e.lab ? esc(e.lab) : ''].filter(Boolean).join(' · ')}</p>${e.nota ? `<p style="white-space:pre-wrap">${esc(e.nota)}</p>` : ''}
         ${(e.file || []).length ? `<h3>Allegati</h3><ul class="mlist">${e.file.map((f, i) => `<li class="mrow"><div><b>${esc(f.n)}</b><small>${f.t === 'application/pdf' ? 'PDF' : 'Foto'}</small></div><div class="mbtn"><button type="button" class="btn sec" data-sal="apri" data-v="${i}">Apri</button>${ed ? `<button type="button" class="del" data-act="salfdel" data-v="${i}" aria-label="${conferma === 'f' + i ? 'Conferma: elimina' : 'Elimina'} ${esc(f.n)}">${conferma === 'f' + i ? '✓' : '×'}</button>` : ''}</div></li>`).join('')}</ul>${/^f/.test(conferma || '') ? '<p class="meta">Tocca ✓ per eliminare l\'allegato.</p>' : ''}` : ''}
         ${ed ? `<label class="btn sec sal-f">+ Allega PDF o foto<input type="file" data-salfile accept="application/pdf,image/*" multiple></label>` : ''}
         ${no.length ? `<h3>Fuori dal riferimento</h3><p class="meta">Rispetto all'intervallo scritto dal laboratorio. Parlane con il tuo medico.</p><ul class="mlist">${no.map(riga).join('')}</ul>` : ''}
-        ${resto.length ? `<h3>${no.length ? 'Gli altri valori' : 'Valori'}</h3><ul class="mlist">${resto.map(riga).join('')}</ul>` : ''}
+        ${A.length ? `<h3>Tutti i valori</h3>${A.map(a => `<details class="scons" data-k="sal-${a.k}" ${aperti.has('sal-' + a.k) ? 'open' : ''}><summary>${a.t} <small>${quanti(a.L.length, 'valore', 'valori')}${a.no ? `, ${a.no} fuori` : ''}</small></summary><div class="scbody"><ul class="mlist">${a.L.map(x => riga(x.L[0])).join('')}</ul></div></details>`).join('')}` : ''}
         ${ed ? form === 'incolla' ? incolla(e.id) : form === 'valore' ? `<form class="add madd" data-kind="salval" data-id="${e.id}"><input class="fld" name="n" list="salnomi" placeholder="Nome, es. Emoglobina" required style="flex:1 1 100%"><datalist id="salnomi">${[...new Set(s.esami.flatMap(x => (x.val || []).map(v => v.n)))].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
           <label class="minl sal-c">Risultato<input class="fld" name="v" required></label><label class="minl sal-c">Unità<input class="fld" name="u" placeholder="g/dL"></label><label class="minl sal-c">Riferimento da<input class="fld" name="min" inputmode="decimal"></label><label class="minl sal-c">a<input class="fld" name="max" inputmode="decimal"></label><button class="btn">Salva</button>${btn('salform', 'Chiudi', 'sec', 'data-v=""')}</form>`
           : `<p class="sbtns" style="margin-top:14px">${btn('salform', '+ Valore', 'sec', 'data-v="valore"')}${btn('salform', 'Leggi con Claude', 'sec', 'data-v="incolla"')}</p>` : ''}
         ${ed ? `<div class="delzone">${btn('salform', 'Modifica', 'sec', 'data-v="modifica"')}${btn('saledel', conferma === e.id ? 'Conferma: elimina referto e allegati' : 'Elimina', conferma === e.id ? 'danger' : 'sec', `data-id="${e.id}"`)}</div>` : ''}` }
-    function valori(s) { const V = serie(s).sort((a, b) => a.n.localeCompare(b.n, 'it'));
-      if (!V.length) return '<p class="empty">I valori compaiono qui quando aggiungi delle analisi.</p>';
-      const no = V.filter(x => esito(x.L[0]) && esito(x.L[0]) !== 'ok'), L = (t, A) => A.length ? `<h3>${t}</h3><ul class="mlist">${A.map(x => rigaVal(Object.assign({}, x.L[0]), x.k)).join('')}</ul>` : '';
-      return `<p class="meta">L'ultimo risultato di ogni esame. Tocca un valore per vedere lo storico.</p>${L('Fuori dal riferimento', no)}${L(no.length ? 'Gli altri' : 'Tutti', V.filter(x => !no.includes(x)))}` }
     function unValore(s, x, ed) { const u = x.L[0];
       return `<button type="button" class="rback" data-sal="indietro">← Indietro</button><div class="kmbig"><small>${esc(x.n)} · ${esc(fmtD(u.d))}</small><b>${mostra(u)} ${esc(x.u || '')}</b></div>${segno(u)}<p class="meta" style="margin-top:6px">${rif(u) ? 'Riferimento del laboratorio: ' + rif(u) + ' ' + esc(x.u || '') : ''}</p>${grafico(x)}
         <h3>Storico</h3><ul class="mlist">${x.L.map(v => `<li class="mrow"><div class="tap" data-sal="esame" data-v="${v.e}" style="flex:1"><b>${mostra(v)} ${esc(v.u || '')}</b><small>${esc(fmtD(v.d))}${rif(v) ? ' · riferimento ' + rif(v) : ''}</small></div><div class="mbtn">${segno(v)}${ed ? `<button type="button" class="del" data-act="salvdel" data-id="${v.e}" data-k="${esc(x.k)}" aria-label="${conferma === 'v' + v.e ? 'Conferma: elimina' : 'Elimina'} questo valore">${conferma === 'v' + v.e ? '✓' : '×'}</button>` : ''}</div></li>`).join('')}</ul>` }
@@ -213,9 +284,20 @@ window.SALUTE = (() => {
     function vedi(o, ed, id) { if (chi !== id) { reset(); chi = id }
       const s = leggi(o), e = aperto && s.esami.find(x => x.id === aperto), x = valore && serie(s).find(y => y.k === valore);
       const capo = `${lavoro ? `<p class="okmsg" role="status">${esc(lavoro)}</p>` : msg ? `<p class="okmsg" role="status">${esc(msg)}</p>` : ''}`;
-      if (x) return capo + unValore(s, x, ed); if (e) return capo + esame(s, e, ed);
-      return `<div class="seg2" role="tablist">${[['sit', 'Controlli'], ['far', 'Farmaci'], ['ref', 'Referti'], ['val', 'Valori']].map(([k, l]) => `<button type="button" role="tab" data-sal="vista" data-v="${k}" aria-selected="${vista === k}">${l}</button>`).join('')}</div>${capo}` + (vista === 'far' ? farmaci(s, ed) : vista === 'ref' ? referti(s, ed) : vista === 'val' ? valori(s) : situazione(s, ed)) }
-    function reset() { vista = 'sit'; aperto = valore = form = conferma = pianoEd = farEd = null; msg = '' }
+      if (ed) setTimeout(() => controllaPosta(id)); const arrivo = ed && posta.length ? `<div class="gbox ok"><small>Da Claude</small><b>${quanti(posta.length, 'referto pronto', 'referti pronti')}</b><span>${esc(posta.map(e => `${e.titolo || 'Referto'}, ${fmtD(e.d)}`).join(' · '))}</span><div class="sbtns" style="margin-top:8px">${btn('salposta', 'Aggiungi')}</div></div>` : '';
+      const z = vista === 'con' && ZONE.find(y => y.k === zona);
+      if (x) return capo + unValore(s, x, ed); if (e) return capo + esame(s, e, ed); if (z) return capo + unaZona(s, z, ed); if (vista === 'ana' && area) return capo + unaArea(s, area);
+      return `<div class="seg2" role="tablist">${[['sit', 'Riepilogo'], ['ana', 'Analisi'], ['con', 'Controlli'], ['far', 'Farmaci']].map(([k, l]) => `<button type="button" role="tab" data-sal="vista" data-v="${k}" aria-selected="${vista === k}">${l}</button>`).join('')}</div>${capo}${arrivo}` + (vista === 'far' ? farmaci(s, ed) : vista === 'ana' ? analisi(s, ed) : vista === 'con' ? controlli(s, ed) : riepilogo(s, ed)) }
+    function reset() { vista = 'sit'; lista = 'aree'; filtro = ''; aperto = valore = form = conferma = pianoEd = farEd = area = zona = null; posta = []; postaOra = 0; aperti.clear(); msg = '' }
+
+    /* ---------- posta: i referti preparati da Claude ----------
+       Il telefono crea una coppia di chiavi: quella privata sta in casa.json (cifrato), quella pubblica in salute/posta/<chi>.pub.
+       Claude lascia in salute/posta/ un pacco che solo la chiave privata apre; qui compare da solo, si aggiunge con un tocco e il pacco si cancella. */
+    let postaPacchi = [];
+    async function controllaPosta(id) { if (Date.now() - postaOra < 60000 || !DATI.tok() || lavoro || !crypto.subtle) return; postaOra = Date.now();
+      try { let k = null; guarda(id, z => { k = dati(z).posta });
+        if (!k) { k = await DATI.postaChiave(); salva(id, z => { const s = dati(z); if (!s.posta) s.posta = k }); setTimeout(() => { postaOra = 0; if (chi === id) controllaPosta(id) }, 15000); return } /* la chiave pubblica parte solo dopo che quella privata è salvata */
+        const P = await DATI.postaLeggi(id, k); if (chi !== id) return; postaPacchi = P.map(x => x.p); posta = P.flatMap(x => Array.isArray(x.j && x.j.esami) ? x.j.esami.filter(e => e && DATA.test(e.d || '')) : []); if (posta.length) ridisegna() } catch (e) {} }
 
     /* ---------- allegati ---------- */
     /* le foto si rimpiccioliscono: un referto fotografato resta leggibile e pesa poco */
@@ -247,16 +329,16 @@ window.SALUTE = (() => {
 
     /* ---------- importazione (link #salute= o risposta di Claude) ---------- */
     const txt = (v, n) => String(v ?? '').slice(0, n).trim();
-    const pulVal = L => (Array.isArray(L) ? L : []).filter(v => v && v.n && v.v != null && v.v !== '').slice(0, 200).map(v => Object.assign({ n: txt(v.n, 80), v: txt(v.v, 60), u: txt(v.u, 20), min: txt(v.min, 20), max: txt(v.max, 20) }, v.f ? { f: 1 } : {}));
+    const pulVal = L => (Array.isArray(L) ? L : []).filter(v => v && v.n && v.v != null && v.v !== '').slice(0, 200).map(v => Object.assign({ n: txt(v.n, 80), v: txt(v.v, 60), u: txt(v.u, 20), min: txt(v.min, 20), max: txt(v.max, 20) }, v.f ? { f: 1 } : {}, AREE.some(a => a.k === v.g) ? { g: v.g } : {}));
     const uniscivalori = (e, L) => { e.val = e.val || []; let n = 0; for (const v of L) { const k = pulito(v.n) + '|' + pulito(v.u), i = e.val.findIndex(w => pulito(w.n) + '|' + pulito(w.u) === k); if (i >= 0) e.val[i] = v; else e.val.push(v); n++ } return n };
-    function importa(o, j, id) { const s = dati(o); let ne = 0, nv = 0, ult = null; if (j && j.donatore && chi === 'io') s.donatore = true;
+    function importa(o, j, id) { const s = dati(o); let ne = 0, nv = 0, ult = null; const visti = new Set(); if (j && j.donatore && chi === 'io') s.donatore = true;
       for (const x of (Array.isArray(j && j.esami) ? j.esami : []).slice(0, 100)) { if (!x || (!id && !DATA.test(x.d || ''))) continue;
         const titolo = txt(x.titolo, 80) || 'Referto', file = (Array.isArray(x.file) ? x.file : []).filter(f => f && FILE.test(f.p || '') && f.k).map(f => ({ n: txt(f.n, 120) || 'Referto', t: MIME.includes(f.t) ? f.t : 'application/pdf', p: f.p, k: txt(f.k, 60) }));
         let e = id ? s.esami.find(y => y.id === id) : s.esami.find(y => y.d === x.d && pulito(y.titolo) === pulito(titolo));
         if (!e) { e = { id: uid(), d: x.d, titolo, tipo: TIPI.includes(x.tipo) ? x.tipo : 'Altro', lab: txt(x.lab, 80), nota: txt(x.nota, 1000), val: [], file: [] }; s.esami.push(e); ne++ }
         e.file = e.file || []; for (const f of file) if (!e.file.some(g => g.p === f.p)) e.file.push(f);
-        nv += uniscivalori(e, pulVal(x.val)); ult = e.id }
-      if (!ult) return null; aperto = ult; valore = form = null; vista = 'ref';
+        nv += uniscivalori(e, pulVal(x.val)); ult = e.id; visti.add(e.id) }
+      if (!ult) return null; aperto = visti.size > 1 ? null : ult; valore = form = area = zona = null; vista = 'ana'; lista = 'ref'; filtro = '';
       msg = `${ne ? (ne === 1 ? 'Referto aggiunto' : ne + ' referti aggiunti') : 'Referto aggiornato'} con ${nv === 1 ? '1 valore' : nv + ' valori'}. Controllali con l'originale.`; return true }
     /* codice corto preparato da Claude, {"pacco":{"p","k"}}: i referti stanno già, cifrati, nello spazio privato */
     async function pacco(j) { const x = j && j.pacco; if (!x || !FILE.test(x.p || '') || !x.k) return j;
@@ -264,20 +346,29 @@ window.SALUTE = (() => {
     function dalTesto(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0) return null;
       for (const fine of [b, t.indexOf('```', a)]) { if (fine < a) continue; try { return JSON.parse(t.slice(a, fine === b ? b + 1 : fine)) } catch (e) {} } return null }
 
+    /* testo incollato: la risposta di Claude oppure un codice corto */
+    async function testo(t, id, mio, f) { const j = dalTesto(t), corto = j && j.pacco; let ok = null; const chiudi = () => { const m = f || document.querySelector('form[data-kind=salinc]'); if (m) m.dataset.fatto = 1 };
+      try { if (corto) { lavoro = 'Prendo i referti…'; ridisegna() } const r = corto ? await pacco(j) : j; lavoro = ''; if (r) salva(mio, z => { ok = importa(z, r, id) }); if (ok) { chiudi(); if (corto) butta([j.pacco]) } else msg = 'Non riesco a leggerlo: copia tutta la risposta di Claude e riprova.' }
+      catch (e) { lavoro = ''; msg = 'Non riesco a prendere i referti: controlla la connessione, oppure il codice è già stato usato.' }
+      ridisegna(true) }
+
     /* ---------- tocchi e moduli ---------- */
     /* navigare si può sempre; modificare solo nel proprio spazio */
     function naviga(b, o) { const a = b.dataset.sal, v = b.dataset.v; conferma = null;
       if (a === 'apri') { const e = leggi(o).esami.find(x => x.id === aperto); if (e && e.file[+v]) apri(e.file[+v]); return }
       msg = ''; form = null; pianoEd = farEd = null;
-      if (a === 'vista') { vista = v; aperto = valore = null } else if (a === 'esame') { aperto = v; valore = null; vista = 'ref' } else if (a === 'valore') valore = v; else if (a === 'indietro') valore = null;
-      ridisegna(true) }
+      if (a === 'lista') { vista = 'ana'; lista = v; aperto = valore = area = null } else if (a === 'filtro') filtro = v; else if (a === 'area') { vista = 'ana'; lista = 'aree'; area = v } else if (a === 'zona') { vista = 'con'; zona = v } else
+      if (a === 'vista') { vista = v; aperto = valore = area = zona = null } else if (a === 'esame') { aperto = v; valore = null; vista = 'ana' } else if (a === 'valore') valore = v; else if (a === 'indietro') valore = null;
+      ridisegna(a !== 'filtro') }
     function agisci(a, b, o) { const s = dati(o), id = b.dataset.id, p = s.piano.find(x => x.id === id); msg = '';
       const due = k => { if (conferma === k) { conferma = null; return true } conferma = k; return false };
       if (!['saledel', 'salfdel', 'salvdel', 'salpdel', 'salfardel'].includes(a)) conferma = null;
       const nuovo = c => s.piano.push({ id: uid(), k: c.k, t: c.t, ogni: c.n, u: c.u, ult: '', pren: '', nota: '' });
       if (a === 'salform') { form = b.dataset.v || null; return 'ui' }
+      if (a === 'salclip') { const mio = chi; navigator.clipboard.readText().then(t => testo(t, id, mio), () => { msg = 'Il telefono non mi ha lasciato leggere gli appunti: tieni premuto nel riquadro e scegli Incolla.'; ridisegna() }); return null }
+      if (a === 'salposta') { const ok = importa(o, { esami: posta }); for (const p of postaPacchi) DATI.eliminaAllegato(p).catch(() => {}); posta = []; postaPacchi = []; return ok ? 'save' : 'ui' }
       if (a === 'salpedit') { pianoEd = id || null; return 'ui' }
-      if (a === 'salsug') { const idea = IDEE.some(g => g.L.some(x => x.k === b.dataset.k)), c = idea ? voceCat(s, b.dataset.k) : consigliati(s).find(x => x.k === b.dataset.k); if (!c) return 'ui'; if (idea) ideeOpen = true; nuovo(c); return 'save' }
+      if (a === 'salsug') { const idea = IDEE.some(g => g.L.some(x => x.k === b.dataset.k)), c = idea ? voceCat(s, b.dataset.k) : consigliati(s).find(x => x.k === b.dataset.k); if (!c) return 'ui'; nuovo(c); return 'save' }
       if (a === 'salsugall') { for (const c of consigliati(s)) if (!s.piano.some(x => x.k === c.k)) nuovo(c); return 'save' }
       if (a === 'salfatto' && p) { p.ult = today(); p.pren = ''; p.ora = ''; msg = `${p.t}: segnato come fatto oggi. Se era un altro giorno, tocca la voce e cambia la data.`; return 'save' }
       if (a === 'salpdel') { if (!due(id)) return 'ui'; s.piano = s.piano.filter(x => x.id !== id); pianoEd = null; return 'save' }
@@ -296,19 +387,17 @@ window.SALUTE = (() => {
       return null }
     function invia(f, o) { const s = dati(o), k = f.dataset.kind, v = n => f[n] ? f[n].value.trim() : ''; msg = '';
       if (k === 'salchi') { s.nascita = v('nascita'); s.sesso = v('sesso'); if (f.donatore) s.donatore = f.donatore.checked; form = null; return 'save' }
-      if (k === 'salpadd') { s.piano.push({ id: uid(), t: v('t'), ogni: Math.max(1, +v('n') || 1), u: v('u'), ult: '', pren: '', nota: '' }); form = null; return 'save' }
+      if (k === 'salpadd') { s.piano.push({ id: uid(), g: zona || '', t: v('t'), ogni: Math.max(1, +v('n') || 1), u: v('u'), ult: '', pren: '', nota: '' }); form = null; return 'save' }
       if (k === 'salpiano') { const p = s.piano.find(x => x.id === f.dataset.id); if (!p) return 'ui'; if (v('ult') !== ultima(s, p)) p.ult = v('ult'); p.pren = v('pren'); p.ora = v('ora'); p.ogni = Math.max(1, +v('n') || 1); p.u = v('u'); p.nota = v('nota'); pianoEd = null; return 'save' }
       if (k === 'salfar') { let x = s.farmaci.find(y => y.id === f.dataset.id); if (!x) { x = { id: uid(), log: {} }; s.farmaci.push(x) }
         const gg = GG.map((_, i) => i).filter(i => f['g' + i].checked), q = numero(v('scorta')), n = numero(v('qta'));
         Object.assign(x, { n: v('n'), dose: v('dose'), ore: [...new Set([0, 1, 2, 3].map(i => v('o' + i)).filter(Boolean))].sort(), gg: gg.length === 7 ? [] : gg, da: v('da'), a: v('a'), scorta: q == null ? '' : Math.max(0, q), qta: n > 0 ? n : 1, nota: v('nota') }); farEd = null; msg = x.n + ' salvato.'; return 'save' }
       if (k === 'salesame') { let e = s.esami.find(x => x.id === f.dataset.id); const files = f.file ? [...f.file.files] : [];
-        if (!e) { e = { id: uid(), val: [], file: [] }; s.esami.push(e) } Object.assign(e, { titolo: v('titolo'), tipo: v('tipo'), d: v('d'), lab: v('lab'), nota: v('nota') });
-        form = null; aperto = e.id; vista = 'ref'; if (files.length) setTimeout(() => allega(o, e.id, files)); return 'save' }
+        if (!e) { e = { id: uid(), val: [], file: [] }; s.esami.push(e) } Object.assign(e, { titolo: v('titolo') || v('tipo'), tipo: v('tipo'), d: v('d'), lab: v('lab'), nota: v('nota') });
+        form = null; aperto = e.id; vista = 'ana'; lista = 'ref'; if (files.length) setTimeout(() => allega(o, e.id, files)); return 'save' }
       if (k === 'salval') { const e = s.esami.find(x => x.id === f.dataset.id); if (!e) return 'ui'; uniscivalori(e, pulVal([{ n: v('n'), v: v('v'), u: v('u'), min: v('min'), max: v('max') }])); msg = v('n') + ' salvato.'; return 'save' }
-      if (k === 'salinc') { const j = dalTesto(f.t.value), mio = chi, id = f.dataset.id;
-        if (j && j.pacco) { lavoro = 'Prendo i referti…'; pacco(j).then(r => { lavoro = ''; let ok = null; salva(mio, z => { ok = importa(z, r, id) }); if (!ok) throw 0; f.dataset.fatto = 1; butta([j.pacco]) }).catch(() => { lavoro = ''; msg = 'Non riesco a prendere i referti: controlla la connessione, oppure il codice è già stato usato.' }).then(() => ridisegna(true)); return 'msg' }
-        if (j && importa(o, j, f.dataset.id)) return 'save'; msg = 'Non riesco a leggerlo: incolla tutta la risposta di Claude, comprese le parentesi graffe.'; return 'msg' }
+      if (k === 'salinc') { testo(f.t.value, f.dataset.id, chi, f); return 'msg' }
       return null }
     return { occupato: () => !!lavoro, /* un allegato si sta caricando o aprendo: non ricaricare la pagina */
-      adesso, apriIdee: v => { ideeOpen = v }, vedi, naviga, agisci, invia, importa, reset, allega: (o, files) => allega(o, aperto, files), sposta: id => { chi = id } } };
+      adesso, apri: (k, v) => { v ? aperti.add(k) : aperti.delete(k) }, vedi, naviga, agisci, invia, importa, reset, allega: (o, files) => allega(o, aperto, files), sposta: id => { chi = id } } };
 })();
