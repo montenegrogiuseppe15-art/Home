@@ -117,8 +117,9 @@ textarea.fld{min-height:90px;resize:vertical}
 .chip{border:1px solid var(--line);background:none;border-radius:99px;padding:7px 12px;min-height:40px;cursor:pointer;font-size:14px;display:flex;gap:6px;align-items:center}
 .chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .chip[aria-pressed=true]{border-color:var(--c2);box-shadow:inset 0 0 0 1px var(--c2);font-weight:700}
-.kv{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) 44px;gap:6px;margin-bottom:6px;align-items:center}
-.kv .k{font-weight:700}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0 6px;margin-bottom:12px;align-items:center}
+.kv>*:nth-child(2){grid-row:2;grid-column:1/-1}
+.kv .k{font-weight:600;background:none;padding-left:2px}
 .del{width:44px;height:44px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:20px;border-radius:50%}
 .del:hover{color:var(--acc)}
 .add{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
@@ -1465,6 +1466,7 @@ function panel(){
   pn.readOnly=cur==='casa'||!ed;
   $('psub').textContent=cur==='casa'?'Il vostro salotto: tutto quello che condividete':isCar(cur)?[o.targa,kmNow(o)!=null?nf0(kmNow(o))+' km':'',(CARS.find(x=>x[0]===cur)||[])[3]].filter(Boolean).join(' · '):(o.status||o.mood);
   $('tabs').innerHTML=tabsFor(cur).map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
+  {const n=$('tabs'),a=n.querySelector('[aria-selected=true]');if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2}
   const b=$('pbody'),sc=b.scrollTop;
   b.classList.toggle('ro',!ed);
   b.innerHTML=(ed||tab==='portafoglio'?'':`<p class="ro-note">Stai guardando lo spazio di ${esc(o.name)}: solo ${esc(o.name)} può modificarlo.</p>`)+body();
@@ -1611,7 +1613,7 @@ function fixTipi(){let n=0;for(const a of S.shared.app||[]){const g=guessTipo(a.
     if(oc)S.shared.mnt=(S.shared.mnt||[]).filter(m=>!(m.app===a.id&&!m.ult&&oc.t.some(x=>x[0]===m.t)));
     if(nc)for(const x of nc.t)if(!(S.shared.mnt||[]).some(m=>m.app===a.id&&m.t===x[0]))mAddTask(x[0],x[1],x[2],a.id,x[3])}
   if(n){schedule('shared');mMsg=`Ho corretto il tipo di ${n} ${n===1?'elettrodomestico':'elettrodomestici'} in base al nome, con le manutenzioni giuste.`}return n}
-function afterOpen(){try{if(PWC&&ME)fixTipi()}catch(e){}lsSet('casa_cache',JSON.stringify(S));loadPG();loadMos();loadPF();stato(hasTok()?'Salvato':'Solo lettura: manca il collegamento');draw();if(!ME)return whoScreen();gate.hidden=true;route()}
+function afterOpen(avviso){try{if(PWC&&ME)fixTipi()}catch(e){}lsSet('casa_cache',JSON.stringify(S));loadPG();loadMos();loadPF();stato(avviso||(hasTok()?'Salvato':'Solo lettura: manca il collegamento'));draw();if(!ME)return whoScreen();gate.hidden=true;route()}
 async function loadPF(){
   const pw=lsGet('pw_portafoglio');
   try{let d=(await DATI.leggi('portafoglio/dati.json')).w;
@@ -1628,7 +1630,7 @@ async function start(){
   catch(e){
     if(e.message==='token')return linkScreen('Il token salvato non funziona più, oppure non può leggere il repository privato Casita: incollane uno nuovo.');
     if(e.message==='serve-token')return linkScreen('I dati della casa ora sono in un repository privato: per entrare da questo telefono serve il collegamento a GitHub.');
-    const c=lsGet('casa_cache');if(c&&lsGet('pw_casa')){S=norm(JSON.parse(c));PWC=lsGet('pw_casa');stato('Senza rete: vedi l\'ultima copia');return afterOpen()}
+    const c=lsGet('casa_cache');if(c&&lsGet('pw_casa')){S=norm(JSON.parse(c));PWC=lsGet('pw_casa');return afterOpen('Senza rete: vedi l\'ultima copia')}
     return showGate('<h2>La Casita</h2><p>Non riesco a raggiungere la casa. Controlla la connessione e riapri l\'app.</p>');
   }
   if(!r.w){if(!hasTok())return linkScreen('Prima volta qui: collega la casa a GitHub per poterla creare.');return pwScreen(null)}
