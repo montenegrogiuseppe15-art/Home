@@ -3,7 +3,7 @@
    - i dati (date, valori, piano dei controlli) in casa.json, cifrati con la password della casa;
    - ogni allegato in salute/<codice casuale>, cifrato con una chiave sua, scritta in casa.json. */
 window.SALUTE = (() => {
-  const TIPI = ['Analisi del sangue', 'Donazione di sangue', 'Visita', 'Dentista', 'Esame strumentale', 'Screening', 'Vaccino', 'Altro'];
+  const TIPI = ['Analisi del sangue', 'Donazione di sangue', 'Donazione di plasma', 'Visita', 'Dentista', 'Esame strumentale', 'Screening', 'Vaccino', 'Altro'];
   /* Controlli consigliati: k = chiave, s = per chi (M, F, D = donatori), da/a = età, n+u = ogni quanto, re = lo riconosce nei referti.
      Gli screening seguono i programmi del Veneto e i vaccini il calendario nazionale; dove "ind" è 1 l'intervallo è solo indicativo. */
   const CAT = [
@@ -91,11 +91,12 @@ window.SALUTE = (() => {
       if (!u) return { st: 'mai', ord: '0', u, txt: 'Nessuna data registrata' };
       const n = addP(u, p.ogni, p.u), g = giorni(t, n);
       return g < 0 ? { st: 'late', ord: n, u, txt: 'Era da fare entro il ' + fmtD(n) } : g <= Math.min(60, { g: 1, s: 7, m: 30, a: 365 }[p.u] * p.ogni / 6) ? { st: 'soon', ord: n, u, txt: 'Da fare entro il ' + fmtD(n) } : { st: 'ok', ord: n, u, txt: 'Prossimo: ' + fmtD(n) } }
-    /* donazione di sangue intero: 90 giorni dalla precedente, per le donne in età fertile al massimo 2 in un anno */
-    function donazione(s) { if (!dona(s)) return ''; const D = ordinati(s).filter(e => e.tipo === 'Donazione di sangue').map(e => e.d), e = eta(s);
-      if (!D.length) return ''; let n = addP(D[0], 90, 'g'); if (s.sesso === 'F' && e != null && e < 50 && D[1]) { const y = addP(D[1], 1, 'a'); if (y > n) n = y }
-      const puo = n <= today();
-      return `<div class="gbox ${puo ? 'ok' : ''}"><small>Donazione di sangue intero</small><b>${puo ? 'Puoi donare di nuovo' : 'Puoi donare dal ' + esc(fmtD(n))}</b><span>Ultima: ${esc(fmtD(D[0]))} · ${D.length === 1 ? '1 donazione registrata' : D.length + ' donazioni registrate'}</span></div>` }
+    /* si può ridare sangue intero dopo 90 giorni dal sangue intero e 14 dal plasma; le donne in età fertile al massimo 2 volte in un anno.
+       Due donazioni di "sangue" a meno di 90 giorni: una delle due non era sangue intero, quindi la data è da confermare. */
+    function donazione(s) { if (!dona(s)) return ''; const E = ordinati(s), di = t => E.filter(e => e.tipo === t).map(e => e.d), D = di('Donazione di sangue'), P = di('Donazione di plasma'), e = eta(s), tot = D.length + P.length;
+      if (!tot) return ''; const date = [D[0] && addP(D[0], 90, 'g'), P[0] && addP(P[0], 14, 'g'), s.sesso === 'F' && e != null && e < 50 && D[1] && addP(D[1], 1, 'a')].filter(Boolean).sort(), n = date[date.length - 1], puo = n <= today(), ult = [D[0], P[0]].filter(Boolean).sort().pop();
+      const dubbio = D[1] && giorni(D[1], D[0]) < 90;
+      return `<div class="gbox ${dubbio ? 'soon' : puo ? 'ok' : ''}"><small>Prossima donazione di sangue intero</small><b>${dubbio ? 'Data da confermare' : puo ? 'Puoi donare di nuovo' : 'Puoi donare dal ' + esc(fmtD(n))}</b><span>${dubbio ? `Tra le ultime due donazioni passano ${giorni(D[1], D[0])} giorni, meno dei 90 previsti per il sangue intero. Se una era plasma, apri il suo referto, tocca Modifica e cambia il tipo.` : `Ultima: ${esc(fmtD(ult))} · ${tot === 1 ? '1 donazione registrata' : tot + ' donazioni registrate'}`}</span></div>` }
     const periodo = u => `<select class="fld" name="u">${[['g', 'giorni'], ['s', 'settimane'], ['m', 'mesi'], ['a', 'anni']].map(([k, l]) => `<option value="${k}" ${u === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
     function rigaP(s, p, ed) { const x = statoP(s, p), c = p.k && voceCat(s, p.k);
       if (pianoEd === p.id && ed) return `<li class="mrow"><form class="add madd" data-kind="salpiano" data-id="${p.id}" style="width:100%"><b style="flex:1 1 100%">${esc(p.t)}</b>
@@ -179,7 +180,7 @@ window.SALUTE = (() => {
         <p class="meta" style="margin-top:14px">Indicazioni generali, basate sugli screening del Veneto, sul calendario dei vaccini e sulle regole per i donatori. Dove c'è scritto "indicativo" l'intervallo si può cambiare. Decide sempre il tuo medico.</p>` }
 
     const formEsame = e => `<form class="add madd" data-kind="salesame" data-id="${e ? e.id : ''}"><b style="flex:1 1 100%">${e ? 'Modifica referto' : 'Nuovo referto'}</b><input class="fld" name="titolo" placeholder="Es. Analisi del sangue" value="${esc(e ? e.titolo : '')}" required maxlength="80" style="flex:1 1 100%">
-      <label class="minl sal-c">Tipo<select class="fld" name="tipo" required>${e ? '' : '<option value="">Scegli</option>'}${TIPI.filter(t => t !== 'Donazione di sangue' || chi === 'io').map(t => `<option ${e && e.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="minl sal-c">Data<input class="fld" type="date" name="d" max="${today()}" value="${esc(e ? e.d : today())}" required></label>
+      <label class="minl sal-c">Tipo<select class="fld" name="tipo" required>${e ? '' : '<option value="">Scegli</option>'}${TIPI.filter(t => !t.startsWith('Donazione') || chi === 'io').map(t => `<option ${e && e.tipo === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="minl sal-c">Data<input class="fld" type="date" name="d" max="${today()}" value="${esc(e ? e.d : today())}" required></label>
       <input class="fld" name="lab" placeholder="Dove, es. ospedale o laboratorio" value="${esc(e ? e.lab || '' : '')}" style="flex:1 1 100%"><textarea class="fld" name="nota" placeholder="Note" style="flex:1 1 100%">${esc(e ? e.nota || '' : '')}</textarea>
       ${e ? '' : '<label class="minl" style="flex:1 1 100%">PDF o foto<input class="fld" type="file" name="file" accept="application/pdf,image/*" multiple></label>'}<button class="btn">Salva</button>${btn('salform', 'Annulla', 'sec', 'data-v=""')}</form>`;
     function referti(s, ed) { const E = ordinati(s); let anno = '';
@@ -257,6 +258,9 @@ window.SALUTE = (() => {
         nv += uniscivalori(e, pulVal(x.val)); ult = e.id }
       if (!ult) return null; aperto = ult; valore = form = null; vista = 'ref';
       msg = `${ne ? (ne === 1 ? 'Referto aggiunto' : ne + ' referti aggiunti') : 'Referto aggiornato'} con ${nv === 1 ? '1 valore' : nv + ' valori'}. Controllali con l'originale.`; return true }
+    /* codice corto preparato da Claude, {"pacco":{"p","k"}}: i referti stanno già, cifrati, nello spazio privato */
+    async function pacco(j) { const x = j && j.pacco; if (!x || !FILE.test(x.p || '') || !x.k) return j;
+      const r = JSON.parse(new TextDecoder().decode(await DATI.leggiAllegato(x.p, x.k))); return r }
     function dalTesto(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0) return null;
       for (const fine of [b, t.indexOf('```', a)]) { if (fine < a) continue; try { return JSON.parse(t.slice(a, fine === b ? b + 1 : fine)) } catch (e) {} } return null }
 
@@ -301,7 +305,9 @@ window.SALUTE = (() => {
         if (!e) { e = { id: uid(), val: [], file: [] }; s.esami.push(e) } Object.assign(e, { titolo: v('titolo'), tipo: v('tipo'), d: v('d'), lab: v('lab'), nota: v('nota') });
         form = null; aperto = e.id; vista = 'ref'; if (files.length) setTimeout(() => allega(o, e.id, files)); return 'save' }
       if (k === 'salval') { const e = s.esami.find(x => x.id === f.dataset.id); if (!e) return 'ui'; uniscivalori(e, pulVal([{ n: v('n'), v: v('v'), u: v('u'), min: v('min'), max: v('max') }])); msg = v('n') + ' salvato.'; return 'save' }
-      if (k === 'salinc') { const j = dalTesto(f.t.value); if (j && importa(o, j, f.dataset.id)) return 'save'; msg = 'Non riesco a leggerlo: incolla tutta la risposta di Claude, comprese le parentesi graffe.'; return 'msg' }
+      if (k === 'salinc') { const j = dalTesto(f.t.value), mio = chi, id = f.dataset.id;
+        if (j && j.pacco) { lavoro = 'Prendo i referti…'; pacco(j).then(r => { lavoro = ''; let ok = null; salva(mio, z => { ok = importa(z, r, id) }); if (!ok) throw 0; f.dataset.fatto = 1; butta([j.pacco]) }).catch(() => { lavoro = ''; msg = 'Non riesco a prendere i referti: controlla la connessione, oppure il codice è già stato usato.' }).then(() => ridisegna(true)); return 'msg' }
+        if (j && importa(o, j, f.dataset.id)) return 'save'; msg = 'Non riesco a leggerlo: incolla tutta la risposta di Claude, comprese le parentesi graffe.'; return 'msg' }
       return null }
     return { occupato: () => !!lavoro, /* un allegato si sta caricando o aprendo: non ricaricare la pagina */
       adesso, apriIdee: v => { ideeOpen = v }, vedi, naviga, agisci, invia, importa, reset, allega: (o, files) => allega(o, aperto, files), sposta: id => { chi = id } } };
