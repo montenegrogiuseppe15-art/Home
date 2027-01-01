@@ -1623,7 +1623,7 @@ function route(){
 function commit(re=true){const k=cur==='casa'||isCar(cur)?'shared':cur;scene();doors();if(re&&cur)panel();schedule(k)}
 
 /* ---------- eventi ---------- */
-document.addEventListener('click',e=>{const t=e.target.closest('[data-who]');if(t&&!t.closest('#panel')&&$('gate').hidden){if(t.dataset.spv){spView=t.dataset.spv;lsSet('casa_spv',spView)}open(t.dataset.who,t.dataset.sez)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-who]');if(t&&!t.closest('#panel')&&$('gate').hidden){if(t.dataset.spv){spView=t.dataset.spv;lsSet('casa_spv',spView);if(spView==='ricette'&&(S.shared.recipes||[]).length)rSub='libro'}open(t.dataset.who,t.dataset.sez)}
   if(e.target.closest('#bCasa'))scrollTo({top:0,behavior:'smooth'});
   /* menu in alto: si aprono dal loro pulsante e si chiudono toccando ovunque */
   for(const [b,m] of [['mPiu','menuPiu'],['mAltro','menuAltro']]){$(m).hidden=!(e.target.closest('#'+b)&&$(m).hidden);$(b).setAttribute('aria-expanded',!$(m).hidden)}});
