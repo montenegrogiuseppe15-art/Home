@@ -78,6 +78,9 @@ h3{font-size:12px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;l
 .zona-d .zt small{font:400 12px var(--f)}
 .zona-d .zc{padding:0 0 12px}
 .sconto{color:var(--gain);font-weight:700;white-space:nowrap}
+.gruppo>span:last-child{white-space:nowrap}
+.gruppo+.row{border-top:0}
+.tardi{color:var(--loss);font-weight:600}
 .pagchi{color:var(--gain);font-weight:700}
 .pagbox{grid-column:2/-1;font-size:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;margin-top:-2px}
 .pagbox .meter{margin:2px 0 0;max-width:260px}
@@ -91,9 +94,6 @@ h3{font-size:12px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;l
 .stack{height:14px;border-radius:7px;background:var(--line);display:flex;gap:2px;overflow:visible;position:relative;margin:12px 0 6px}
 .stack i{display:block;height:100%}.stack i:first-child{border-radius:7px 0 0 7px}
 .stack u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
-.mese{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)}
-.mese:first-child{margin-top:0}
-.mese b{font-family:var(--f);font-size:16px;text-transform:capitalize}
 /* barre costo vs budget */
 .brow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 6.2em;gap:10px;align-items:center;padding:5px 0;font-size:13px;cursor:pointer}
 .brow>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -246,7 +246,6 @@ const kE = n => Math.abs(n) >= 1000 ? nf(n / 1000, n >= 100000 ? 0 : 1) + 'k' : 
 const MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const MESI_L = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const fmtD = d => { if (!d) return ''; const [y, m, g] = d.split('-'); return `${+g} ${MESI[+m - 1]} ${y}` };
-const meseDi = d => { const [y, m] = d.split('-'); return `${MESI_L[+m - 1]} ${y}` };
 const STATI = { 'fatta': 'Fatta', 'in corso': 'In corso', 'da fare': 'Da fare' };
 const chipStato = s => `<span class="chip ${s.replace(' ', '')}">${STATI[s] || esc(s)}</span>`;
 
@@ -339,9 +338,11 @@ const CHI = { '': 'Fondi della casa', Peppe: 'Peppe', Jessica: 'Jessica' };
 const daChi = c => c ? 'da ' + esc(c) : 'dai fondi della casa';
 const faseDi = id => S.fasi.find(f => f.id === id) || {};
 const nfB = f => f.n != null ? `<span class="nf" title="Numero ${f.n}">${f.n}</span>` : '';
-const rataRow = r => { const f = faseDi(r.fase);
-  return `<div class="row${r.pagato ? ' pag' : ''}"><input type="checkbox" data-paga="${r.id}" ${r.pagato ? 'checked' : ''} aria-label="Pagata">
-    <span class="t" data-ed="rata" data-id="${r.id}"><b>${nfB(f)}${esc(f.nome || '')}</b><small>${esc(r.voce || 'rata ' + r.sal)} · ${r.pagato ? `<span class="pagchi">Pagata ${daChi(r.chi)}</span> · ` : ''}${r.data ? (r.pagato ? '' : 'Prevista ') + fmtD(r.data) : (r.pagato ? '' : 'Data da definire')}${r.doc ? ' · fattura n. ' + esc(r.doc) : r.fatturato ? ' · fatturata' : ''}</small></span>
+/* una rata con la sua spunta; "sola" = sotto il nome del contratto, che quindi non si ripete */
+const rataRow = (r, sola) => { const f = faseDi(r.fase), voce = esc(r.voce || 'Rata ' + (r.sal || '')), oggi = PC.oggi();
+  const quando = r.pagato ? `<span class="pagchi">Pagata ${daChi(r.chi)}</span>${r.data ? ' · ' + fmtD(r.data) : ''}` : !r.data ? 'Data da definire' : r.data < oggi ? `<span class="tardi">Era prevista il ${fmtD(r.data)}</span>` : 'Prevista ' + fmtD(r.data);
+  return `<div class="row${r.pagato ? ' pag' : ''}"><input type="checkbox" data-paga="${r.id}" ${r.pagato ? 'checked' : ''} aria-label="Pagata: ${voce}, ${esc(f.nome || '')}">
+    <span class="t" data-ed="rata" data-id="${r.id}"><b>${sola ? voce : nfB(f) + esc(f.nome || '')}</b><small>${sola ? '' : voce + ' · '}${quando}${r.doc ? ' · fattura n. ' + esc(r.doc) : r.fatturato ? ' · fatturata' : ''}</small></span>
     <span class="v">${eur(r.importo)}</span></div>` };
 
 function home() {
@@ -363,7 +364,7 @@ function home() {
      <a class="tile" href="#/pagamenti"><small>Nei prossimi 90 giorni</small><b>${eur0(n90)}</b><span>${T.prossime.filter(r => dnum(r.data) - Date.now() < 90 * 864e5).length} rate</span></a>
    </div>
    ${T.passate.length ? `<div class="c12 msg warn"><b>${T.passate.length} rate hanno la data prevista già passata</b> (${eur0(PC.somma(T.passate, r => r.importo))}): segnale pagate oppure aggiorna la data. <a href="#/pagamenti" style="text-decoration:underline">Vedi</a></div>` : ''}
-   <section class="card c12"><h2>Prossime rate <a href="#/pagamenti">Tutte</a></h2>${T.prossime.slice(0, 5).map(rataRow).join('') || '<p class="vuoto">Nessuna rata in calendario.</p>'}</section>
+   <section class="card c12"><h2>Prossime rate <a href="#/pagamenti">Tutte</a></h2>${T.prossime.slice(0, 5).map(r => rataRow(r)).join('') || '<p class="vuoto">Nessuna rata in calendario.</p>'}</section>
    <section class="card c12"><h2>Costi e budget <button data-new="fase">+ Nuovo contratto</button></h2>${costoVsBudget()}</section>
   </div>`;
 }
@@ -384,25 +385,27 @@ function pagFase(id) {
   if (f.id === PC.ARREDO) return testa + `<p class="azioni"><a class="btn" href="#/arredo">Apri la lista dell'arredo</a></p>`;
   const r = S.rate.filter(x => x.fase === id);
   return testa + `<section class="card" style="margin-top:12px"><h2>Rate e fatture <button data-new="rata" data-fase="${id}">+ Nuova rata</button></h2>
-    ${r.length ? r.map(rataRow).join('') : '<p class="vuoto">Nessuna rata. Aggiungi gli stati di avanzamento del contratto.</p>'}
+    ${r.length ? [...r].sort(perData).map(x => rataRow(x, true)).join('') : '<p class="vuoto">Nessuna rata. Aggiungi gli stati di avanzamento del contratto.</p>'}
     <p class="tenue">Spunta la casella quando una rata è pagata. Tocca una riga per modificarla.</p></section>`;
 }
 
-let vistaPag = 'dapagare';
+/* un solo elenco: tutte le rate sotto il loro contratto, pagate e no; conta solo la spunta */
+const perData = (a, b) => (a.data || '9999').localeCompare(b.data || '9999') || String(a.sal || '').localeCompare(String(b.sal || ''), 'it', { numeric: true });
+let vistaPag = 'rate';
 function pagPagamenti(sub) {
-  if (sub) vistaPag = sub;
-  const T = PC.totali(S), seg = `<div class="seg">${[['dapagare', 'Da pagare'], ['pagati', 'Pagati'], ['entrate', 'Fondi ricevuti']].map(([k, l]) => `<button data-vp="${k}" class="${vistaPag === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  if (sub) vistaPag = sub === 'entrate' ? sub : 'rate';
+  const T = PC.totali(S), seg = `<div class="seg">${[['rate', 'Rate'], ['entrate', 'Fondi ricevuti']].map(([k, l]) => `<button data-vp="${k}" class="${vistaPag === k ? 'on' : ''}" aria-pressed="${vistaPag === k}">${l}</button>`).join('')}</div>`;
   let o = '';
-  if (vistaPag === 'dapagare') {
-    const gruppi = {};
-    for (const r of T.prossime) (gruppi[r.data.slice(0, 7)] = gruppi[r.data.slice(0, 7)] || []).push(r);
-    o = `<p class="tenue" style="margin-top:0">${eur(T.daPagare)} da pagare in tutto, di cui ${eur(T.arredoDaPagare)} di arredo (vedi <a href="#/arredo" style="text-decoration:underline">Arredo</a>).</p>`
-      + (T.passate.length ? `<div class="mese"><b style="text-transform:none">Data prevista già passata</b><span>${eur(PC.somma(T.passate, r => r.importo))}</span></div>${T.passate.map(rataRow).join('')}` : '')
-      + Object.entries(gruppi).map(([k, l]) => `<div class="mese"><b>${meseDi(k + '-01')}</b><span>${eur(PC.somma(l, r => r.importo))}</span></div>${l.map(rataRow).join('')}`).join('')
-      + (T.senzaData.length ? `<div class="mese"><b style="text-transform:none">Senza data</b><span>${eur(PC.somma(T.senzaData, r => r.importo))}</span></div>${T.senzaData.map(rataRow).join('')}` : '');
-  } else if (vistaPag === 'pagati') {
-    const l = S.rate.filter(r => r.pagato).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
-    o = `<p class="tenue" style="margin-top:0">${l.length} rate pagate · ${eur(PC.somma(l, r => r.importo))} (più ${eur(PC.somma(S.arredo, a => a.pagato))} di arredo).</p>` + l.map(rataRow).join('');
+  if (vistaPag === 'rate') {
+    const tot = PC.somma(S.rate, x => x.importo), pag = PC.somma(S.rate.filter(x => x.pagato), x => x.importo), noti = new Set(S.fasi.map(f => f.id));
+    const gruppi = [...S.fasi].sort((a, b) => (a.n ?? 99) - (b.n ?? 99)).concat(S.rate.some(x => !noti.has(x.fase)) ? { id: null, nome: 'Senza contratto' } : []);
+    o = `<div class="kv"><span>Pagato</span><b>${eur0(pag)} su ${eur0(tot)}</b></div><div class="meter sm"><i style="width:${(tot ? pag / tot * 100 : 0).toFixed(1)}%"></i></div>
+      <div class="kv"><span>Ancora da pagare</span><b>${eur0(tot - pag)}</b></div><p class="tenue" style="margin:4px 0 0">Spunta una rata quando è pagata, togli la spunta se non lo è. Tocca il nome per modificarla.</p>`
+      + gruppi.map(f => { const l = S.rate.filter(x => f.id ? x.fase === f.id : !noti.has(x.fase)).sort(perData); if (!l.length) return '';
+        const manca = PC.somma(l.filter(x => !x.pagato), x => x.importo);
+        return `<div class="gruppo"><${f.id ? `a href="#/f/${f.id}"` : 'span'}><b>${f.id ? nfB(f) : ''}${esc(f.nome)}</b></${f.id ? 'a' : 'span'}><span class="${manca > .005 ? 'tenue' : 'pagchi'}">${manca > .005 ? 'mancano ' + eur0(manca) : 'Saldato'}</span></div>${l.map(x => rataRow(x, true)).join('')}` }).join('')
+      + (S.rate.length ? '' : '<p class="vuoto">Nessuna rata. Aggiungi la prima con "+ Nuova rata".</p>')
+      + `<p class="tenue" style="margin:18px 0 0">L'arredo si segna a parte: ne mancano ${eur0(T.arredoDaPagare)}. <a href="#/arredo" style="text-decoration:underline">Apri Arredo</a></p>`;
   } else {
     const l = [...S.entrate].sort((a, b) => b.data.localeCompare(a.data));
     o = `<div class="kv"><span>Ricevuti in tutto</span><b>${eur(T.entrate)}</b></div><div class="kv"><span>Ancora disponibili</span><b class="${T.disponibili >= 0 ? 'su' : 'giu'}">${eur(T.disponibili)}</b></div>
