@@ -210,6 +210,38 @@ window.SALUTE = (() => {
       if (navigator.standalone && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => {}); return }
       const a = document.createElement('a'), iOS = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); a.href = URL.createObjectURL(file); if (!iOS) a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) }
 
+    /* ---------- chiedi a Claude ----------
+       Il testo parte solo quando la persona tocca il pulsante, e si vede prima per intero. Restano fuori: nome, data di nascita, date esatte,
+       titolo, luogo e note dei referti, note di controlli e farmaci, allegati. Esami infettivi e gruppo sanguigno entrano solo se li si aggiunge. */
+    let domanda = 'riep', libera = '', delicati = false, daReferto = null;
+    const RISERVATE = ['infezioni', 'gruppo'], MAXURL = 7000;
+    const mese = d => new Date(d + 'T12:00').toLocaleDateString('it-IT', { month: 'short', year: 'numeric' });
+    const conValori = s => ordinati(s).filter(e => (e.val || []).length);
+    function domande(s) { const E = conValori(s), e = daReferto && E.find(x => x.id === daReferto), D = E.find(x => /^Donazione/.test(x.tipo));
+      return [e ? ['ref', 'Leggimi questo referto', e] : E[0] ? ['ult', 'Leggimi l\'ultimo referto', E[0]] : 0, !e && D && dona(s) ? ['don', 'Leggimi l\'ultima donazione', D] : 0, ['riep', 'Fammi un riepilogo di salute'],
+        serie(s).some(x => x.L[1]) ? ['conf', 'Cosa è cambiato dall\'ultima volta?'] : 0, ['med', 'Cosa chiedo al medico?'], ['lib', 'Altra domanda']].filter(Boolean) }
+    function datiPer(s, q) { const e = q[2], V = serie(s).map(x => { if (!e) return x; const i = x.L.findIndex(v => v.e === e.id); return i < 0 ? null : Object.assign({}, x, { L: x.L.slice(i) }) }).filter(x => x && (q[0] !== 'conf' || x.L[1]));
+      const A = aree(V), fuori = A.filter(a => RISERVATE.includes(a.k)).length, G = A.filter(a => delicati || !RISERVATE.includes(a.k)), R = v => rif(v).replace('–', '-');
+      const riga = x => { const v = x.L[0], pr = x.L[1], t = esito(v); return `- ${x.n}: ${v.v}${v.u ? ' ' + v.u : ''}${[R(v) ? 'rif ' + R(v) : '', male(v) ? ETI[t].toUpperCase() : '', !e && v.d !== (V[0] && V[0].L[0].d) ? mese(v.d) : '', pr ? `prima ${pr.v}, ${mese(pr.d)}` : ''].filter(Boolean).map((z, i, a) => (i ? '; ' : ' (') + z + (i === a.length - 1 ? ')' : '')).join('')}` };
+      const n = eta(s), chiE = [s.sesso === 'M' ? 'uomo' : s.sesso === 'F' ? 'donna' : '', n != null ? `tra ${Math.floor(n / 5) * 5} e ${Math.floor(n / 5) * 5 + 4} anni` : '', dona(s) && s.esami.some(x => /^Donazione/.test(x.tipo)) ? 'dona il sangue' : ''].filter(Boolean).join(', ');
+      const tutto = !e && q[0] !== 'conf', F = s.farmaci.filter(f => !finita(f) && !f.pausa), d0 = e ? e.d : V[0] && V[0].L[0].d;
+      return { nascosti: fuori, testo: [chiE ? 'Chi: ' + chiE : '', d0 ? `${e ? e.tipo : 'Ultimi valori'}, ${mese(d0)}` : 'Nessuna analisi salvata', ...G.flatMap(a => [a.t + ':', ...a.L.map(riga)]),
+        ...(tutto && s.piano.length ? ['Controlli:', ...s.piano.map(p => { const x = statoP(s, p); return `- ${p.t}: ${x.u ? 'fatto ' + mese(x.u) : 'mai registrato'}${x.st === 'late' ? ', SCADUTO' : x.st === 'pren' ? ', prenotato ' + mese(p.pren) : ''}` })] : []),
+        ...(tutto && F.length ? ['Farmaci e integratori:', ...F.map(f => `- ${f.n}${f.dose ? ', ' + f.dose : ''}`)] : [])].filter(Boolean).join('\n') } }
+    const CHIEDI = { ref: 'Leggimi questo referto: cosa dice nel complesso, quali valori sono fuori dal riferimento, cosa possono significare e cosa è cambiato rispetto a prima.', riep: 'Fammi un riepilogo della mia salute: come sono messo, cosa tenere d\'occhio e quali controlli fare per primi.', conf: 'Dimmi cosa è cambiato rispetto alla volta prima e quali differenze contano davvero.', med: 'Preparami le domande più utili da fare al medico, partendo da questi dati.' };
+    function richiesta(s) { const Q = domande(s), q = Q.find(x => x[0] === domanda) || Q.find(x => x[0] === 'riep'), d = datiPer(s, q), ch = q[0] === 'lib' ? libera.trim() : CHIEDI[q[0]] || CHIEDI.ref;
+      return { Q, q, d, testo: `${ch || 'Aiutami a capire questi dati.'}\nRispondi in italiano semplice, partendo dalle cose importanti. I riferimenti sono quelli del laboratorio. Non fare diagnosi: distingui quello che è certo da quello che è solo possibile, e dimmi cosa sentire dal medico.\n\n${d.testo}` } }
+    /* non window.open: nell'app quel nome apre i pannelli */
+    const fuoriApp = u => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.click() };
+    const indirizzo = t => 'https://claude.ai/new?q=' + encodeURIComponent(t);
+    function chiedi(s) { const { Q, q, d, testo: t } = richiesta(s), lungo = indirizzo(t).length > MAXURL;
+      return `<button type="button" class="rback" data-act="salform" data-v="">← Indietro</button><h3 class="rtit">Chiedi a Claude</h3><div class="chips sal-ch">${Q.map(x => `<button type="button" class="chip" data-act="saldom" data-v="${x[0]}" aria-pressed="${x === q}">${esc(x[1])}</button>`).join('')}</div>
+        ${q[0] === 'lib' ? `<textarea class="fld" data-sallib aria-label="La tua domanda" maxlength="600" placeholder="Es. La ferritina bassa c'entra con la stanchezza?" style="margin-bottom:12px">${esc(libera)}</textarea>` : ''}
+        ${d.nascosti || delicati ? `<label class="sal-d"><input type="checkbox" data-act="saldel" ${delicati ? 'checked' : ''}> Aggiungi esami infettivi e gruppo sanguigno</label>` : ''}
+        <p class="sbtns" style="margin:12px 0">${lungo ? '' : btn('salvai', 'Apri Claude')}${btn('salcopia', lungo ? 'Copia e apri Claude' : 'Copia il testo', lungo ? '' : 'sec')}</p>${lungo ? '<p class="meta">I dati sono tanti per passarli da soli: in Claude tieni premuto e scegli Incolla.</p>' : ''}
+        <p class="meta">Escono dall'app solo quando tocchi, e arrivano a Claude nel tuo account, dove restano nella chat. Non ci sono nome, data di nascita, date esatte, luoghi, note e PDF.</p>
+        <details class="scons" data-k="saldati" ${aperti.has('saldati') ? 'open' : ''}><summary>Vedi i dati che escono</summary><div class="scbody"><pre class="sal-pre">${esc(d.testo)}</pre></div></details><p class="meta">Claude può sbagliare: per le decisioni senti il medico.</p>` }
+
     /* ---------- riepilogo ---------- */
     const pianoOra = s => { const P = s.piano.map(p => [p, statoP(s, p)]).sort((a, b) => a[1].ord.localeCompare(b[1].ord)), di = (...k) => P.filter(x => k.includes(x[1].st)); return { ora: [...di('late', 'soon'), ...di('pren')], mai: di('mai'), ok: di('ok') } };
     const vai = (v, t, sotto, cls = '') => `<li class="mrow tap ${cls}" data-sal="vista" data-v="${v}"><div><b>${t}</b><small><span class="mst">${sotto}</span></small></div><span class="chev" aria-hidden="true">›</span></li>`;
@@ -221,7 +253,7 @@ window.SALUTE = (() => {
       if (ed && (form === 'nuovo' || form === 'incolla')) return form === 'nuovo' ? formEsame() : incolla('');
       return `<h3>Da fare</h3>${fare ? `<ul class="mlist">${fare}</ul>` : `<p class="empty">${s.piano.length || s.farmaci.length ? 'Niente da fare adesso.' : 'Ancora niente. Scegli i controlli da seguire in Controlli.'}</p>`}
         <h3>Ultime analisi</h3>${ana ? `<button type="button" class="gbox sal-b ${fuori.length ? 'soon' : 'ok'}" data-sal="esame" data-v="${ana.id}"><small>${esc(fmtD(ana.d))} · ${quanti(ana.val.length, 'valore', 'valori')}</small><b>${fuori.length ? quanti(fuori.length, 'valore', 'valori') + ' fuori dal riferimento' : 'Nessun valore fuori dal riferimento'}</b>${fuori.length ? `<span>${A.filter(a => a.no).map(a => `${a.t} ${a.no}`).join(' · ')}</span>` : ''}</button>` : '<p class="empty">Nessuna analisi salvata.</p>'}
-        ${donazione(s)}${ed ? `<div style="margin-top:14px">${aggiungi}</div>` : ''}` }
+        ${donazione(s)}${ed ? `<div style="margin-top:14px">${conValori(s).length || s.piano.length || s.farmaci.length ? `<p style="margin:0 0 8px">${btn('salchiedi', ICO('pulizie') + ' Chiedi a Claude', 'sec sal-l')}</p>` : ''}${aggiungi}</div>` : ''}` }
 
     /* ---------- controlli: in cima quello che serve adesso, sotto una tessera per zona ---------- */
     const consigliDi = s => consigliati(s).filter(c => !s.piano.some(p => p.k === c.k));
@@ -271,6 +303,7 @@ window.SALUTE = (() => {
       return `<button type="button" class="rback" data-sal="lista" data-v="ref">← Referti</button><h3 class="rtit">${esc(e.titolo)}</h3><p class="meta">${[esc(e.tipo), esc(fmtD(e.d)), e.lab ? esc(e.lab) : ''].filter(Boolean).join(' · ')}</p>${e.nota ? `<p style="white-space:pre-wrap">${esc(e.nota)}</p>` : ''}
         ${(e.file || []).length ? `<h3>Allegati</h3><ul class="mlist">${e.file.map((f, i) => `<li class="mrow"><div><b>${esc(f.n)}</b><small>${f.t === 'application/pdf' ? 'PDF' : 'Foto'}</small></div><div class="mbtn"><button type="button" class="btn sec" data-sal="apri" data-v="${i}">Apri</button>${ed ? `<button type="button" class="del" data-act="salfdel" data-v="${i}" aria-label="${conferma === 'f' + i ? 'Conferma: elimina' : 'Elimina'} ${esc(f.n)}">${conferma === 'f' + i ? '✓' : '×'}</button>` : ''}</div></li>`).join('')}</ul>${/^f/.test(conferma || '') ? '<p class="meta">Tocca ✓ per eliminare l\'allegato.</p>' : ''}` : ''}
         ${ed ? `<label class="btn sec sal-f">+ Allega PDF o foto<input type="file" data-salfile accept="application/pdf,image/*" multiple></label>` : ''}
+        ${ed && (e.val || []).length ? `<p style="margin:12px 0 0">${btn('salchiedi', ICO('pulizie') + ' Chiedi a Claude', 'sec', `data-id="${e.id}"`)}</p>` : ''}
         ${no.length ? `<h3>Fuori dal riferimento</h3><p class="meta">Rispetto all'intervallo scritto dal laboratorio. Parlane con il tuo medico.</p><ul class="mlist">${no.map(riga).join('')}</ul>` : ''}
         ${A.length ? `<h3>Tutti i valori</h3>${A.map(a => `<details class="scons" data-k="sal-${a.k}" ${aperti.has('sal-' + a.k) ? 'open' : ''}><summary>${a.t} <small>${quanti(a.L.length, 'valore', 'valori')}${a.no ? `, ${a.no} fuori` : ''}</small></summary><div class="scbody"><ul class="mlist">${a.L.map(x => riga(x.L[0])).join('')}</ul></div></details>`).join('')}` : ''}
         ${ed ? form === 'incolla' ? incolla(e.id) : form === 'valore' ? `<form class="add madd" data-kind="salval" data-id="${e.id}"><input class="fld" name="n" list="salnomi" placeholder="Nome, es. Emoglobina" required style="flex:1 1 100%"><datalist id="salnomi">${[...new Set(s.esami.flatMap(x => (x.val || []).map(v => v.n)))].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
@@ -285,10 +318,11 @@ window.SALUTE = (() => {
       const s = leggi(o), e = aperto && s.esami.find(x => x.id === aperto), x = valore && serie(s).find(y => y.k === valore);
       const capo = `${lavoro ? `<p class="okmsg" role="status">${esc(lavoro)}</p>` : msg ? `<p class="okmsg" role="status">${esc(msg)}</p>` : ''}`;
       if (ed) setTimeout(() => controllaPosta(id)); const arrivo = ed && posta.length ? `<div class="gbox ok"><small>Da Claude</small><b>${quanti(posta.length, 'referto pronto', 'referti pronti')}</b><span>${esc(posta.map(e => `${e.titolo || 'Referto'}, ${fmtD(e.d)}`).join(' · '))}</span><div class="sbtns" style="margin-top:8px">${btn('salposta', 'Aggiungi')}</div></div>` : '';
+      const lib = document.querySelector('[data-sallib]'); if (lib) libera = lib.value; if (ed && form === 'chiedi') return capo + chiedi(s);
       const z = vista === 'con' && ZONE.find(y => y.k === zona);
       if (x) return capo + unValore(s, x, ed); if (e) return capo + esame(s, e, ed); if (z) return capo + unaZona(s, z, ed); if (vista === 'ana' && area) return capo + unaArea(s, area);
       return `<div class="seg2" role="tablist">${[['sit', 'Riepilogo'], ['ana', 'Analisi'], ['con', 'Controlli'], ['far', 'Farmaci']].map(([k, l]) => `<button type="button" role="tab" data-sal="vista" data-v="${k}" aria-selected="${vista === k}">${l}</button>`).join('')}</div>${capo}${arrivo}` + (vista === 'far' ? farmaci(s, ed) : vista === 'ana' ? analisi(s, ed) : vista === 'con' ? controlli(s, ed) : riepilogo(s, ed)) }
-    function reset() { vista = 'sit'; lista = 'aree'; filtro = ''; aperto = valore = form = conferma = pianoEd = farEd = area = zona = null; posta = []; postaOra = 0; aperti.clear(); msg = '' }
+    function reset() { vista = 'sit'; lista = 'aree'; filtro = ''; aperto = valore = form = conferma = pianoEd = farEd = area = zona = null; posta = []; postaOra = 0; aperti.clear(); msg = ''; libera = ''; delicati = false; daReferto = null }
 
     /* ---------- posta: i referti preparati da Claude ----------
        Il telefono crea una coppia di chiavi: quella privata sta in casa.json (cifrato), quella pubblica in salute/posta/<chi>.pub.
@@ -365,6 +399,13 @@ window.SALUTE = (() => {
       if (!['saledel', 'salfdel', 'salvdel', 'salpdel', 'salfardel'].includes(a)) conferma = null;
       const nuovo = c => s.piano.push({ id: uid(), k: c.k, t: c.t, ogni: c.n, u: c.u, ult: '', pren: '', nota: '' });
       if (a === 'salform') { form = b.dataset.v || null; return 'ui' }
+      if (a === 'salchiedi') { form = 'chiedi'; daReferto = id || null; domanda = id ? 'ref' : 'riep'; delicati = false; return 'ui' }
+      if (a === 'saldom') { domanda = b.dataset.v; return 'ui' }
+      if (a === 'saldel') { delicati = b.checked; return 'ui' }
+      if (a === 'salvai' || a === 'salcopia') { const l = document.querySelector('[data-sallib]'); if (l) libera = l.value; const t = richiesta(s).testo, u = indirizzo(t), lungo = u.length > MAXURL;
+        if (a === 'salvai' && !lungo) { fuoriApp(u); return null }
+        navigator.clipboard.writeText(t).then(() => { msg = 'Testo copiato: in Claude tieni premuto e scegli Incolla.'; ridisegna() }, () => { msg = 'Il telefono non mi ha lasciato copiare.'; ridisegna() });
+        if (lungo) fuoriApp('https://claude.ai/new'); return null }
       if (a === 'salclip') { const mio = chi; navigator.clipboard.readText().then(t => testo(t, id, mio), () => { msg = 'Il telefono non mi ha lasciato leggere gli appunti: tieni premuto nel riquadro e scegli Incolla.'; ridisegna() }); return null }
       if (a === 'salposta') { const ok = importa(o, { esami: posta }); for (const p of postaPacchi) DATI.eliminaAllegato(p).catch(() => {}); posta = []; postaPacchi = []; return ok ? 'save' : 'ui' }
       if (a === 'salpedit') { pianoEd = id || null; return 'ui' }
