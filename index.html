@@ -234,6 +234,9 @@ select.fld{appearance:auto}
 .sal-e{font-size:13px;font-weight:700;white-space:nowrap}.sal-e.ok{color:var(--gain)}.sal-e.no{color:var(--acc)}
 .sal-b{width:100%;border-top:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer}
 .add .sal-c .fld{flex:none}.sal-c{display:flex;flex-direction:column;gap:4px;flex:1 1 140px}.sal-d{flex:1 1 100%;display:flex;gap:10px;align-items:center;min-height:44px}.sal-d input{width:20px;height:20px;accent-color:var(--acc)}
+.scbody .mlist{padding:0;margin:0 0 8px}.sal-o{flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sal-gg{flex:1 1 100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.sal-gg label{position:relative}.sal-gg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.sal-gg span{display:grid;place-items:center;min-height:42px;border-radius:12px;background:var(--vetro2);font-weight:700}.sal-gg input:checked+span{background:var(--acceso);color:var(--acceso-ink)}.sal-gg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.sal-7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.sal-7 div{background:var(--vetro2);border-radius:12px;padding:6px 2px;text-align:center}.sal-7 small{display:block;color:var(--mute);font-size:12px}.sal-7 b{font-size:14px;font-variant-numeric:tabular-nums}.sal-7 .ok b{color:var(--gain)}
 .sal-f{margin-top:12px;position:relative}.sal-f input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.sal-f:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .sal-g{display:block;width:100%;height:auto;margin:10px 0 4px}.sal-g text{fill:var(--ink2);font:12px var(--f)}.sal-g .sal-u{fill:var(--ink);font-weight:700;font-size:14px}.sal-p:hover circle+circle{r:7px}
 .sal-vis{position:fixed;inset:0;z-index:12;background:var(--pieno);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -624,7 +627,7 @@ async function refresh(){
     if(dirty.size||saving)return;S=n;lsSet('casa_cache',JSON.stringify(S));draw()}}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();loadPF()}});
-setInterval(()=>{if(!document.hidden&&!cur)refresh()},60000);
+setInterval(()=>{if(!document.hidden&&!cur){refresh();doors()}},60000);
 
 /* ---------- la casa vera, vista dall'alto (villa.js): la pianta arriva dal repository privato ---------- */
 function shade(h,a){const n=parseInt(h.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));
@@ -694,7 +697,9 @@ function voci(){const s=S.shared,sp=s.shopping.filter(x=>!x.done).length,mn=mntC
     ricordi:{w:'casa',t:'ricordi',ico:'ricordi',c:'#ff9dbb',n:'Ricordi',s:me?quanti(me,'ricordo','ricordi'):'Scrivi il primo'},
     date:{w:'casa',t:'date',ico:'date',c:'#ff9c8d',n:'Date',s:da?quanti(da,'data','date'):'Da inserire'}};
   for(const [id] of CARS){const c=s.cars[id],k=kmNow(c),n=carCount(c);V[id]={w:id,ico:'auto',c:'#dfe3e8',cp:id==='jeep'?'#1d1f22':'#6b7075',n:c.name,s:n?quanti(n,'scadenza','scadenze'):k!=null?nf0(k)+' km':'Km da inserire',on:n>0}}
-  for(const id of ['io','jessica']){const p=S.people[id];V[id]={w:id,let:(p.name||'?')[0].toUpperCase(),c:`color-mix(in srgb,${p.shirt} 45%,#fff)`,cp:p.shirt,n:p.name,s:p.status||p.mood}}
+  for(const id of ['io','jessica']){const p=S.people[id];V[id]={w:id,let:(p.name||'?')[0].toUpperCase(),c:`color-mix(in srgb,${p.shirt} 45%,#fff)`,cp:p.shirt,n:p.name,s:p.status||p.mood};
+    /* medicine, appuntamenti e controlli: solo sul telefono di chi li ha */
+    const a=id===ME&&SAL.adesso(p,id);if(a)Object.assign(V[id],{s:a,on:true,t:'salute'})}
   const T=PG&&PC.totali(PG),pr=T&&T.prossime[0],rit=T?T.passate.length:0;
   Object.assign(V,{mappa:{href:'progetto-casa/',ico:'mappa',c:'#8fe08c',n:'Mappa',s:'Zone e render'},
     budget:{href:'progetto-casa/#/budget',ico:'euro',c:'#ffb340',n:'Budget',s:T&&T.tot?`Pagato ${nf(T.pag/T.tot*100,0)}%`:'Costi della casa'},
@@ -1574,7 +1579,7 @@ pb.addEventListener('change',e=>{if(e.target.matches('[data-salfile]')){if(canEd
   else{const r=o[e.target.dataset.l][+e.target.dataset.i];if(r)r[f]=e.target.value}
   commit(false);
 });
-pb.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='prof')gOpen=e.target.open;if(k==='sps')gSpOpen=e.target.open},true);
+pb.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='prof')gOpen=e.target.open;if(k==='sps')gSpOpen=e.target.open;if(k==='salidee')SAL.apriIdee(e.target.open)},true);
 pb.addEventListener('submit',async e=>{
   e.preventDefault();
   if(tab==='salute'&&S.people[cur]){if(!canEdit())return;const r=SAL.invia(e.target,obj());
