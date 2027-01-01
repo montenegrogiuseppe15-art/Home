@@ -12,4 +12,6 @@ I dati non stanno qui: sono cifrati nel repository **privato** `Casita`, e l'app
 
 La mappa, i render e le stime per zona stanno in `mappa/` nel repository **privato** `Casita`: qui non vanno mai messi, perché questo repository e il sito sono pubblici.
 
+Lo stile è uno solo per tutte le pagine: colori, tessere, barra in basso e sfondo stanno in `stile.css`, le icone in `icone.js`. Una tessera è scura a riposo e bianca quando c'è qualcosa da fare.
+
 Ogni nuovo progetto (per esempio il budget di casa) va in una cartella sua.

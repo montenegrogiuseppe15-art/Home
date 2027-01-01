@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f3ef",
-  "theme_color": "#f4f3ef",
+  "background_color": "#2d5c8a",
+  "theme_color": "#2d5c8a",
   "icons": [
     {
       "src": "villa-192.png",

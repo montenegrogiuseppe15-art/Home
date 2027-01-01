@@ -1,0 +1,60 @@
+/* Lo stile della Casita, uguale in tutte le pagine (casa, Progetto Casita, portafoglio).
+   Ispirato all'app Casa: cielo al tramonto, tessere di vetro scuro, tessere BIANCHE quando c'è qualcosa da fare.
+   Qui stanno colori, caratteri e pezzi comuni; ogni pagina ha poi solo le regole sue. */
+:root{
+  color-scheme:dark;
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,system-ui,sans-serif;
+  /* sfondo */
+  --cielo1:#2d5c8a;--cielo2:#54718f;--cielo3:#84695c;--cielo4:#8a4d22;--cielo5:#45260f;
+  /* testo */
+  --ink:#fff;--ink2:rgba(255,255,255,.76);--mute:var(--ink2);
+  /* superfici */
+  --vetro:rgba(38,26,22,.46);      /* tessera spenta, schede */
+  --vetro2:rgba(255,255,255,.12);  /* superficie dentro una scheda */
+  --barra:rgba(50,39,37,.88);      /* barre e menu, con sfocatura */
+  --foglio:rgba(44,35,36,.93);     /* pannelli e finestre */
+  --pieno:#332929;                 /* come il foglio, ma opaco */
+  --acceso:#fffaf3;--acceso-ink:#1d1a19;--acceso-ink2:#6a625e;
+  --line:rgba(255,255,255,.15);--axis:rgba(255,255,255,.34);
+  /* accenti */
+  --acc:#ffb340;--gain:#8fdc92;--loss:#ff9c8d;--pericolo:#c4382a;
+  --r:20px;--r-s:14px;
+  /* nomi usati dalle pagine */
+  --bg:var(--pieno);--surf:var(--vetro);--card:var(--pieno);--soft:var(--vetro2);--grid:var(--line);
+  --wood:var(--acc);--brown:var(--acc);--teal:#64d2ff;--tur:#64d2ff;--terra:var(--loss);--sand:#e8cf9a;--done:#8a8683;
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--cielo5)}
+body{margin:0;color:var(--ink);font:16px/1.45 var(--f);-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;inset:-1px;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 26% at 72% 64%,rgba(255,196,120,.34),transparent 70%),radial-gradient(70% 30% at 10% 82%,rgba(36,16,6,.5),transparent 75%),
+   linear-gradient(180deg,var(--cielo1) 0,var(--cielo2) 34%,var(--cielo3) 58%,var(--cielo4) 78%,var(--cielo5) 100%)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ico{width:22px;height:22px;flex:none;display:inline-block;overflow:visible}
+
+/* capsula con i comandi, in alto a destra */
+.capsula{display:inline-flex;border-radius:99px;background:var(--barra);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px var(--line)}
+.capsula>button,.capsula>a{width:48px;height:44px;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:99px;color:#fff}
+
+/* tessera: scura a riposo, bianca quando c'è qualcosa da fare */
+.tess{display:flex;align-items:center;gap:10px;min-height:66px;padding:10px 12px;border:0;border-radius:var(--r);background:var(--vetro);color:var(--ink);text-align:left;text-decoration:none;cursor:pointer;transition:transform .15s,background .2s}
+.tess:active{transform:scale(.97)}
+.tess .tondo{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.28);color:var(--tc,var(--acc));font-weight:700;font-size:17px}
+.tess .tx{flex:1}
+.tess b{display:block;font-weight:600;font-size:15px;line-height:1.22}
+.tess small{display:block;color:var(--ink2);font-size:13px;line-height:1.28;margin-top:1px}
+.tess.on{background:var(--acceso);color:var(--acceso-ink)}
+.tess.on small{color:var(--acceso-ink2)}
+.tess.on .tondo{background:var(--tp,var(--tc,var(--acc)));color:#fff}
+@media(hover:hover){.tess:hover{background:rgba(38,26,22,.62)}.tess.on:hover{background:#fff}}
+
+/* barra in basso a capsula */
+.barra{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:2px;padding:5px;max-width:calc(100% - 16px);border-radius:99px;background:var(--barra);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);box-shadow:inset 0 0 0 1px var(--line),0 8px 28px rgba(0,0,0,.3)}
+.barra>*{flex:1 1 auto;min-width:72px;padding:6px 8px;border:0;background:none;border-radius:99px;display:flex;flex-direction:column;align-items:center;gap:1px;color:#fff;font-size:11px;font-weight:600;line-height:1.25;text-decoration:none;cursor:pointer;white-space:nowrap}
+.barra>.on{background:rgba(255,179,64,.24);color:var(--acc)}
+@media(max-width:480px){.barra.fitta>*{min-width:0;padding:6px 5px;font-size:10.5px}}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

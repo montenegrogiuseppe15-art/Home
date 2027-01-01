@@ -4,29 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#f4f3ef">
+<meta name="theme-color" content="#2d5c8a">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Portafoglio">
-<meta name="theme-color" content="#f4f3ef">
+<meta name="theme-color" content="#2d5c8a">
 <title>Portafoglio</title>
+<link rel="stylesheet" href="../stile.css">
+<script src="../icone.js"></script>
 <style>
-  :root{
-    --bg:#f4f3ef; --surf:#ffffff; --ink:#1e2823; --ink2:#6b706b;
-    --grid:#e4e2dc; --axis:#cfc9bc; --line:rgba(30,40,35,.10);
-    --brown:#9c6b42; --teal:#2f8ea3; --terra:#a8453a;
-    --gain:#4f7a4a; --loss:#a8453a; --sand:#e0cfa8;
-  }
-  *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
-  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0 auto;padding:16px 16px 96px;background:var(--bg);color:var(--ink);max-width:640px;line-height:1.35}
-  h1{font-size:22px;margin:4px 0 14px}
+  /* colori, caratteri, sfondo e barra in basso stanno in ../stile.css */
+  body{margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom));max-width:640px;line-height:1.35}
+  h1{font-size:30px;letter-spacing:-.02em;margin:4px 0 14px}
   h2{font-size:15px;margin:0 0 10px;color:var(--ink)}
   h3{font-size:12px;margin:16px 0 8px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
   a{color:inherit;text-decoration:none}
   small,.tenue{color:var(--ink2);font-size:12px}
-  .card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  .card{background:var(--vetro);border-radius:24px;padding:16px;margin-bottom:12px}
   .su{color:var(--gain)}.giu{color:var(--loss)}
   hr{border:0;border-top:1px solid var(--grid);margin:12px 0}
   .hero{font-size:48px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:2px 0 4px}
@@ -37,25 +32,24 @@
   /* tessere KPI */
   .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
   .tiles.tre{grid-template-columns:repeat(3,1fr)}
-  .tile{display:flex;flex-direction:column;gap:2px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .tile{display:flex;flex-direction:column;gap:2px;background:var(--vetro);border-radius:var(--r);padding:12px}
   .tile b{font-size:18px}
   .tile span{font-size:12px;color:var(--ink2)}
-  a.tile:active{background:#eceae3}
-  .card .tile{background:#f6f5f1}
+  .card .tile{background:var(--vetro2);border-radius:var(--r-s)}
+  a.tile:active{background:rgba(255,255,255,.22)}
 
   /* badge e segnali */
   .badge{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:12px;padding:5px 11px;border-radius:999px;white-space:nowrap;letter-spacing:.02em}
-  .nuovo{background:var(--brown);color:#fff;font-size:10px;padding:2px 7px;vertical-align:2px}
-  .COMPRA{background:var(--gain);color:#fff}
-  .TIENI{background:var(--sand);color:var(--ink)}
-  .VENDI{background:var(--loss);color:#fff}
+  .nuovo{background:var(--acc);color:var(--acceso-ink);font-size:10px;padding:2px 7px;vertical-align:2px}
+  .COMPRA{background:var(--gain);color:var(--acceso-ink)}
+  .TIENI{background:var(--sand);color:var(--acceso-ink)}
+  .VENDI{background:var(--loss);color:var(--acceso-ink)}
   .segm{display:flex;gap:2px;height:28px}
   .segm div{display:flex;align-items:center;padding-left:8px;font-weight:700;font-size:13px;border-radius:4px;min-width:0}
-  .segm .COMPRA,.segm .VENDI{color:#fff}
   .legenda{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--ink2)}
   .legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#f6f5f1;border:1px solid var(--line);font-size:14px;font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--vetro2);font-size:14px;font-weight:600}
 
   /* barre orizzontali */
   .brow{display:grid;grid-template-columns:104px 1fr 56px;align-items:center;gap:8px;padding:6px 0}
@@ -73,9 +67,9 @@
   .gtxt{font-size:10px;fill:var(--ink2)}
   .hit{fill:transparent}
   .hit:hover{fill:rgba(156,107,66,.08)}
-  .tip{position:fixed;z-index:50;display:none;pointer-events:none;background:var(--ink);color:#ffffff;padding:7px 10px;border-radius:10px;font-size:12px;white-space:pre-line;box-shadow:0 4px 14px rgba(30,40,35,.25);max-width:240px}
+  .tip{position:fixed;z-index:50;display:none;pointer-events:none;background:var(--acceso);color:var(--acceso-ink);padding:7px 10px;border-radius:10px;font-size:12px;white-space:pre-line;box-shadow:0 4px 14px rgba(30,40,35,.25);max-width:240px}
   .trk{position:relative;height:28px;margin:14px 0 6px}
-  .trk .rng{position:absolute;top:11px;height:6px;border-radius:3px;background:#dcd8cc}
+  .trk .rng{position:absolute;top:11px;height:6px;border-radius:3px;background:rgba(255,255,255,.3)}
   .trk .mk{position:absolute;top:2px;width:4px;height:24px;border-radius:2px;transform:translateX(-2px)}
   .trk .tg{background:var(--teal)}.trk .pr{background:var(--brown)}
   .gauge{position:relative;height:10px;border-radius:5px;margin:10px 0 4px;background:linear-gradient(90deg,var(--gain) 0 30%,var(--sand) 30% 70%,var(--loss) 70% 100%)}
@@ -85,10 +79,10 @@
   /* testata, pulsanti, liste */
   .testa{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .nome{font-size:20px;font-weight:700}
-  .indietro{display:inline-block;margin:0 0 12px;color:var(--ink2);font-size:15px}
-  .seg{display:inline-flex;background:#e9e8e2;border-radius:10px;padding:3px;margin-bottom:10px}
-  .seg button{border:0;background:transparent;color:var(--ink2);font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer}
-  .seg button.on{background:var(--surf);color:var(--ink);font-weight:700}
+  .indietro{display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;border-radius:99px;background:var(--vetro);margin:0 0 12px;font-size:15px;font-weight:600}
+  .seg{display:inline-flex;background:var(--vetro2);border-radius:99px;padding:3px;margin-bottom:10px}
+  .seg button{border:0;background:transparent;color:var(--ink2);font:inherit;font-size:14px;padding:8px 14px;min-height:38px;border-radius:99px;cursor:pointer}
+  .seg button.on{background:var(--acceso);color:var(--acceso-ink);font-weight:600}
   .mese{display:flex;justify-content:space-between;padding:10px 0 4px;border-bottom:1px solid var(--grid);margin-top:6px}
   .rdiv{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:7px 0;font-size:14px;align-items:baseline}
   .rdiv .dt{color:var(--ink2);font-size:12px}
@@ -109,36 +103,33 @@
   .griglia b{font-size:15px}
   .griglia span{font-size:12px}
 
-  .meter{height:10px;border-radius:5px;background:#e9e8e2;overflow:hidden;margin:10px 0 6px}
+  .meter{height:10px;border-radius:5px;background:var(--vetro2);overflow:hidden;margin:10px 0 6px}
   .meter i{display:block;height:100%;background:var(--brown);border-radius:5px}
   .brow.m{grid-template-columns:50px 1fr 74px}
   label.f{display:block;font-size:12px;color:var(--ink2);margin:12px 0 4px}
-  .campo{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--axis);border-radius:10px;background:#ffffff;color:var(--ink)}
+  .campo{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:var(--vetro2);color:var(--ink)}
   textarea.campo{min-height:240px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
-  .btn{display:inline-block;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:700;background:var(--brown);color:#fff;cursor:pointer;margin:12px 8px 0 0}
-  .btn.sec{background:#e9e8e2;color:var(--ink)}
+  .btn{display:inline-block;border:0;border-radius:99px;padding:12px 18px;font:inherit;font-weight:600;background:var(--acceso);color:var(--acceso-ink);cursor:pointer;margin:12px 8px 0 0}
+  .btn.sec{background:var(--vetro2);color:var(--ink)}
   .btn:disabled{opacity:.5}
-  .msg{margin:0 0 12px;font-size:14px;padding:10px 12px;border-radius:10px;background:#e9e8e2}
-  .msg.err{background:#f3dcd6;color:var(--loss)}
-  .msg.ok{background:#e4ebe0;color:#3c5e38}
+  .msg{margin:0 0 12px;font-size:14px;padding:10px 12px;border-radius:10px;background:var(--vetro2)}
+  .msg.err{background:rgba(196,56,42,.35)}
+  .msg.ok{background:rgba(143,220,146,.2)}
   .due{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .elenco-w{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--grid);font-size:14px}
   .elenco-w button{border:0;background:transparent;color:var(--loss);font:inherit;font-size:13px;cursor:pointer}
   /* barra di navigazione */
-  nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:20}
-  nav a{flex:1;max-width:200px;text-align:center;padding:10px 2px;border-radius:12px;font-size:13px;color:var(--ink2);font-weight:600}
-  nav a.on{background:#e9e8e2;color:var(--ink)}
 </style>
 </head>
 <body>
 <a class="indietro" href="../">← Casa</a>
 <div id="app">Caricamento...</div>
-<nav id="nav">
-  <a href="../" data-n="casa">← Casa</a>
-  <a href="#/" data-n="home">Dashboard</a>
-  <a href="#/dividendi" data-n="div">Dividendi</a>
-  <a href="#/watchlist" data-n="watch">Watchlist</a>
-  <a href="#/gestisci" data-n="gestisci">Gestisci</a>
+<nav id="nav" class="barra fitta" aria-label="Sezioni del portafoglio">
+  <a href="../" data-n="casa"><i data-ico="casa"></i>Casa</a>
+  <a href="#/" data-n="home"><i data-ico="portafoglio"></i>Dashboard</a>
+  <a href="#/dividendi" data-n="div"><i data-ico="dividendi"></i>Dividendi</a>
+  <a href="#/watchlist" data-n="watch"><i data-ico="occhio"></i>Watchlist</a>
+  <a href="#/gestisci" data-n="gestisci"><i data-ico="regola"></i>Gestisci</a>
 </nav>
 <div id="tip" class="tip"></div>
 
@@ -355,7 +346,7 @@ function targetCard(x) {
     const pos = v => (v - lo) / r * 100;
     barra = `<div class="trk"><i class="rng" style="left:${pos(f.target_min).toFixed(1)}%;width:${(pos(f.target_max) - pos(f.target_min)).toFixed(1)}%"></i>
         <span class="mk tg" style="left:${pos(f.target).toFixed(1)}%"></span><span class="mk pr" style="left:${pos(x.prezzo).toFixed(1)}%"></span></div>
-      <div class="legenda" style="margin-top:0"><span><i style="background:var(--teal)"></i>Target medio</span><span><i style="background:var(--brown)"></i>Prezzo oggi</span><span><i style="background:#dcd8cc"></i>Da ${eur(f.target_min)} a ${eur(f.target_max)}</span></div>`;
+      <div class="legenda" style="margin-top:0"><span><i style="background:var(--teal)"></i>Target medio</span><span><i style="background:var(--brown)"></i>Prezzo oggi</span><span><i style="background:rgba(255,255,255,.3)"></i>Da ${eur(f.target_min)} a ${eur(f.target_max)}</span></div>`;
   }
   return `<h3>Target degli analisti</h3><div class="card">
     <div class="tiles">

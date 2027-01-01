@@ -4,58 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Progetto Casita">
-<meta name="theme-color" content="#f4f3ef">
+<meta name="theme-color" content="#2d5c8a">
 <link rel="apple-touch-icon" href="../villa-touch.png">
 <link rel="icon" type="image/png" sizes="32x32" href="../villa-32.png?v=2">
 <title>Progetto Casita</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Outfit:wght@500;600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../stile.css">
+<script src="../icone.js"></script>
 <style>
-/* Stessa casa, stessa palette: verde scuro quasi nero, bianco caldo, legno come accento. */
-:root{color-scheme:light dark;
-  --bg:light-dark(#fdf6ea,#1f1a26);--surf:light-dark(#fffdf8,#2a2530);--soft:light-dark(#fbf3e6,#332d38);--ink:light-dark(#2b1d14,#f3ece2);--ink2:light-dark(#7a6656,#b5a898);
-  --line:light-dark(#efe1cc,#3d3542);--axis:light-dark(#dcc6a8,#5a5060);--wood:light-dark(#c4572e,#e58a62);--mag:#c2185b;--sun:#f2b705;--tur:#14929a;--done:light-dark(#d8d2c6,#55615a);
-  --gain:light-dark(#4f7a4a,#8fb886);--loss:light-dark(#a8453a,#e08a7e);--sand:#e0cfa8}
-*{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif;padding:0 0 calc(90px + env(safe-area-inset-bottom))}
-h1,h2,h3{font-family:Outfit,Manrope,sans-serif;font-weight:600;line-height:1.1;margin:0}
+/* colori, caratteri, sfondo e barra in basso stanno in ../stile.css */
+body{font-size:15px;padding:0 0 calc(100px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-weight:700;line-height:1.15;margin:0}
 a{color:inherit;text-decoration:none}
-button,input,select,textarea{font:inherit;color:inherit}
-[hidden]{display:none!important}
-:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
 .wrap{max-width:1080px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 0}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 16px;margin-bottom:14px}
-.top h1{font-size:clamp(30px,5vw,44px);font-family:Fraunces,Georgia,serif;font-weight:800}
-.top h1 span{color:var(--mag)}
-.cinta{height:12px;border-radius:6px;margin:-4px 0 16px;background:conic-gradient(from 45deg at 50% 50%,var(--mag) 0 25%,var(--sun) 0 50%,var(--tur) 0 75%,var(--wood) 0) 0 0/12px 12px}
+.top h1{font-size:34px;letter-spacing:-.02em}
 .top p{margin:4px 0 0;color:var(--ink2);font-size:14px}
-.indietro{color:var(--ink2);font-size:14px;display:inline-block;padding:6px 0}
+.indietro{color:#fff;font-size:15px;font-weight:600;display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;border-radius:99px;background:var(--vetro);margin-bottom:10px}
 #st{font-size:13px;color:var(--ink2)}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
 @media(max-width:820px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
-.card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card{background:var(--vetro);border-radius:24px;padding:16px}
 .card h2{font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.card h2 a,.card h2 button{font:600 13px Manrope,sans-serif;color:var(--ink2);background:none;border:0;cursor:pointer;padding:4px 0}
-h3{font-size:12px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;font-family:Manrope,sans-serif;font-weight:700}
+.card h2 a,.card h2 button{font:600 13px var(--f);color:var(--ink2);background:none;border:0;cursor:pointer;padding:4px 0}
+h3{font-size:12px;margin:16px 0 6px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;font-family:var(--f);font-weight:700}
 .tenue{color:var(--ink2);font-size:13px}
-.hero{font:600 clamp(36px,7vw,52px) Outfit,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:2px 0 6px}
+.hero{font:600 clamp(36px,7vw,52px) var(--f);letter-spacing:-.01em;line-height:1.05;margin:2px 0 6px}
 .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:flex;gap:2px;margin:10px 0 6px}
 .meter i{display:block;height:100%;background:var(--wood);border-radius:6px}
 .meter.sm{height:8px;margin:6px 0 2px}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:820px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tile{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.tile{background:var(--vetro);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:2px}
 .tile small{color:var(--ink2);font-size:12px}
-.tile b{font:600 20px Outfit,sans-serif;white-space:nowrap}
+.tile b{font:600 20px var(--f);white-space:nowrap}
 .tile span{font-size:12px;color:var(--ink2)}
-a.tile:hover{border-color:var(--axis)}
+.card .tile{background:var(--vetro2);border-radius:var(--r-s)}
 .su{color:var(--gain)}.giu{color:var(--loss)}
 .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;border:1px solid var(--line)}
-.chip.fatta{background:var(--done);border-color:var(--done)}
-.chip.incorso{background:var(--wood);border-color:var(--wood);color:#fff}
+.chip.fatta{background:var(--vetro2);border-color:transparent}
+.chip.incorso{background:var(--acc);border-color:var(--acc);color:var(--acceso-ink)}
 .chip.dafare{background:none}
 .chip.ok{background:light-dark(#e4ebe0,#2f4430);border-color:transparent}
 .chip.ko{background:light-dark(#f3dcd6,#4a2c28);border-color:transparent}
@@ -69,12 +59,12 @@ a.tile:hover{border-color:var(--axis)}
 .row .v small{display:block;font-weight:400;color:var(--ink2);font-size:12px}
 .row input[type=checkbox]{width:22px;height:22px;accent-color:var(--wood);margin:0}
 .row.pag .t b{color:var(--ink2)}
-.nf{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 5px;border-radius:7px;background:var(--line);color:var(--ink);font:700 12px Manrope,sans-serif;margin-right:7px;vertical-align:1px}
+.nf{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 5px;border-radius:7px;background:var(--line);color:var(--ink);font:700 12px var(--f);margin-right:7px;vertical-align:1px}
 .gruppo{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 0;padding-bottom:6px;border-bottom:2px solid var(--line)}
 .gruppo:first-of-type{margin-top:4px}
-.gruppo b{font:600 16px Outfit,sans-serif}
-.row.stima{background:light-dark(#fbf4e6,#3a3326);margin:0 -16px;padding-left:16px;padding-right:16px;border-top-color:transparent}
-.row.prop{background:light-dark(#eef2ec,#2c3a30);margin:0 -16px;padding-left:16px;padding-right:16px;border-top-color:transparent}
+.gruppo b{font:600 16px var(--f)}
+.row.stima{background:rgba(255,179,64,.1);margin:0 -16px;padding-left:16px;padding-right:16px;border-top-color:transparent}
+.row.prop{background:rgba(143,220,146,.1);margin:0 -16px;padding-left:16px;padding-right:16px;border-top-color:transparent}
 .chip.def{background:light-dark(#e4ebe0,#2f4430);border-color:transparent}
 .chip.sti{background:light-dark(#f3e3c4,#5a4a2c);border-color:transparent}
 .chip.pro{background:none;border-style:dashed}
@@ -82,34 +72,34 @@ a.tile:hover{border-color:var(--axis)}
 .zona-d:first-of-type{border-top:0}
 .zona-d summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0;cursor:pointer}
 .zona-d summary::-webkit-details-marker{display:none}
-.zona-d summary .zn b{font:600 17px Outfit,sans-serif;display:flex;align-items:center;gap:8px}
+.zona-d summary .zn b{font:600 17px var(--f);display:flex;align-items:center;gap:8px}
 .zona-d summary .zn b::before{content:'';width:8px;height:8px;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(-45deg);transition:transform .2s;flex:none}
 .zona-d[open] summary .zn b::before{transform:rotate(45deg)}
 .zona-d summary small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}
-.zona-d .zt{text-align:right;font:600 18px Outfit,sans-serif;white-space:nowrap}
-.zona-d .zt small{font:400 12px Manrope,sans-serif}
+.zona-d .zt{text-align:right;font:600 18px var(--f);white-space:nowrap}
+.zona-d .zt small{font:400 12px var(--f)}
 .zona-d .zc{padding:0 0 12px}
 .sconto{color:var(--gain);font-weight:700;white-space:nowrap}
 .pagchi{color:var(--gain);font-weight:700}
 .pagbox{grid-column:2/-1;font-size:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;margin-top:-2px}
 .pagbox .meter{margin:2px 0 0;max-width:260px}
-.row.sconto-r{background:light-dark(#e8f2e4,#26382a);margin:0 -16px;padding-left:16px;padding-right:16px;border-top-color:transparent}
-.zb{display:flex;gap:2px;height:16px;border-radius:5px;overflow:hidden;background:light-dark(#f7efe3,#332d38)}
+.row.sconto-r{background:rgba(143,220,146,.1);margin:0 -16px;padding-left:16px;padding-right:16px;border-top-color:transparent}
+.zb{display:flex;gap:2px;height:16px;border-radius:5px;overflow:hidden;background:var(--vetro2)}
 .zb i{display:block;height:100%}
 .brow.zona{grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.4em}
 .mini{display:inline-flex;gap:6px;margin-top:6px}
-.mini button{border:1px solid var(--line);background:var(--surf);border-radius:10px;padding:6px 12px;min-height:36px;font-weight:700;font-size:13px;cursor:pointer}
-.mini button.si{background:var(--wood);border-color:var(--wood);color:#fff}
+.mini button{border:0;background:var(--vetro2);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:600;font-size:13px;cursor:pointer}
+.mini button.si{background:var(--acceso);color:var(--acceso-ink)}
 .stack{height:14px;border-radius:7px;background:var(--line);display:flex;gap:2px;overflow:visible;position:relative;margin:12px 0 6px}
 .stack i{display:block;height:100%}.stack i:first-child{border-radius:7px 0 0 7px}
 .stack u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
 .mese{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .mese:first-child{margin-top:0}
-.mese b{font-family:Outfit,sans-serif;font-size:16px;text-transform:capitalize}
+.mese b{font-family:var(--f);font-size:16px;text-transform:capitalize}
 /* fasi */
 .fase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
 .fase:first-child{border-top:0}
-.fase .n{font:600 16px Outfit,sans-serif}
+.fase .n{font:600 16px var(--f)}
 .fase .r{text-align:right;white-space:nowrap}
 .fase .full{grid-column:1/-1}
 /* barre costo vs budget */
@@ -119,23 +109,23 @@ a.tile:hover{border-color:var(--axis)}
 .bt{position:relative;height:14px}
 .bt i{position:absolute;left:0;top:0;bottom:0;background:var(--wood);border-radius:0 4px 4px 0}
 .bt .pg{background:var(--wood)}
-.bt .rest{background:light-dark(#f2cdb9,#6a4436)}
+.bt .rest{background:#9a6b3c}
 .bt u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
 .legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink2);margin-top:8px}
 .legenda i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 svg{display:block;width:100%;height:auto;overflow:visible}
-.gt{font:11px Manrope,sans-serif;fill:var(--ink2)}
-.gl{font:600 12px Manrope,sans-serif;fill:var(--ink)}
+.gt{font:11px var(--f);fill:var(--ink2)}
+.gl{font:600 12px var(--f);fill:var(--ink)}
 .hit{fill:transparent;cursor:pointer}
 .hit:hover{fill:light-dark(rgba(156,107,66,.08),rgba(201,154,108,.12))}
-.tip{position:fixed;z-index:50;display:none;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:10px;font-size:12px;white-space:pre-line;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:260px}
+.tip{position:fixed;z-index:50;display:none;pointer-events:none;background:var(--acceso);color:var(--acceso-ink);padding:7px 10px;border-radius:10px;font-size:12px;white-space:pre-line;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:260px}
 /* pulsanti, segmenti */
-.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;background:var(--wood);color:#fff;cursor:pointer}
-.btn.sec{background:var(--line);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:600;background:var(--acceso);color:var(--acceso-ink);cursor:pointer}
+.btn.sec{background:var(--vetro2);color:var(--ink)}
 .btn.del{background:none;color:var(--loss);padding-left:0}
-.seg{display:inline-flex;background:var(--line);border-radius:12px;padding:3px;margin-bottom:12px;flex-wrap:wrap}
-.seg button{border:0;background:none;color:var(--ink2);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14px;min-height:38px}
-.seg button.on{background:var(--surf);color:var(--ink)}
+.seg{display:inline-flex;background:var(--vetro2);border-radius:99px;padding:3px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--ink2);padding:8px 15px;border-radius:99px;cursor:pointer;font-weight:600;font-size:14px;min-height:40px}
+.seg button.on{background:var(--acceso);color:var(--acceso-ink)}
 .azioni{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .msg{padding:10px 12px;border-radius:12px;background:var(--line);font-size:14px;margin-bottom:12px}
 .msg.warn{background:light-dark(#f3e8d2,#433a28)}
@@ -144,24 +134,21 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .kv span:first-child{color:var(--ink2)}
 .kv b{text-align:right}
 .kv.stimato b{flex:none;white-space:nowrap}
-.stm{font:500 11px Manrope,sans-serif;color:var(--ink2);border:1px solid currentColor;border-radius:9px;padding:1px 7px;margin-right:8px}
+.stm{font:500 11px var(--f);color:var(--ink2);border:1px solid currentColor;border-radius:9px;padding:1px 7px;margin-right:8px}
 /* barra in basso */
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:light-dark(rgba(255,255,255,.94),rgba(37,48,42,.94));backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:20}
-nav a{flex:1 1 auto;max-width:170px;text-align:center;padding:10px 4px;border-radius:12px;font-size:13px;color:var(--ink2);font-weight:700}
-nav a.on{background:var(--line);color:var(--ink)}
 /* editor */
-dialog{border:0;border-radius:22px;padding:0;width:min(520px,100% - 24px);max-height:90vh;background:var(--surf);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog{border:0;border-radius:28px;padding:0;width:min(520px,100% - 24px);max-height:90vh;background:var(--pieno);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(20,20,20,.4)}
 dialog form{padding:20px;overflow:auto;max-height:90vh}
 dialog h2{font-size:22px;margin-bottom:6px}
 label.f{display:block;font-size:12px;color:var(--ink2);margin:12px 0 4px;font-weight:700}
-.campo{width:100%;border:1px solid var(--axis);background:transparent;border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+.campo{width:100%;border:1px solid transparent;background:var(--vetro2);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
 textarea.campo{min-height:80px;resize:vertical}
 label.ck{display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:700;cursor:pointer}
 label.ck input{width:22px;height:22px;accent-color:var(--wood)}
 .due{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
-#gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:var(--bg)}
-#gate .box{width:min(440px,100%);background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:22px}
+#gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:linear-gradient(180deg,var(--cielo1),var(--cielo2) 34%,var(--cielo3) 58%,var(--cielo4) 78%,var(--cielo5))}
+#gate .box{width:min(440px,100%);background:var(--foglio);border-radius:28px;padding:24px}
 #gate h2{font-size:24px;margin-bottom:6px}
 #gate p{color:var(--ink2);margin:6px 0}
 #gate .btn{width:100%;margin-top:14px}
@@ -179,9 +166,8 @@ label.ck input{width:22px;height:22px;accent-color:var(--wood)}
 #mappa .con .sotto{fill:var(--ink)}
 #mappa .bollo circle{fill:var(--wood)}#mappa .bollo text{fill:#fff}
 .zone{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.zcard{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;min-height:64px;border:1px solid var(--line);border-radius:14px;overflow:hidden;padding-right:12px}
-.zcard:hover{border-color:var(--axis)}
-.zcard b{font:600 16px Outfit,sans-serif;display:block}.zcard small{color:var(--ink2);font-size:12px}
+.zcard{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center;min-height:64px;background:var(--vetro2);border-radius:var(--r-s);overflow:hidden;padding-right:12px}
+.zcard b{font:600 16px var(--f);display:block}.zcard small{color:var(--ink2);font-size:12px}
 .zone.pic{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .zcard.senza{grid-template-columns:minmax(0,1fr);padding:10px 12px}
 .ph{display:block;background:var(--line);position:relative;overflow:hidden}
@@ -190,7 +176,7 @@ label.ck input{width:22px;height:22px;accent-color:var(--wood)}
 .gal{display:grid;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .gal button{border:0;background:none;padding:0;text-align:left;cursor:pointer;font-size:13px}
 .gal button:first-child:not(.pari){grid-column:1/-1}
-.gal .ph{border-radius:12px;margin-bottom:5px}
+.gal .ph{border-radius:18px;margin-bottom:5px}
 .ph.err::after{content:'Immagine non disponibile';position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:12px;color:var(--ink2)}
 #foto{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:#14100e;color:#fff;overflow:hidden}
 #foto .fi{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -200,24 +186,22 @@ label.ck input{width:22px;height:22px;accent-color:var(--wood)}
 #foto .fs.zoom{place-items:start}#foto .fs.zoom img{max-width:none;max-height:none;width:240%}
 #foto .fb{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
 #foto button{min-width:48px;min-height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:22px;cursor:pointer}
-@media(max-width:480px){nav{gap:0;padding-left:4px;padding-right:4px}nav a{font-size:12px;padding:10px 3px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="indietro" href="../">← La Casita</a>
-  <header class="top"><div><h1>Progetto Casi<span>t</span>a</h1><p id="sub">Mappa della casa, render e budget.</p></div><span id="st"></span></header>
-  <div class="cinta" aria-hidden="true"></div>
+  <header class="top"><div><h1>Progetto Casita</h1><p id="sub">Mappa della casa, render e budget.</p></div><span id="st"></span></header>
   <main id="app"></main>
 </div>
-<nav id="nav">
-  <a href="#/" data-n="mappa">Mappa</a>
-  <a href="#/budget" data-n="home">Budget</a>
-  <a href="#/fasi" data-n="fasi">Fasi</a>
-  <a href="#/pagamenti" data-n="pag">Pagamenti</a>
-  <a href="#/documenti" data-n="doc">Documenti</a>
-  <a href="#/arredo" data-n="arr">Arredo</a>
+<nav id="nav" class="barra fitta" aria-label="Sezioni del progetto">
+  <a href="#/" data-n="mappa"><i data-ico="mappa"></i>Mappa</a>
+  <a href="#/budget" data-n="home"><i data-ico="euro"></i>Budget</a>
+  <a href="#/fasi" data-n="fasi"><i data-ico="fasi"></i>Fasi</a>
+  <a href="#/pagamenti" data-n="pag"><i data-ico="pagamenti"></i>Pagamenti</a>
+  <a href="#/documenti" data-n="doc"><i data-ico="documenti"></i>Documenti</a>
+  <a href="#/arredo" data-n="arr"><i data-ico="arredo"></i>Arredo</a>
 </nav>
 <div id="tip" class="tip"></div>
 <dialog id="ed"></dialog>
@@ -341,7 +325,7 @@ function costoVsBudget() {
   return rows.map(({ f, c, b }) => { const d = c.tot - b;
     const tt = `${f.nome}\nCosto previsto ${eur0(c.tot)} · pagato ${eur0(c.pag)}\nBudget IVA inclusa ${eur0(b)} · ${d >= 0 ? '+' : '−'}${eur0(Math.abs(d))}`;
     return `<a class="brow" href="#/f/${f.id}" data-tip="${esc(tt)}"><span>${f.n != null ? f.n + '. ' : ''}${esc(f.nome)}</span><span class="bt"><i class="rest" style="width:${(c.tot / max * 100).toFixed(1)}%"></i><i class="pg" style="width:${(c.pag / max * 100).toFixed(1)}%"></i>${b ? `<u style="left:${(b / max * 100).toFixed(1)}%"></u>` : ''}</span><span>${eur0(c.tot)}</span></a>` }).join('')
-    + `<div class="legenda"><span><i style="background:var(--wood)"></i>Pagato</span><span><i style="background:light-dark(#f2cdb9,#6a4436)"></i>Da pagare</span><span><i style="background:var(--ink);width:3px"></i>Budget, IVA inclusa</span></div>`;
+    + `<div class="legenda"><span><i style="background:var(--wood)"></i>Pagato</span><span><i style="background:#9a6b3c"></i>Da pagare</span><span><i style="background:var(--ink);width:3px"></i>Budget, IVA inclusa</span></div>`;
 }
 
 /* ---------- pagine ---------- */
@@ -476,8 +460,8 @@ function graficoZone(Z) {
   const mx = Math.max(...Z.map(z => z.tot + z.prop), 1);
   const seg = (v, bg, tt) => v > 0.5 ? `<i style="width:${(v / mx * 100).toFixed(2)}%;background:${bg}" data-tip="${esc(tt)}"></i>` : '';
   return Z.map(z => { const restoDef = Math.max(0, z.fin - z.pagDef);
-    return `<div class="brow zona" data-apri="${esc(z.n)}"><span>${esc(z.n)}</span><span class="zb">${seg(z.pag, 'var(--wood)', z.n + '\nPagato ' + eur0(z.pag))}${seg(restoDef, 'light-dark(#e79a77,#a05a3c)', z.n + '\nDefinito, da pagare ' + eur0(restoDef))}${seg(z.sti, 'light-dark(#f2c4a9,#6b4a3e)', z.n + '\nDa definire (stima) ' + eur0(z.sti))}${seg(z.prop, 'repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)', z.n + '\nProposte da valutare ~' + eur0(z.prop))}</span><span>${z.l.length ? eur0(z.tot) : '<span class="tenue">~' + eur0(z.prop) + '</span>'}</span></div>` }).join('')
-    + `<div class="legenda"><span><i style="background:var(--wood)"></i>Pagato</span><span><i style="background:light-dark(#e79a77,#a05a3c)"></i>Definito, da pagare</span><span><i style="background:light-dark(#f2c4a9,#6b4a3e)"></i>Da definire</span><span><i style="background:repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)"></i>Proposte</span></div>`;
+    return `<div class="brow zona" data-apri="${esc(z.n)}"><span>${esc(z.n)}</span><span class="zb">${seg(z.pag, 'var(--wood)', z.n + '\nPagato ' + eur0(z.pag))}${seg(restoDef, '#b5793a', z.n + '\nDefinito, da pagare ' + eur0(restoDef))}${seg(z.sti, '#7c5a45', z.n + '\nDa definire (stima) ' + eur0(z.sti))}${seg(z.prop, 'repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)', z.n + '\nProposte da valutare ~' + eur0(z.prop))}</span><span>${z.l.length ? eur0(z.tot) : '<span class="tenue">~' + eur0(z.prop) + '</span>'}</span></div>` }).join('')
+    + `<div class="legenda"><span><i style="background:var(--wood)"></i>Pagato</span><span><i style="background:#b5793a"></i>Definito, da pagare</span><span><i style="background:#7c5a45"></i>Da definire</span><span><i style="background:repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)"></i>Proposte</span></div>`;
 }
 /* righe dell'arredo, usate in Arredo e nelle zone della mappa */
 const rigaArr = a => `<div class="row${a.stato === 'stimato' ? ' stima' : ''}"><span></span>
@@ -507,7 +491,7 @@ function pagArredo() {
      </div>
      <div class="kv" style="margin-top:12px"><span>Totale previsto</span><b>${eur(tot)}</b></div>
      <div class="stack" role="img" aria-label="Definito e da definire rispetto al budget">
-       <i style="width:${(sd / mx * 100).toFixed(1)}%;background:var(--wood)" data-tip="Definito: ${eur0(sd)}"></i><i style="width:${(ss / mx * 100).toFixed(1)}%;background:light-dark(#f2c4a9,#6b4a3e)" data-tip="Da definire: ${eur0(ss)}"></i><i style="width:${(sp / mx * 100).toFixed(1)}%;background:repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)" data-tip="Proposte da valutare: ${eur0(sp)}"></i>
+       <i style="width:${(sd / mx * 100).toFixed(1)}%;background:var(--wood)" data-tip="Definito: ${eur0(sd)}"></i><i style="width:${(ss / mx * 100).toFixed(1)}%;background:#7c5a45" data-tip="Da definire: ${eur0(ss)}"></i><i style="width:${(sp / mx * 100).toFixed(1)}%;background:repeating-linear-gradient(135deg,var(--axis) 0 3px,transparent 3px 7px)" data-tip="Proposte da valutare: ${eur0(sp)}"></i>
        ${bud ? `<u style="left:${(bud / mx * 100).toFixed(1)}%" data-tip="Budget IVA inclusa: ${eur0(bud)}"></u>` : ''}</div>
      <div class="kv"><span>Budget IVA inclusa</span><b>${eur(bud)}</b></div>
      <div class="kv"><span>${tot > bud ? 'Sopra il budget di' : 'Margine sul budget'}</span><b class="${tot > bud ? 'giu' : 'su'}">${eur(Math.abs(bud - tot))}</b></div>
@@ -647,10 +631,10 @@ function pagZona(id) {
   const z = M.zone.find(x => x.id === id); if (!z) return torna + '<p class="vuoto">Questa zona non c\'è sulla mappa.</p>';
   const b = budgetMappa().per[id], galleria = (l, pari) => `<div class="gal">${l.map(r => `<button class="${pari ? 'pari' : ''}" data-foto="${z.render.indexOf(r)}" data-zona-foto="${z.id}"><span class="ph" style="aspect-ratio:${pari ? '4/3' : r.w + '/' + r.h}" data-img="${esc(r.mini)}" data-alt="${esc(r.titolo)}"></span>${esc(r.titolo)}</button>`).join('')}</div>`;
   const ora = z.render.filter(r => r.attuale), prima = z.render.filter(r => !r.attuale);
-  return `${torna}<section class="card"><h2>${esc(z.nome)}${z.num ? `<span class="tenue" style="font:400 13px Manrope,sans-serif">n. ${esc(z.num)} in pianta</span>` : ''}</h2>
+  return `${torna}<section class="card"><h2>${esc(z.nome)}${z.num ? `<span class="tenue" style="font:400 13px var(--f)">n. ${esc(z.num)} in pianta</span>` : ''}</h2>
      ${ora.length ? galleria(ora) : z.render.length ? '' : '<p class="vuoto">Ancora nessun render per questa zona.</p>'}
      ${prima.length ? `<h3>Altre versioni</h3>${galleria(prima, true)}` : ''}</section>
-   ${(z.misure || []).length ? `<section class="card" style="margin-top:12px" id="misure"><h2>Misure <span class="tenue" style="font:400 13px Manrope,sans-serif">in cm</span></h2>${z.misure.map(g => `<h3>${esc(g.gruppo)}</h3>${g.voci.map(v => `<div class="kv stimato"><span>${esc(v.voce)}</span><b>${v.stima ? '<i class="stm">stima</i>' : ''}${esc(v.misura)}</b></div>`).join('')}`).join('')}<p class="tenue" style="margin:8px 0 0">Da piante, preventivi e ordini. Porte e finestre: larghezza × altezza. Ricontrolla sul posto prima di ordinare, soprattutto le misure segnate come stima.</p></section>` : ''}
+   ${(z.misure || []).length ? `<section class="card" style="margin-top:12px" id="misure"><h2>Misure <span class="tenue" style="font:400 13px var(--f)">in cm</span></h2>${z.misure.map(g => `<h3>${esc(g.gruppo)}</h3>${g.voci.map(v => `<div class="kv stimato"><span>${esc(v.voce)}</span><b>${v.stima ? '<i class="stm">stima</i>' : ''}${esc(v.misura)}</b></div>`).join('')}`).join('')}<p class="tenue" style="margin:8px 0 0">Da piante, preventivi e ordini. Porte e finestre: larghezza × altezza. Ricontrolla sul posto prima di ordinare, soprattutto le misure segnate come stima.</p></section>` : ''}
    <section class="card" style="margin-top:12px"><h2>Budget arredo <button data-new="arredo" data-stanza="${esc((b.l[0] || {}).n || z.stanze[0])}">+ Nuova voce</button></h2>
      ${b.voci.length ? `<div class="kv"><span>Previsto</span><b>${eur0(b.tot)}</b></div><div class="kv"><span>Pagato</span><b>${eur0(b.pag)}</b></div>${Math.abs(b.tot - PC.somma(b.voci, a => a.importo)) > .5 ? '<p class="tenue" style="margin:0">Il totale comprende la quota di sconto.</p>' : ''}${b.voci.map(rigaArr).join('')}` : '<p class="vuoto">Nessuna spesa prevista per questa zona.</p>'}
      ${b.pro.length ? `<h3>Da valutare</h3>${b.pro.map(propArr).join('')}` : ''}
