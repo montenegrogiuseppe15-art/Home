@@ -693,9 +693,9 @@ function voci(){const s=S.shared,sp=s.shopping.filter(x=>!x.done).length,mn=mntC
   return V}
 function doors(){const V=voci(),sez=(tit,k,vai,extra='')=>`<section class="sez"><h2>${vai?porta(vai,'',tit+ICO('avanti')):tit}</h2>${extra}<div class="griglia">${k.filter(x=>V[x]).map(x=>tessera(V[x])).join('')}</div></section>`;
   const mos=`<div class="mosaico" id="mosaico"${MOS.length?'':' hidden'}>${MOS.map(m=>`<a href="progetto-casa/#/z/${esc(m.id)}"><img src="${m.url}" alt=""><span>${esc(m.nome)}</span></a>`).join('')}</div>${MOS.length?'<div style="height:10px"></div>':''}`;
-  $('doors').innerHTML=sez('Mariposa',['spesa','ricette','manut','pulizie'],{w:'casa'})
+  $('doors').innerHTML=sez('Noi',['io','jessica'])+sez('Mariposa',['spesa','ricette','manut','pulizie'],{w:'casa'})
     +sez('Progetto Casita',['mappa','budget'],{href:'progetto-casa/'},mos)
-    +sez('Noi',['io','jessica'])+sez('Auto',['jeep','audi']);
+    +sez('Auto',['jeep','audi']);
   const io=V[ME]||V.io,riga=(v,n)=>porta(v,'',ICO(v.ico||'persona')+`<span>${esc(n||v.n)}</span>`);
   $('barra').innerHTML=`<button class="on" id="bCasa" aria-current="page">${ICO('casa')}Casa</button>${porta({w:'casa'},'',ICO('salotto')+'Mariposa')}${porta({href:'progetto-casa/'},'',ICO('mappa')+'Progetto')}${porta(io,'',ICO('persona')+esc(io.n))}`;
   $('lato').innerHTML=`<button class="on" aria-current="page">${ICO('casa')}<span>Casa</span></button>${riga(V.io)}${riga(V.jessica)}<h2>Mariposa</h2>${['spesa','ricette','manut','pulizie','ricordi','date'].map(k=>riga(V[k])).join('')}<h2>Progetto Casita</h2>${['mappa','budget','pag','arredo'].map(k=>riga(V[k])).join('')}<h2>Auto</h2>${riga(V.jeep)}${riga(V.audi)}`;
