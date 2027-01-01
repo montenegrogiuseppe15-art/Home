@@ -14,6 +14,7 @@
 <title>La Casita</title>
 <link rel="stylesheet" href="stile.css">
 <script src="icone.js"></script>
+<script src="ora.js"></script>
 </head>
 <body>
 <style>
@@ -73,7 +74,7 @@ a{color:inherit}
 </header>
 
 <style>
-.stage{margin-top:16px;border-radius:24px;overflow:hidden;background:#86a96a}
+.stage{margin-top:16px;border-radius:24px;overflow:hidden;background:#86a96a;transition:background 1s}
 #scene{display:block;width:100%;height:auto;max-height:56vh}
 .stanza{outline:none}.stanza:focus-visible polygon{stroke:var(--acc);stroke-width:6}
 @media(hover:hover){.stanza:hover polygon{fill:#ffe9bd}}
@@ -644,6 +645,7 @@ function sposta(id,el){const w=WS[id],[x,y]=VILLA.P(w.x,w.y);el.setAttribute('tr
   /* vicino ai bordi il nome si sposta verso l'interno */
   const t=el.querySelector('.tag>g'),m=+t.dataset.w*.725*SC+8,[bx,,bw]=V3.box,dx=(Math.max(bx+m,Math.min(bx+bw-m,x))-x)/SC;t.setAttribute('transform',`translate(${dx.toFixed(1)},-92) scale(1.45)`);
   const f=document.getElementById('fa'+Math.max(0,Math.floor((w.y+.1)/VILLA.F)));if(f&&el.parentNode!==f)f.appendChild(el)}
+addEventListener('ora',()=>scene()); /* la luce è cambiata: si ridisegna la casa */
 let wLast=0;
 function passeggia(ts){const dt=Math.min(.1,(ts-(wLast||ts))/1000);wLast=ts;
   if(V3&&!document.hidden&&!cur&&!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const id of ['io','jessica']){const w=WS[id];
@@ -681,8 +683,10 @@ function sim(id){
 
 function scene(){
   const ok=MAPPA&&MAPPA.disegno&&MAPPA.disegno.zone;$('villa').hidden=!ok;if(!ok)return;
-  if(!V3||V3.di!==MAPPA){V3=VILLA.disegna(MAPPA.disegno,MAPPA.zone,CARS.map(c=>c[2]==='#16181b'?'#2b2f34':'#a9adb0'));V3.di=MAPPA;
-    for(const id of ['io','jessica']){const w=WS[id];w.c=V3.inZona(w.zona);[w.x,w.y]=V3.xy(w.c);w.via=[]}}
+  const o=ORA.stato();
+  if(!V3||V3.di!==MAPPA||V3.ora!==o.chiave){const nuova=!V3||V3.di!==MAPPA;V3=VILLA.disegna(MAPPA.disegno,MAPPA.zone,CARS.map(c=>c[2]==='#16181b'?'#2b2f34':'#a9adb0'),o);V3.di=MAPPA;V3.ora=o.chiave;$('villa').style.background=V3.prato;
+    /* se è cambiata solo la luce, Peppe e Jessica restano dove sono */
+    if(nuova)for(const id of ['io','jessica']){const w=WS[id];w.c=V3.inZona(w.zona);[w.x,w.y]=V3.xy(w.c);w.via=[]}}
   const sc=$('scene');sc.setAttribute('viewBox',V3.box.map(v=>v.toFixed(0)).join(' '));
   sc.innerHTML=V3.terra+V3.fasce.map((f,i)=>`<g id="fa${i}">${f}</g>`).join('')+V3.macchine.slice(0,CARS.length).map((m,i)=>carTag(CARS[i][0],m.x,m.y+(i%2?1.25:-1.1))).join('');
   for(const id of ['io','jessica']){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=sim(id);sposta(id,g.firstElementChild)}
