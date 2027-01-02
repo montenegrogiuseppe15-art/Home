@@ -125,6 +125,9 @@ svg{display:block;width:100%;height:auto;overflow:visible}
 .seg{display:inline-flex;background:var(--vetro2);border-radius:99px;padding:3px;margin-bottom:12px;flex-wrap:wrap}
 .seg button{border:0;background:none;color:var(--ink2);padding:8px 15px;border-radius:99px;cursor:pointer;font-weight:600;font-size:14px;min-height:40px}
 .seg button.on{background:var(--acceso);color:var(--acceso-ink)}
+.row.fondo{grid-template-columns:minmax(0,1fr) auto;cursor:pointer}
+.row .v[data-ed]{cursor:pointer}
+.row .v .mod{color:var(--acc);font-weight:600;font-size:13px;margin-top:2px}
 .scelte{display:grid;gap:8px}
 .filtri{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .filtri button{border:0;border-radius:99px;padding:8px 15px;min-height:40px;background:var(--vetro2);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}
@@ -265,7 +268,10 @@ async function scrivi(w, sha) { await DATI.scrivi(FILE, w, sha, DOVE, 'Progetto 
 /* ---------- stato e salvataggio: ogni modifica è un'operazione che si riapplica sull'ultima versione ---------- */
 let S = null, PW = '', ops = [], timer = 0, saving = false, ATTIVA = true;
 const stato = t => { $('st').textContent = t };
-function norm(s) { for (const k of ['fasi', 'rate', 'entrate', 'documenti', 'arredo', 'note']) s[k] = s[k] || []; return s }
+function norm(s) { for (const k of ['fasi', 'rate', 'entrate', 'documenti', 'arredo', 'note']) s[k] = s[k] || [];
+  /* ogni voce deve avere un id suo, altrimenti non si può aprire né modificare */
+  for (const k of ['fasi', 'rate', 'entrate', 'arredo']) { const visti = new Set(); s[k].forEach((x, i) => { let id = x.id == null || x.id === '' ? `${k}-${i + 1}` : String(x.id); while (visti.has(id)) id += 'b'; x.id = id; visti.add(id) }) }
+  return s }
 function mod(fn) {
   fn(S); ops.push(fn); lsSet('pc_cache', JSON.stringify(S)); render();
   if (!hasTok()) return stato('Modifiche solo su questo telefono: collega la casa a GitHub');
@@ -348,7 +354,7 @@ const rataRow = (r, sola) => { const f = faseDi(r.fase), voce = esc(r.voce || 'R
   const quando = r.pagato ? `<span class="pagchi">Pagata ${daChi(r.chi)}</span>${r.data ? ' · ' + fmtD(r.data) : ''}` : !r.data ? 'Data da definire' : r.data < oggi ? `<span class="tardi">Era prevista il ${fmtD(r.data)}</span>` : 'Prevista ' + fmtD(r.data);
   return `<div class="row${r.pagato ? ' pag' : ''}"><input type="checkbox" data-paga="${r.id}" ${r.pagato ? 'checked' : ''} aria-label="Pagata: ${voce}, ${esc(f.nome || '')}">
     <span class="t" data-ed="rata" data-id="${r.id}"><b>${sola ? voce : nfB(f) + esc(f.nome || '')}</b><small>${sola ? '' : voce + ' · '}${quando}${r.doc ? ' · fattura n. ' + esc(r.doc) : r.fatturato ? ' · fatturata' : ''}</small></span>
-    <span class="v">${eur(r.importo)}</span></div>` };
+    <span class="v" data-ed="rata" data-id="${r.id}">${eur(r.importo)}</span></div>` };
 
 /* fondi divisi per chi li ha messi. Per Peppe e Jessica si aggiunge da sé quello che nelle rate e nell'arredo risulta pagato da loro:
    entra nei ricevuti e nello speso, quindi "ancora disponibili" resta PC.totali().disponibili */
@@ -373,7 +379,7 @@ function home() {
      <div class="meter" role="img" aria-label="Pagato ${nf(p, 0)}%"><i style="width:${p.toFixed(1)}%"></i></div>
      <p class="tenue" style="margin:0"><b style="color:var(--ink)">${eur0(T.pag)}</b> pagati (${nf(p, 0)}%) · <b style="color:var(--ink)">${eur0(T.daPagare)}</b> ancora da pagare</p></section>
    <section class="card c5"><h2>Fondi <a href="#/pagamenti/entrate">Dettaglio</a></h2>
-     ${F.L.map(x => `<div class="kv"><span>${esc(x.nome)}</span><b>${eur0(x.tot)}</b></div>`).join('')}
+     ${F.L.map(x => `<a class="kv" href="#/pagamenti/entrate" data-ff="${esc(x.nome)}"><span>${esc(x.nome)}</span><b>${eur0(x.tot)}</b></a>`).join('')}
      <div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span>Ricevuti in tutto</span><b>${eur0(F.tot)}</b></div>
      <div class="kv"><span>Già spesi</span><b>${eur0(T.pag)}</b></div>
      <div class="kv"><span>Ancora disponibili</span><b class="${T.disponibili >= 0 ? 'su' : 'giu'}">${eur0(T.disponibili)}</b></div>
@@ -432,11 +438,11 @@ function pagPagamenti(sub) {
         : `<div class="kv"><span>Ricevuti in tutto</span><b>${eur(F.tot)}</b></div><div class="kv"><span>Già spesi</span><b>${eur(T.pag)}</b></div><div class="kv"><span>Ancora disponibili</span><b class="${T.disponibili >= 0 ? 'su' : 'giu'}">${eur(T.disponibili)}</b></div>`)
       + vedi.map(x => { const noi = x.nome === 'Peppe' || x.nome === 'Jessica';
         return `<div class="gruppo"><b>${esc(x.nome)}</b><span class="tenue">${eur0(x.tot)}</span></div>`
-          + x.l.map(e => `<div class="row"><span></span><span class="t" data-ed="${e.tipo}" data-id="${e.id}"><b>${esc(e.nome)}</b><small>${[e.tipo === 'entrata' ? '' : e.tipo === 'rata' ? 'Rata pagata' : 'Arredo pagato', fmtD(e.data)].filter(Boolean).join(' · ')}</small></span><span class="v">${eur(e.importo)}</span></div>`).join('')
+          + x.l.map(e => `<div class="row fondo" data-ed="${e.tipo}" data-id="${esc(e.id)}" role="button" tabindex="0"><span class="t"><b>${esc(e.nome)}</b><small>${[e.tipo === 'entrata' ? '' : e.tipo === 'rata' ? 'Dalle rate' : 'Dall\'arredo', fmtD(e.data)].filter(Boolean).join(' · ')}</small></span><span class="v">${eur(e.importo)}<small class="mod">Modifica</small></span></div>`).join('')
           + (noi && !x.l.length ? `<p class="tenue" style="margin:8px 0 0">Niente finora. Si riempie da sé quando in una rata o nell'arredo scegli "${esc(x.nome)}" come chi ha pagato.</p>` : '')
           + `<div class="mini"><button data-new="entrata" data-da="${esc(x.nome)}">+ Aggiungi</button></div>` }).join('')
       + `${sel ? '' : `<div class="azioni" style="margin-top:20px"><button class="btn" data-new="entrata">+ Fondi da un'altra persona</button></div>`}
-      <p class="tenue" style="margin:10px 0 0">Le spese già segnate come pagate da qualcuno di voi o dai genitori di Je sono contate: non aggiungerle una seconda volta.</p>`;
+      <p class="tenue" style="margin:10px 0 0">Le spese già segnate come pagate da qualcuno di voi o dai genitori di Je sono contate: non aggiungerle una seconda volta. Se le modifichi da qui, cambiano anche in Rate o in Arredo.</p>`;
   }
   return `<section class="card"><h2>Pagamenti ${vistaPag !== 'entrate' ? '<button data-new="rata">+ Nuova rata</button>' : ''}</h2>${seg}${o}</section>`;
 }
@@ -473,7 +479,7 @@ function graficoZone(Z) {
 /* righe dell'arredo, usate in Arredo e nelle zone della mappa */
 const rigaArr = a => `<div class="row${a.stato === 'stimato' ? ' stima' : ''}"><span></span>
    <span class="t" data-ed="arredo" data-id="${a.id}"><b>${esc(a.voce)}</b><small>${esc([a.fornitore, a.note].filter(Boolean).join(' · '))}${a.link ? `${a.fornitore || a.note ? ' · ' : ''}<a href="${esc(a.link)}" target="_blank" rel="noopener" style="text-decoration:underline">link</a>` : ''}</small></span>
-   <span class="v">${eur(a.importo)}<small><span class="chip ${a.stato === 'definito' ? 'def' : 'sti'}">${a.stato === 'definito' ? 'Finale' : 'Stima'}</span></small></span>
+   <span class="v" data-ed="arredo" data-id="${a.id}">${eur(a.importo)}<small><span class="chip ${a.stato === 'definito' ? 'def' : 'sti'}">${a.stato === 'definito' ? 'Finale' : 'Stima'}</span></small></span>
    ${a.importo > 0 && (a.pagato || a.stato === 'definito') ? `<span></span><span class="pagbox" data-ed="arredo" data-id="${a.id}">${a.pagato ? `<span class="meter sm"><i style="width:${Math.min(100, a.pagato / a.importo * 100).toFixed(1)}%"></i></span><span><b class="pagchi">Pagato ${eur(a.pagato)} ${daChi(a.chi)}</b>${a.importo - a.pagato > 0.5 ? ` · da pagare ${eur(a.importo - a.pagato)}` : ' · saldato'}</span>` : `<span class="tenue">Niente pagato finora</span>`}</span>` : ''}</div>`;
 const propArr = a => `<div class="row prop"><span></span><span class="t" data-ed="arredo" data-id="${a.id}"><b>${esc(a.voce)}</b><small>${esc(a.note || 'Stima indicativa')}</small>
      <span class="mini"><button class="si" data-acc="${a.id}">Aggiungi</button><button data-scarta="${a.id}">Non serve</button></span></span><span class="v">~${eur0(a.importo)}</span></div>`;
@@ -696,7 +702,7 @@ function apriEditor(tipo, id, def) {
     if (t === 'sel') inp = `<select class="campo" ${a}>${x.map(s => `<option value="${s}" ${String(s) === String(v) ? 'selected' : ''}>${typeof s === 'number' ? nf(s * 100, 0) + '%' : esc(k === 'chi' ? CHI[s] ?? s : STATI[s] || ARR_ST[s] || s)}</option>`).join('')}</select>`;
     else if (t === 'fase') inp = `<select class="campo" ${a}>${S.fasi.filter(f => f.id !== PC.ARREDO).map(f => `<option value="${f.id}" ${f.id === v ? 'selected' : ''}>${esc(f.nome)}</option>`).join('')}</select>`;
     else if (t === 'area') inp = `<textarea class="campo" ${a}>${esc(v)}</textarea>`;
-    else inp = `<input class="campo" ${a} type="${t === 'num' ? 'number' : t === 'date' ? 'date' : t === 'url' ? 'url' : 'text'}" ${t === 'num' ? 'step="0.01" inputmode="decimal"' : ''} ${x && t === 'txt' ? `list="${x}"` : ''} value="${esc(v)}">`;
+    else inp = `<input class="campo" ${a} type="${t === 'num' ? 'number' : t === 'date' ? 'date' : t === 'url' ? 'url' : 'text'}" ${t === 'num' ? 'step="any" inputmode="decimal"' : ''} ${x && t === 'txt' ? `list="${x}"` : ''} value="${esc(v)}">`;
     return `<label class="f" for="e_${k}">${l}</label>${inp}` };
   const ed = $('ed'), primaPag = Number(o.pagato) || 0;
   ed.innerHTML = `<form method="dialog"><h2>${id ? 'Modifica' : /o$/.test(sc.nome) ? 'Nuovo' : 'Nuova'} ${sc.nome}</h2>${sc.campi.map(campo).join('')}
@@ -765,6 +771,7 @@ $('app').addEventListener('click', e => {
   const vp = t.closest('[data-vp]'); if (vp) { vistaPag = vp.dataset.vp; history.replaceState(null, '', '#/pagamenti/' + vp.dataset.vp); return render() }
   const go = t.closest('[data-go]'); if (go) location.hash = go.dataset.go;
 });
+$('app').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.row.fondo')) e.target.click() });
 $('app').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.zona) { if (d.open) aperte.add(d.dataset.zona); else aperte.delete(d.dataset.zona) } }, true);
 $('app').addEventListener('change', e => {
   const t = e.target;
