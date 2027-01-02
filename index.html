@@ -744,7 +744,8 @@ function avvisoPw(){const d=(S.shared.sicurezza||{}).pw,rinvio=lsGet('pw_rinvio'
   const scaduta=!d||(Date.now()-new Date(d+'T12:00').getTime())>90*864e5;
   $('avvisoPw').querySelector('b').textContent=d?'Sono passati più di 3 mesi dall\'ultimo cambio della password della casa: è il momento di cambiarla.':'Mettete una password nuova e robusta (almeno 12 caratteri): da qui in poi la casa ve lo ricorderà ogni 3 mesi.';
   $('avvisoPw').hidden=!(PWC&&scaduta&&!(rinvio&&rinvio>t))}
-function draw(){scene();doors();avvisoPw();if(cur)panel()}
+/* anche alla fine di un salvataggio: con un campo scritto a metà la sezione aperta non si ridisegna */
+function draw(){scene();doors();avvisoPw();if(cur&&(tab==='salute'||!(window.SCRIVE&&SCRIVE())))panel()}
 
 /* ---------- pannello ---------- */
 /* Nascosti per ora su richiesta di Peppe (1 gen 2027): note e promemoria, piani insieme. I dati restano salvati; per riaverli basta rimettere qui le voci ['note','Note e promemoria'] e ['piani','Piani insieme']. */
@@ -815,10 +816,12 @@ let shQ='',shEdit=null,shOpen=lsGet('casa_shopen')||'Frutta e verdura';
 const inLista=t=>(S.shared.shopping||[]).find(x=>!x.done&&x.t.toLowerCase()===String(t).toLowerCase());
 function tile(t,c,opt={}){const col=CCOL[c]||CCOL.Altro,on=opt.on;
   return `<button class="btile ${on?'on':''}" style="--tc:${col}" data-act="${opt.act}" data-t="${esc(t)}" data-c="${esc(c)}" ${opt.id?`data-id="${opt.id}"`:''}><span class="bico">${icoOf(t,c)}</span><span class="bnm">${esc(t)}</span>${opt.q?`<span class="bq">${esc(opt.q)}</span>`:''}</button>`}
-function shop(l){
+/* il campo di ricerca resta fermo mentre si scrive: cambia solo quello che c'è sotto (#shris) */
+const shop=l=>`<div class="bsearch"><input class="fld" id="shq" value="${esc(shQ)}" placeholder="Cerca o aggiungi, es. latte" autocomplete="off" enterkeyhint="done"></div><div id="shris">${shopRis(l)}</div>`;
+function shopRis(l){
   l=l||[];const todo=l.filter(x=>!x.done),fatti=l.filter(x=>x.done).sort((a,b)=>(b.when||'').localeCompare(a.when||''));
   const q=shQ.trim().toLowerCase();
-  let h=`<div class="bsearch"><input class="fld" id="shq" value="${esc(shQ)}" placeholder="Cerca o aggiungi, es. latte" autocomplete="off" enterkeyhint="done"></div>`;
+  let h='';
   if(q){const res=[];for(const c of CATS)for(const [x] of CAT_IT[c]||[])if(x.toLowerCase().includes(q))res.push([x,c]);
     const esatto=res.some(([x])=>x.toLowerCase()===q);
     h+=`<div class="bgrid">${esatto?'':tile(shQ.trim(),catOf(shQ),{act:'shadd'})}${res.map(([x,c])=>tile(x,c,{act:inLista(x)?'shbuy':'shadd',on:!!inLista(x),id:inLista(x)?.id})).join('')}</div>
@@ -1145,7 +1148,7 @@ const MTIPI=[...MCAT.map(c=>c.tipo).filter(t=>t!=='Casa'),'Altro'];
 const STANZE=['Cucina','Soggiorno','Bagno','Camera','Lavanderia','Esterno','Garage','Altro'];
 const UN={g:['giorno','giorni'],s:['settimana','settimane'],m:['mese','mesi'],a:['anno','anni']};
 const ogniTxt=(n,u)=>n==1?'ogni '+UN[u][0]:'ogni '+n+' '+UN[u][1];
-function addP(d,n,u){const x=new Date(d+'T12:00');if(u==='g')x.setDate(x.getDate()+n);else if(u==='s')x.setDate(x.getDate()+7*n);else if(u==='m')x.setMonth(x.getMonth()+n);else x.setFullYear(x.getFullYear()+n);
+function addP(d,n,u){const x=new Date(d+'T12:00');if(u==='g')x.setDate(x.getDate()+n);else if(u==='s')x.setDate(x.getDate()+7*n);else{const g=x.getDate();if(u==='m')x.setMonth(x.getMonth()+n);else x.setFullYear(x.getFullYear()+n);if(x.getDate()!==g)x.setDate(0)} /* 31 gennaio + 1 mese = 28 febbraio, non 3 marzo */
   return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
 const giorni=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
 const prossima=m=>m.ult?addP(m.ult,m.ogni,m.u):today();
@@ -1296,7 +1299,7 @@ function mntAct(a,b){
   if(a==='aopen'){appOpen=b.dataset.id;mDel=null;mEdit=null;mAdd=false;$('pbody').scrollTop=0;return 'ui'}
   if(a==='aundo'){mDel=null;return 'ui'}
   if(a==='medit'){mEdit=b.dataset.id||null;mDel=null;return 'ui'}
-  if(a==='aback'){appOpen=null;mDel=null;return 'ui'}
+  if(a==='aback'){appOpen=null;mDel=null;mEdit=null;mAdd=false;return 'ui'}
   if(a==='mdone'){const m=(S.shared.mnt||[]).find(x=>x.id===b.dataset.id);if(!m)return 'ui';m.ult=today();(m.log=m.log||[]).push(m.ult);if(m.log.length>24)m.log=m.log.slice(-24);
     mMsg=`Segnato come fatto. Prossima volta: ${fmtD(prossima(m))}.`;return 'save'}
   if(a==='mdel'){if(mDel!==b.dataset.id){mDel=b.dataset.id;return 'ui'}S.shared.mnt=S.shared.mnt.filter(x=>x.id!==b.dataset.id);mDel=null;mEdit=null;mMsg='Manutenzione eliminata.';return 'save'}
@@ -1489,6 +1492,19 @@ function body(){
     case 'date':return `<h3>Date importanti</h3>${kv(o.dates,'dates','Data o dettaglio')}`;
   }return ''}
 
+/* ridisegnare la sezione non deve far perdere niente a chi la sta usando: i riquadri restano aperti o chiusi com'erano
+   e quello che è scritto a metà in un modulo resta lì (la Salute ha già il suo modo, le categorie della spesa anche) */
+const vista=()=>[cur,tab,tab==='pulizie'?pView:tab==='manut'?mView+(appOpen||''):''].join('|');
+function riquadri(b){const visti={};return [...b.querySelectorAll('details:not(.bcat)')].map(d=>{const s=d.querySelector('summary'),t=((s.querySelector('b')||s).textContent).replace(/\d+/g,'').trim();
+  visti[t]=(visti[t]||0)+1;return [t+'|'+visti[t],d]})}
+const moduli=b=>[...b.querySelectorAll('form[data-kind]')].map(f=>[f.dataset.kind+'|'+(f.dataset.id||''),f]);
+const cambiato=c=>c.type==='checkbox'?c.checked!==c.defaultChecked:c.tagName==='SELECT'?[...c.options].some(o=>o.defaultSelected)?!c.selectedOptions[0]?.defaultSelected:c.selectedIndex>0:c.value!==c.defaultValue;
+function ricorda(b){const det=new Map(riquadri(b).map(([k,d])=>[k,d.open])),mod=new Map(tab==='manut'||tab==='pulizie'?moduli(b):[]);
+  return ()=>{for(const [k,d] of riquadri(b))if(det.has(k))d.open=det.get(k)||!!d.querySelector('form[data-id]');
+    for(const [k,f] of tab==='manut'||tab==='pulizie'?moduli(b):[]){const v=mod.get(k);if(!v)continue;if(v.dataset.tipoScelto)f.dataset.tipoScelto=1;
+      for(const c of v.elements){const n=c.name&&f.elements[c.name];if(!n||c.type==='hidden'||!cambiato(c))continue;
+        if(c.type==='checkbox')n.checked=c.checked;else n.value=c.value;n.dispatchEvent(new Event('change'))}}}} /* l'evento avvisa aggiorna.js che c'è del testo da non perdere */
+let vistaPrima='';
 function panel(){
   const p=$('panel'),o=obj(),c=color(),ed=canEdit();
   if(!tabsFor(cur).some(x=>x[0]===tab))tab=tabsFor(cur)[0][0];
@@ -1500,12 +1516,13 @@ function panel(){
   $('psub').textContent=cur==='casa'?'Il vostro salotto: tutto quello che condividete':isCar(cur)?[o.targa,kmNow(o)!=null?nf0(kmNow(o))+' km':'',(CARS.find(x=>x[0]===cur)||[])[3]].filter(Boolean).join(' · '):(o.status||o.mood);
   $('tabs').innerHTML=tabsFor(cur).map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
   {const n=$('tabs'),a=n.querySelector('[aria-selected=true]');if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2}
-  const b=$('pbody'),sc=b.scrollTop;
+  const b=$('pbody'),sc=b.scrollTop,v=vista(),rimetti=tab!=='salute'&&v===vistaPrima?ricorda(b):null;vistaPrima=v;
   b.classList.toggle('ro',!ed);
   /* Salute: un modulo aperto sopravvive ai ridisegni in secondo piano (ritorno da un'altra app, salvataggio), con quello che c'è scritto e i file scelti */
   const mod=f=>f&&f.dataset.kind+'|'+(f.dataset.id||''),vecchi=tab==='salute'?[...b.querySelectorAll('form[data-kind^=sal]')].filter(f=>!f.dataset.fatto):[];
   b.innerHTML=(ed||tab==='portafoglio'?'':`<p class="ro-note">Stai guardando lo spazio di ${esc(o.name)}: solo ${esc(o.name)} può modificarlo.</p>`)+body();
   for(const f of vecchi){const n=[...b.querySelectorAll('form[data-kind^=sal]')].find(x=>mod(x)===mod(f));if(n)n.replaceWith(f)}
+  if(rimetti)rimetti();
   if(!ed)b.querySelectorAll('input,textarea,button[data-act]').forEach(x=>x.disabled=true);
   b.scrollTop=sc;
 }
@@ -1568,7 +1585,7 @@ pb.addEventListener('click',e=>{
   else return;
   commit();
 });
-pb.addEventListener('input',e=>{const af=e.target.closest&&e.target.closest('form[data-kind=appadd]');if(af&&e.target.name==='t'&&!af.dataset.tipoScelto){const g=guessTipo(e.target.value);af.tipo.value=g}if(af&&e.target.name==='tipo')af.dataset.tipoScelto=1;if(e.target.id==='shq'){shQ=e.target.value;const pos=e.target.selectionStart;panel();const n=$('shq');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
+pb.addEventListener('input',e=>{const af=e.target.closest&&e.target.closest('form[data-kind=appadd]');if(af&&e.target.name==='t'&&!af.dataset.tipoScelto){const g=guessTipo(e.target.value);af.tipo.value=g}if(af&&e.target.name==='tipo')af.dataset.tipoScelto=1;if(e.target.id==='shq'){shQ=e.target.value;$('shris').innerHTML=shopRis(S.shared.shopping)}});
 pb.addEventListener('keydown',e=>{if(e.target.id==='shq'&&e.key==='Enter'){e.preventDefault();const f=pb.querySelector('.bgrid .btile[data-act=shadd]');if(f)f.click()}});
 pb.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('bcat')&&e.target.open){shOpen=e.target.dataset.c;lsSet('casa_shopen',shOpen)}},true);
 pb.addEventListener('change',e=>{if(e.target.matches('[data-salfile]')){if(canEdit())SAL.allega(obj(),[...e.target.files]);return}if(tab==='salute')return;
