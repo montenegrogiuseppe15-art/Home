@@ -963,7 +963,7 @@ SUG.push(
  R('tiramisu','Tiramisù','Dolce',30,'Mascarpone|250|g;Uova freschissime|2|;Zucchero|60|g;Savoiardi|150|g;Caffè|2|tazze;Cacao amaro',
   [['Prepara il caffè e lascialo raffreddare.'],['Monta i tuorli con lo zucchero finché sono chiari e spumosi, poi aggiungi il mascarpone.'],['Monta gli albumi a neve e incorporali piano alla crema.'],['Bagna velocemente i savoiardi nel caffè e alternali alla crema in una pirofila.'],['Finisci con la crema e cacao amaro, poi metti in frigo almeno 4 ore.']]),
  R('torta-mele','Torta di mele','Dolce',60,'Mele|3|;Farina|200|g;Zucchero|120|g;Uova|2|;Latte|100|ml;Burro fuso|80|g;Lievito per dolci|1|bustina;Limone|1|',
-  [['Accendi il forno a 180 °C e imburra una tortiera.'],['Sbatti uova e zucchero, poi aggiungi latte, burro fuso e la scorza del limone.'],['Unisci farina e lievito setacciati e mescola fino a un impasto liscio.'],['Aggiungi due mele a cubetti, versa nella tortiera e copri con l\'ultima mela a fettine.'],['Cuoci in forno; è pronta quando lo stecchino esce asciutto.',45]]),
+  [['Accendi il forno a 180 °C e imburra una tortiera.'],['Sbatti uova e zucchero, poi aggiungi latte, burro fuso e la scorza del limone.'],['Unisci farina e lievito setacciati e mescola fino a un impasto liscio.'],['Aggiungi due terzi delle mele a cubetti, versa nella tortiera e copri con il resto a fettine.'],['Cuoci in forno; è pronta quando lo stecchino esce asciutto.',45]]),
  R('panna-cotta','Panna cotta ai frutti di bosco','Dolce',20,'Panna fresca|300|ml;Zucchero|50|g;Gelatina in fogli|2|fogli;Vaniglia|1|bustina;Frutti di bosco|150|g',
   [['Ammolla la gelatina in acqua fredda.',10],['Scalda la panna con zucchero e vaniglia senza farla bollire.',5],['Togli dal fuoco e sciogli dentro la gelatina strizzata.'],['Versa in bicchierini e metti in frigo almeno 4 ore.'],['Servi con i frutti di bosco, interi o frullati con un cucchiaio di zucchero.']]),
  R('salame-cioccolato','Salame di cioccolato','Dolce',20,'Biscotti secchi|200|g;Cioccolato fondente|150|g;Burro|80|g;Zucchero|50|g;Cacao amaro|2|cucchiai;Zucchero a velo',
@@ -1005,8 +1005,45 @@ let spView=lsGet('casa_spv')||'lista',recOpen=null,recPorz=null,recHave={},recIm
 const recAll=()=>[...(S.shared.recipes||[]),...SUG.filter(s=>!(S.shared.recipes||[]).some(r=>r.t.toLowerCase()===s.t.toLowerCase()))];
 const recById=id=>recAll().find(r=>r.id===id);
 const isSug=r=>r&&r.id.startsWith('s-');
-function fmtQ(q,u,f){if(q==null||q==='')return u||'q.b.';let v=q*f;v=v>=10?Math.round(v):Math.round(v*4)/4;const PL={cucchiaio:'cucchiai',cucchiaino:'cucchiaini',spicchio:'spicchi',rametto:'rametti',foglia:'foglie',fetta:'fette',bicchiere:'bicchieri',tazza:'tazze',pizzico:'pizzichi',confezione:'confezioni',barattolo:'barattoli',scatoletta:'scatolette',mazzetto:'mazzetti'};
-  if(v>1&&PL[u])u=PL[u];return String(v).replace('.',',')+(u?' '+u:'')}
+/* unità: singolare → plurale */
+const UPL={cucchiaio:'cucchiai',cucchiaino:'cucchiaini',spicchio:'spicchi',rametto:'rametti',foglia:'foglie',fetta:'fette',bicchiere:'bicchieri',bicchierino:'bicchierini',tazza:'tazze',tazzina:'tazzine',pizzico:'pizzichi',confezione:'confezioni',barattolo:'barattoli',scatoletta:'scatolette',mazzetto:'mazzetti',bustina:'bustine',mestolo:'mestoli',mestolino:'mestolini',costa:'coste',foglio:'fogli',vasetto:'vasetti',panetto:'panetti',cubetto:'cubetti',noce:'noci',manciata:'manciate',litro:'litri',grammo:'grammi',etto:'etti',chilo:'chili',persona:'persone',porzione:'porzioni'},USG=Object.fromEntries(Object.entries(UPL).map(([a,b])=>[b,a]));
+function fmtQ(q,u,f){if(q==null||q==='')return u||'q.b.';let v=q*f;
+  if(/^(kg|l|litr[oi]|chil[oi]|ett[oi])$/i.test(u||''))v=Math.max(.01,Math.round(v*100)/100);else v=v>=10?Math.round(v):Math.max(.25,Math.round(v*4)/4);
+  if(v>1&&UPL[u])u=UPL[u];else if(v<=1&&USG[u])u=USG[u];return String(v).replace('.',',')+(u?' '+u:'')}
+/* Dosi scritte nel testo delle fasi: cambiano con le persone. Si toccano solo i numeri seguiti da un'unità da cucina
+   o da un ingrediente della ricetta: minuti, gradi, centimetri e dosi "per ogni pezzo" restano come sono. */
+const NUMP={un:1,uno:1,una:1,"un'":1,'un’':1,mezzo:.5,mezza:.5,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10,dodici:12,'½':.5,'¼':.25,'¾':.75};
+const numT=s=>{s=s.toLowerCase();if(s in NUMP)return NUMP[s];let m=s.match(/^(\d+)\/(\d+)$/);if(m)return +m[2]?m[1]/m[2]:NaN;m=s.match(/^(\d+)\s*([½¼¾])$/);if(m)return +m[1]+NUMP[m[2]];if(/^\d{1,3}\.\d{3}$/.test(s))return +s.replace('.','');return +s.replace(',','.')};
+const radice=w=>w.toLowerCase().replace(/[aeiou]+$/,'').replace(/h$/,'');
+function nomeQ(w,da,a){if((da>1)===(a>1))return w;const x=w.toLowerCase(),sp={uovo:'uova',noce:'noci',salsiccia:'salsicce',arancia:'arance'};
+  if(a>1)return sp[x]||w.replace(/([cg])o$/,'$1hi').replace(/([cg])a$/,'$1he').replace(/io$/,'i').replace(/[oe]$/,'i').replace(/a$/,'e');
+  return Object.keys(sp).find(k=>sp[k]===x)||w.replace(/oni$/,'one').replace(/([cg])hi$/,'$1o').replace(/([cg])he$/,'$1a').replace(/i$/,'o').replace(/e$/,x.endsWith('one')?'e':'a')}
+const NRE="\\d+\\s*[½¼¾]|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?|[½¼¾]|un['’]|(?:uno|una|un|mezzo|mezza|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|dodici)(?![A-Za-zÀ-ÿ'’])";
+const DOSE=new RegExp("("+NRE+")(?:(\\s*[-–]\\s*|\\s+o\\s+)("+NRE+"))?(\\s*)((?:grandi|grosse|grossi|piccole|piccoli|medie|medi|belle|bei|altre|altri)\\s+)?([A-Za-zÀ-ÿ]+)(\\s+e\\s+mezz[oa](?![A-Za-zÀ-ÿ]))?",'gi');
+const UMET=/^(g|gr|kg|hg|mg|ml|cl|dl|l|grammi|grammo|litro|litri|etto|etti|chilo|chili)$/i;
+function dosi(t,r,f){if(f===1||!t)return t;
+  return t.replace(DOSE,(tutto,n1,sep,n2,sp,agg,w,mez,pos)=>{
+    const pre=t.slice(0,pos),post=t.slice(pos+tutto.length),lw=w.toLowerCase();
+    if(/[A-Za-zÀ-ÿ0-9.,\/]$/.test(pre)&&!/[^0-9][.,]$/.test(pre))return tutto;
+    if(!sp&&/[A-Za-z]$/.test(n1+(n2||'')))return tutto;
+    const art=/^un/i.test(n1),met=UMET.test(w)&&!(lw==='l'&&/^['’]/.test(post)),uni=UPL[lw]||USG[lw],rad=radice(w);
+    const ing=!met&&!uni&&rad.length>1&&r.ingr.find(x=>radice(x.n.split(/[\s,(]/)[0])===rad);
+    if(!met&&!uni&&!ing)return tutto;
+    if(/^(persona|persone|porzione|porzioni)$/.test(lw)){if(art||!Number.isInteger(numT(n1)*f))return tutto}
+    /* "con un cucchiaio" è la posata, "un cucchiaio di olio" è la dose */
+    if(art&&uni&&!met&&!mez&&!/^(\s+(raso|rasa|colmo|colma|abbondante|scarso|scarsa|piccolo|piccola))?\s+(di\s+(?!legno|metallo|acciaio|silicone)|d['’])/i.test(post))return tutto;
+    if(art&&ing&&(ing.q==null||ing.u))return tutto;
+    /* misure di un pezzo o modo di tagliare: "da 30 g", "in 4 spicchi" */
+    if(/(^|\s)(da|ogni)\s+(circa\s+)?$/i.test(pre))return tutto;
+    if(/^(spicchi|fette|cubetti|foglie|fogli)$/.test(lw)&&/(^|\s)in\s+$/i.test(pre))return tutto;
+    /* "un mestolo di brodo alla volta" */
+    const v=post.match(/^([^.,;:\d]*?)\b(?:alla|per) volta/i);if(v&&!/(^|\s)(un[oa]?|poc[oa]|pochi|poche|po['’])(\s|$)/i.test(v[1]))return tutto;
+    const fr=pre.split(/[.,;:]\s/).pop()+' '+post.split(/[.,;:](?:\s|$)/)[0];
+    if(/(^|\s)(ogni|ciascun[oa]?|ognun[oa]|a testa|a persona|per persona|l['’]un[oa])(\s|$|[.,;)])/i.test(fr.replace(/ogni\s+(tanto|volta|(\S+\s+)?(minut|second|or[ae])\S*)/gi,'')))return tutto;
+    const a=numT(n1)+(mez&&!n2?.5:0),b=n2?numT(n2)+(mez?.5:0):null;if(!(a>0)||(n2&&!(b>0)))return tutto;
+    const ul=b||a,u=met||uni?lw:'',q=x=>fmtQ(x,u,f).split(' ')[0],qa=q(a),qb=b&&q(b),fin=+(qb||qa).replace(',','.');
+    const nome=met&&!uni?w:uni?fmtQ(ul,lw,f).split(' ')[1]:nomeQ(w,ul,fin);
+    return qa+(b&&qb!==qa?sep+qb:'')+(sp||(/['’]$/.test(n1)?' ':''))+(agg||'')+nome})}
 function catOf(n){n=n.toLowerCase();const m=[['Frutta e verdura',/zucchin|zucca|pomodor|cipoll|aglio|patat|carot|insalat|limon|arancia|mel[ae]|banan|basilic|prezzemol|rosmarin|spinac|melanzan|peperon|funghi|sedano|lattug|rucola|avocado|zenzero|erbe/],
   ['Carne e pesce',/pollo|manzo|maiale|vitello|tacchino|salmone|tonno fresco|gamber|pesce|merluzzo|carne|macinat|salsicc|prosciutt|pancett|speck|bresaola/],
   ['Latte e frigo',/latte|burro|panna|yog|kefir|actimel|uov|mozzarell|grana|parmigian|ricott|formagg|pecorino|stracchino|mascarpone|feta/],
@@ -1061,8 +1098,8 @@ function recView(r){
     <h3>Ingredienti</h3><p class="meta">Spunta quello che hai già in casa.</p>
     <ul class="ck">${r.ingr.map((x,i)=>`<li class="${recHave[i]?'done':''}"><label><input type="checkbox" data-act="have" data-i="${i}" ${recHave[i]?'checked':''}><span>${esc(x.n)} <small class="qty">${esc(fmtQ(x.q,x.u,f))}</small></span></label></li>`).join('')}</ul>
     <p style="margin-top:12px"><button class="btn" data-act="rec2shop" ${manca?'':'disabled'}>Aggiungi alla spesa quello che manca (${manca})</button></p>
-    <h3>Preparazione</h3><ol class="rsteps">${r.passi.map(x=>`<li>${esc(x.t)}${x.min?` <small class="qty">${x.min} min</small>`:''}</li>`).join('')}</ol>
-    ${r.note?`<p class="meta">${esc(r.note)}</p>`:''}
+    <h3>Preparazione</h3><ol class="rsteps">${r.passi.map(x=>`<li>${esc(dosi(x.t,r,f))}${x.min?` <small class="qty">${x.min} min</small>`:''}</li>`).join('')}</ol>
+    ${r.note?`<p class="meta">${esc(dosi(r.note,r,f))}</p>`:''}
     <p class="ract"><button class="btn" data-act="cookstart">Inizia a cucinare</button>
     ${isSug(r)?`<button class="btn sec" data-act="recsave">${(S.shared.recipes||[]).some(x=>x.t.toLowerCase()===r.t.toLowerCase())?'Già nel ricettario':'📖 Salva nel ricettario'}</button>`:`<button class="btn sec" data-act="recdel">${recDel?'Tocca di nuovo per eliminare':'Elimina ricetta'}</button>`}</p>
     ${isSug(r)?'':`<p class="gl">Portata nel ricettario</p><div class="chips">${[...PORTATE,['Altro','Contorno o altro','🥗']].map(([p,,e])=>`<button class="chip" data-act="rcat" data-v="${p}" aria-pressed="${portata(r)===p}">${e} ${p==='Altro'?'Contorno o altro':p}</button>`).join('')}</div>`}`;
@@ -1070,11 +1107,11 @@ function recView(r){
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function cookView(){
   const r=recById(cook.id);if(!r){cook=null;return ricette()}
-  const st=r.passi[cook.i],last=cook.i===r.passi.length-1,run=cookT&&cookT.i===cook.i;
+  const p=recPorz||r.porz,st=r.passi[cook.i],last=cook.i===r.passi.length-1,run=cookT&&cookT.i===cook.i;
   return `<button class="rback" data-act="cookend">← Esci dalla cucina</button>
-    <p class="meta" style="margin-top:12px">${esc(r.t)} · passo ${cook.i+1} di ${r.passi.length}</p>
+    <p class="meta" style="margin-top:12px">${esc(r.t)} · ${p} ${p===1?'persona':'persone'} · passo ${cook.i+1} di ${r.passi.length}</p>
     <div class="cbar"><i style="width:${((cook.i+1)/r.passi.length*100).toFixed(0)}%"></i></div>
-    <p class="cstep">${esc(st.t)}</p>
+    <p class="cstep">${esc(dosi(st.t,r,p/r.porz))}</p>
     ${st.min?`<div class="ctimer"><b id="cookT">${run?mmss(Math.max(0,cookT.left)):mmss(st.min*60)}</b>${run?`<button class="btn sec" data-act="tstop">Ferma</button>`:`<button class="btn" data-act="tstart">Avvia timer ${st.min} min</button>`}</div>`:''}
     <div class="cnav"><button class="btn sec" data-act="cookprev" ${cook.i?'':'disabled'}>Indietro</button><button class="btn" data-act="${last?'cookend':'cooknext'}">${last?'Fatto, buon appetito!':'Avanti'}</button></div>`;
 }
