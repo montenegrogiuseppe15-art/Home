@@ -16,4 +16,6 @@ Lo stile è uno solo per tutte le pagine: colori, tessere, barra in basso e sfon
 
 La parte Salute (referti, valori per area, controlli per zona) è in `salute.js`. I referti letti da Claude arrivano nella "posta" (`salute/posta/` in `Casita`): pacchi cifrati che si aprono solo con la chiave privata della persona, salvata in casa.json. Gli allegati stanno in `salute/` nel repository **privato** `Casita`, ognuno cifrato con una chiave sua: qui non vanno mai messi, nemmeno come esempio.
 
+Le ricette: `ricette.js` riconosce una ricetta scritta o incollata come testo libero. Quelle preparate da Claude arrivano in `ricette/posta.json` nel repository **privato** `Casita` (in chiaro, `{"ricette":[{"id":"…","t":…}]}`): l'app le aggiunge da sola una volta sola.
+
 Ogni nuovo progetto (per esempio il budget di casa) va in una cartella sua.

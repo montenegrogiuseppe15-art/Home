@@ -322,6 +322,7 @@ select.fld{appearance:auto}
 <script src="dati.js"></script>
 <script src="villa.js"></script>
 <script src="salute.js"></script>
+<script src="ricette.js"></script>
 <script src="progetto-casa/calcoli.js"></script>
 <script>
 {
@@ -630,10 +631,10 @@ async function refresh(){
     /* se nel frattempo è stato modificato qualcosa qui, non sovrascriverlo con la copia remota */
     if(dirty.size||saving)return;S=n;lsSet('casa_cache',JSON.stringify(S));
     /* con un campo scritto a metà la sezione aperta non si ridisegna: si perderebbe il testo */
-    if(window.SCRIVE&&SCRIVE()){scene();doors();avvisoPw()}else draw()}}catch(e){}
+    if(window.SCRIVE&&SCRIVE()){scene();doors();avvisoPw()}else draw();return true}}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();loadPF()}});
-setInterval(()=>{if(!document.hidden&&!cur){refresh();doors()}},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();loadPF();ricPosta()}});
+setInterval(()=>{if(!document.hidden&&!cur){refresh();doors();ricPosta()}},60000);
 
 /* ---------- la casa vera, vista dall'alto (villa.js): la pianta arriva dal repository privato ---------- */
 function shade(h,a){const n=parseInt(h.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));
@@ -1000,6 +1001,8 @@ function genRic(){const pool=recAll().filter(r=>!iGen.p||portata(r)===iGen.p).ma
 function ricClaude(){const ks=iGen.k.map(k=>k.toLowerCase()),p=iGen.p?{Antipasto:'un antipasto',Primo:'un primo',Secondo:'un secondo',Dolce:'un dolce'}[iGen.p]:'un piatto (antipasto, primo, secondo o dolce)';
   const q=`Ciao! Siamo Peppe e Jessica e cuciniamo per 2. ${ks.length?`Vogliamo usare tutti questi ingredienti insieme: ${ks.join(', ')}.`:'Non abbiamo ingredienti precisi da usare.'} Vorremmo preparare ${p}. Suggeriscici 3 ricette semplici, con tempo di preparazione e ingredienti principali. Poi, per quella che scegliamo, dacci la ricetta completa con il link per salvarla in La Casita (skill ricette-la-casita), indicando la portata: antipasto, primo, secondo o dolce. Rispondi in italiano, in modo semplice.`;
   return 'https://claude.ai/new?q='+encodeURIComponent(q)}
+const ricRiscrivi=t=>'https://claude.ai/new?q='+encodeURIComponent('Metti questa ricetta nel formato della nostra app La Casita e dacci il link per salvarla (skill ricette-la-casita). Non cambiare le dosi.\n\n'+t.slice(0,4000));
+let recTxt='';
 for(const r of SUG)r.cat=r.id==='s-ceci-tonno'?'Secondo':r.cat||portata(r);
 let spView=lsGet('casa_spv')||'lista',recOpen=null,recPorz=null,recHave={},recImp=false,recDel=false,cook=null,cookT=null,wake=null;
 const recAll=()=>[...(S.shared.recipes||[]),...SUG.filter(s=>!(S.shared.recipes||[]).some(r=>r.t.toLowerCase()===s.t.toLowerCase()))];
@@ -1054,7 +1057,7 @@ function normRec(r){if(!r||typeof r!=='object')return null;const s=(v,n)=>String
   const t=s(r.t||r.titolo||r.title,120);if(!t)return null;
   const ingr=(Array.isArray(r.ingr||r.ingredienti)?(r.ingr||r.ingredienti):[]).slice(0,60).map(i=>Array.isArray(i)?{n:s(i[0],80),q:num(i[1]),u:s(i[2],20)}:typeof i==='string'?{n:s(i,80),q:null,u:''}:{n:s(i.n||i.nome,80),q:num(i.q??i.quantita),u:s(i.u||i.unita,20)}).filter(i=>i.n);
   const passi=(Array.isArray(r.passi||r.steps)?(r.passi||r.steps):[]).slice(0,40).map(p=>Array.isArray(p)?{t:s(p[0],600),min:Math.min(600,Math.max(0,Math.round(num(p[1])||0)))}:typeof p==='string'?{t:s(p,600),min:0}:{t:s(p.t||p.testo,600),min:Math.min(600,Math.max(0,Math.round(num(p.min)||0)))}).filter(p=>p.t);
-  const o={id:'r-'+uid(),t,porz:Math.min(20,Math.max(1,Math.round(num(r.porz||r.porzioni)||2))),min:Math.round(num(r.min||r.minuti)||0),tag:s(r.tag,30),cat:s(r.cat||r.portata,20),ingr,passi,note:s(r.note,600),src:'claude',d:today()};o.cat=portata(o);return o}
+  const o={id:'r-'+uid(),t,porz:Math.min(20,Math.max(1,Math.round(num(r.porz||r.porzioni)||2))),min:Math.round(num(r.min||r.minuti)||0),tag:s(r.tag,30),cat:s(r.cat||r.portata,20),ingr,passi,note:s(r.note,1500),src:'claude',d:today()};o.cat=portata(o);return o}
 function decRec(txt){txt=String(txt||'').trim();const k=txt.indexOf('ricetta=');if(k>=0)txt=txt.slice(k+8).split(/[&\s]/)[0];
   if(txt.startsWith('{'))try{return normRec(JSON.parse(txt))}catch(e){return null}
   try{const b=txt.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(b+'='.repeat((4-b.length%4)%4));return normRec(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))))}catch(e){}
@@ -1062,6 +1065,31 @@ function decRec(txt){txt=String(txt||'').trim();const k=txt.indexOf('ricetta=');
 function addRec(r,quiet){S.shared.recipes=S.shared.recipes||[];const g=S.shared.recipes.find(x=>x.t.toLowerCase()===r.t.toLowerCase());
   if(g){Object.assign(g,r,{id:g.id})}else S.shared.recipes.unshift(r);
   spView='ricette';lsSet('casa_spv',spView);rSub='libro';lsSet('ric_sub',rSub);recOpen=(g||r).id;recPorz=null;recHave={};recImp=false;schedule('shared');return (g||r).id}
+/* ricetta scritta o incollata come testo libero, anche più di una insieme (ricette.js) */
+function addTesto(txt){const L=RICTESTO.leggi(txt).map(x=>Object.assign(normRec(x),{src:''}));if(!L.length)return false;
+  for(const r of L.slice().reverse())addRec(r);
+  const senza=L.filter(r=>!r.passi.length).length;
+  if(L.length>1){recOpen=null;rFil='';lsSet('ric_fil','');recMsg=`Aggiunte ${L.length} ricette: ${L.map(r=>r.t).join(', ')}. Aprile per controllare le dosi.`}
+  else recMsg=`Ricetta aggiunta: ${L[0].t}. Controlla che le dosi siano giuste${senza?'; la preparazione nel testo non c\'era':''}.`;
+  return true}
+/* Posta delle ricette: quelle preparate da Claude stanno in ricette/posta.json nel repository privato ({"ricette":[{"id",...ricetta}]}).
+   L'app le aggiunge da sola una volta sola: gli id già visti restano in shared.ricPosta, così una ricetta eliminata non torna. */
+let ricOra=0,ricLav=false;
+async function ricPosta(){
+  if(ricLav||!PWC||!ME||!hasTok()||Date.now()-ricOra<30000)return;ricLav=true;
+  try{
+    const w=(await DATI.leggi('ricette/posta.json')).w,nuove=()=>(w&&Array.isArray(w.ricette)?w.ricette:[]).filter(x=>x&&/^[\w-]{1,60}$/.test(x.id||'')&&!(S.shared.ricPosta||[]).includes(x.id));
+    ricOra=Date.now();
+    if(nuove().length){
+      const fresco=await refresh(); /* si parte sempre dai dati più freschi: l'altro telefono può averle già aggiunte */
+      if(!fresco||dirty.size||saving)ricOra=0; /* c'è altro da salvare: si riprova al prossimo giro */
+      else{const L=nuove(),agg=[];S.shared.recipes=S.shared.recipes||[];
+        for(const x of L.slice().reverse()){const r=normRec(x);if(!r||S.shared.recipes.some(y=>y.t.toLowerCase()===r.t.toLowerCase()))continue;r.id='r-'+x.id;S.shared.recipes.unshift(r);agg.unshift(r.t)}
+        if(L.length){S.shared.ricPosta=[...(S.shared.ricPosta||[]),...L.map(x=>x.id)];
+          if(agg.length)recMsg=(agg.length===1?'Claude ha aggiunto una ricetta: ':`Claude ha aggiunto ${agg.length} ricette: `)+agg.join(', ')+'.';
+          schedule('shared');draw()}}}
+  }catch(e){}
+  ricLav=false}
 const recCard=(r,m)=>`<button class="rcard" data-act="recopen" data-id="${esc(r.id)}"><b>${esc(r.t)}</b><small>${[portata(r)==='Altro'?r.tag:portata(r),r.min?r.min+' min':'',r.porz+(r.porz===1?' persona':' persone')].filter(Boolean).map(esc).join(' · ')}</small>${m&&m.length?`<small class="rcon">con ${esc(m.map(k=>k.toLowerCase()).join(', '))}</small>`:''}${r.src==='claude'?'<span class="rsrc">da Claude</span>':!isSug(r)?'<span class="rsrc">nostra</span>':''}</button>`;
 function ricette(){
   if(cook)return cookView();
@@ -1083,9 +1111,9 @@ function ricLibro(){
   const nostre=S.shared.recipes||[],by=p=>nostre.filter(r=>portata(r)===p),altre=by('Altro');
   const gr=[...PORTATE,...(altre.length?[['Altro','Contorni e altro','🥗']]:[])];
   const fil=rFil&&gr.some(g=>g[0]===rFil)?rFil:'';
-  let h=`<div class="rimp">${recImp?`<form class="add" data-kind="recimp"><textarea class="fld" name="t" required style="flex:1 1 100%" placeholder="Incolla qui il link o il testo della ricetta che ti ha dato Claude"></textarea><button class="btn">Aggiungi ricetta</button><button type="button" class="btn sec" data-act="recimp">Annulla</button></form>`
-     :`<button class="btn sec" data-act="recimp">Incolla una ricetta da Claude</button>`}</div>`;
-  if(!nostre.length)return h+`<p class="empty">Il ricettario è ancora vuoto. In "Cosa cucino?" aprite una ricetta e toccate "Salva nel ricettario", oppure chiedete una ricetta a Claude e toccate il link che vi dà: finisce qui da sola, nella portata giusta.</p>`;
+  let h=`<div class="rimp">${recImp?`<form class="add" data-kind="recimp"><textarea class="fld" name="t" required style="flex:1 1 100%" rows="8" placeholder="Scrivi o incolla qui la ricetta come ti viene: titolo, ingredienti con le dosi e, se c'è, la preparazione. Va bene anche più di una ricetta, o il link che ti ha dato Claude.">${esc(recTxt)}</textarea><button class="btn">Aggiungi ricetta</button><button type="button" class="btn sec" data-act="recimp">Annulla</button></form>${recTxt?`<p class="meta" style="margin-top:8px"><a class="btn sec" href="${ricRiscrivi(recTxt)}" target="_blank" rel="noopener">✨ Falla sistemare a Claude</a></p>`:''}`
+     :`<button class="btn sec" data-act="recimp">Scrivi o incolla una ricetta</button>`}</div>`;
+  if(!nostre.length)return h+`<p class="empty">Il ricettario è ancora vuoto. In "Cosa cucino?" aprite una ricetta e toccate "Salva nel ricettario", scrivetene o incollatene una qui sopra, oppure chiedetela a Claude.</p>`;
   h+=`<div class="chips" style="margin:10px 0 4px"><button class="chip" data-act="rfil" data-v="" aria-pressed="${!fil}">Tutte (${nostre.length})</button>${gr.map(([p,pl,e])=>`<button class="chip" data-act="rfil" data-v="${p}" aria-pressed="${fil===p}">${e} ${pl} (${by(p).length})</button>`).join('')}</div>`;
   for(const [p,pl,e] of gr){if(fil&&fil!==p)continue;const l=by(p);
     h+=`<h3>${e} ${pl}</h3>${l.length?`<div class="rgrid">${l.map(r=>recCard(r)).join('')}</div>`:`<p class="empty">Ancora nessun${p==='Dolce'?' dolce':p==='Antipasto'?' antipasto':p==='Primo'?' primo':' secondo'}.</p>`}`}
@@ -1098,9 +1126,9 @@ function recView(r){
     <h3>Ingredienti</h3><p class="meta">Spunta quello che hai già in casa.</p>
     <ul class="ck">${r.ingr.map((x,i)=>`<li class="${recHave[i]?'done':''}"><label><input type="checkbox" data-act="have" data-i="${i}" ${recHave[i]?'checked':''}><span>${esc(x.n)} <small class="qty">${esc(fmtQ(x.q,x.u,f))}</small></span></label></li>`).join('')}</ul>
     <p style="margin-top:12px"><button class="btn" data-act="rec2shop" ${manca?'':'disabled'}>Aggiungi alla spesa quello che manca (${manca})</button></p>
-    <h3>Preparazione</h3><ol class="rsteps">${r.passi.map(x=>`<li>${esc(dosi(x.t,r,f))}${x.min?` <small class="qty">${x.min} min</small>`:''}</li>`).join('')}</ol>
+    <h3>Preparazione</h3>${r.passi.length?'':'<p class="empty">Per questa ricetta la preparazione non è scritta.</p>'}<ol class="rsteps">${r.passi.map(x=>`<li>${esc(dosi(x.t,r,f))}${x.min?` <small class="qty">${x.min} min</small>`:''}</li>`).join('')}</ol>
     ${r.note?`<p class="meta">${esc(dosi(r.note,r,f))}</p>`:''}
-    <p class="ract"><button class="btn" data-act="cookstart">Inizia a cucinare</button>
+    <p class="ract">${r.passi.length?'<button class="btn" data-act="cookstart">Inizia a cucinare</button>':''}
     ${isSug(r)?`<button class="btn sec" data-act="recsave">${(S.shared.recipes||[]).some(x=>x.t.toLowerCase()===r.t.toLowerCase())?'Già nel ricettario':'📖 Salva nel ricettario'}</button>`:`<button class="btn sec" data-act="recdel">${recDel?'Tocca di nuovo per eliminare':'Elimina ricetta'}</button>`}</p>
     ${isSug(r)?'':`<p class="gl">Portata nel ricettario</p><div class="chips">${[...PORTATE,['Altro','Contorno o altro','🥗']].map(([p,,e])=>`<button class="chip" data-act="rcat" data-v="${p}" aria-pressed="${portata(r)===p}">${e} ${p==='Altro'?'Contorno o altro':p}</button>`).join('')}</div>`}`;
 }
@@ -1132,10 +1160,10 @@ function recAct(a,b){
   if(a==='rcat'&&r&&!isSug(r)){r.cat=b.dataset.v;return 'save'}
   if(a==='recopen'){recOpen=b.dataset.id;recPorz=null;recHave={};recDel=false;$('pbody').scrollTop=0;return 'ui'}
   if(a==='recback'){recOpen=null;recDel=false;return 'ui'}
-  if(a==='recimp'){recImp=!recImp;return 'ui'}
+  if(a==='recimp'){recImp=!recImp;recTxt='';return 'ui'}
   if(a==='porz'&&r){recPorz=Math.min(20,Math.max(1,(recPorz||r.porz)+(+b.dataset.v)));return 'ui'}
   if(a==='have'){recHave[b.dataset.i]=b.checked;return 'ui'}
-  if(a==='cookstart'&&r){cook={id:r.id,i:0};lock(true);$('pbody').scrollTop=0;return 'ui'}
+  if(a==='cookstart'&&r&&r.passi.length){cook={id:r.id,i:0};lock(true);$('pbody').scrollTop=0;return 'ui'}
   if(a==='cooknext'&&cook){cook.i++;return 'ui'}
   if(a==='cookprev'&&cook){cook.i=Math.max(0,cook.i-1);return 'ui'}
   if(a==='cookend'){cook=null;tStop();lock(false);return 'ui'}
@@ -1658,7 +1686,7 @@ pb.addEventListener('submit',async e=>{
     let k=0;if(f.sug.checked){const c=MCAT.find(x=>x.tipo===tipo);if(c)for(const x of c.t){mAddTask(x[0],x[1],x[2],id,x[3]);k++}}
     aAdd=false;appOpen=id;mMsg=k?`Aggiunto, con ${k===1?'1 manutenzione consigliata':k+' manutenzioni consigliate'} in agenda.`:'Aggiunto.';commit();return}
   if(e.target.dataset.kind==='spadd'){if(!canEdit())return;const o=obj();let v=e.target.t.value.trim();if(!v)return;v=v[0].toUpperCase()+v.slice(1);const l=sList(o).slice();if(!l.some(x=>x.toLowerCase()===v.toLowerCase()))l.push(v);o.sportList=l;gSel.s=v;gSel.f='';gOut=null;commit();return}
-  if(e.target.dataset.kind==='recimp'){const r=decRec(e.target.t.value);if(r){addRec(r);recMsg='Ricetta aggiunta: '+r.t;commit()}else{recMsg='Non riesco a leggerla: incolla il link intero o il testo che inizia con { che ti ha dato Claude.';panel()}return}
+  if(e.target.dataset.kind==='recimp'){const v=e.target.t.value,r=decRec(v);recTxt='';if(r){addRec(r);recMsg='Ricetta aggiunta: '+r.t;commit()}else if(addTesto(v)){$('pbody').scrollTop=0;commit()}else{recTxt=v;recMsg='Non riesco a riconoscerla. Serve un titolo e sotto gli ingredienti con le dosi, uno per riga. Oppure falla sistemare a Claude.';document.activeElement.blur();e.target.t.defaultValue=v;panel()}return}
   if(e.target.dataset.kind==='pfpw'){const pw=e.target.t.value;if(!pw||!PFRAW)return;
     try{PF=await decifraJ(PFRAW,pw);lsSet('pw_portafoglio',pw);PFERR=null}catch(x){PFERR='pwerr'}panel();return}
   if(['sport','sportedit'].includes(e.target.dataset.kind)){if(!canEdit())return;const f=e.target,o=obj(),v=sportRead(f);o.sport=o.sport||[];lsSet('sport_ult',v.s);
@@ -1715,7 +1743,7 @@ function fixTipi(){let n=0;for(const a of S.shared.app||[]){const g=guessTipo(a.
     if(oc)S.shared.mnt=(S.shared.mnt||[]).filter(m=>!(m.app===a.id&&!m.ult&&oc.t.some(x=>x[0]===m.t)));
     if(nc)for(const x of nc.t)if(!(S.shared.mnt||[]).some(m=>m.app===a.id&&m.t===x[0]))mAddTask(x[0],x[1],x[2],a.id,x[3])}
   if(n){schedule('shared');mMsg=`Ho corretto il tipo di ${n} ${n===1?'elettrodomestico':'elettrodomestici'} in base al nome, con le manutenzioni giuste.`}return n}
-function afterOpen(avviso){try{if(PWC&&ME)fixTipi()}catch(e){}lsSet('casa_cache',JSON.stringify(S));loadPG();loadMos();loadPF();stato(avviso||(hasTok()?'Salvato':'Solo lettura: manca il collegamento'));draw();if(!ME)return whoScreen();gate.hidden=true;route()}
+function afterOpen(avviso){try{if(PWC&&ME)fixTipi()}catch(e){}lsSet('casa_cache',JSON.stringify(S));loadPG();loadMos();loadPF();stato(avviso||(hasTok()?'Salvato':'Solo lettura: manca il collegamento'));draw();if(!ME)return whoScreen();gate.hidden=true;route();ricPosta()}
 async function loadPF(){
   const pw=lsGet('pw_portafoglio');
   try{let d=(await DATI.leggi('portafoglio/dati.json')).w;
